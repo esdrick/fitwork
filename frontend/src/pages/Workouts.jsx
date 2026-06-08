@@ -1,0 +1,806 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
+import { routineService, DAYS_OF_WEEK } from '../services/routines'
+import { exerciseService } from '../services/exercises'
+import {
+  Dumbbell,
+  Plus,
+  Play,
+  Square,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  CheckCircle2,
+  Circle,
+  Trophy,
+  Flame,
+  Calendar,
+  ArrowLeft,
+  LogOut,
+  User,
+  Timer,
+  X,
+  Edit2,
+  Trash2,
+  Sun,
+  Moon,
+  Video,
+  HelpCircle
+} from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
+
+// ─── CRONÓMETRO ───────────────────────────────────────────────────────────────
+function RestTimer({ isRunning, onToggle, onReset }) {
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    let interval
+    if (isRunning) interval = setInterval(() => setElapsed(p => p + 1), 1000)
+    return () => clearInterval(interval)
+  }, [isRunning])
+
+  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`
+
+  return (
+    <div className="timer">
+      <div className="timer-header">
+        <span className="timer-label"><Timer />CRONÓMETRO</span>
+        <span className="timer-display">{fmt(elapsed)}</span>
+      </div>
+      <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:'10px'}}>
+        {[
+          { label: 'Fuerza',      time: '3–5 min' },
+          { label: 'Hipertrofia', time: '2–3 min' },
+          { label: 'Resistencia', time: '30–60 s' },
+          { label: 'HIIT',        time: '10–30 s' },
+        ].map(({ label, time }) => (
+          <span key={label} style={{fontSize:'10px',color:'var(--gray-400)',background:'var(--gray-800)',borderRadius:'4px',padding:'2px 7px',whiteSpace:'nowrap'}}>
+            <span style={{color:'var(--gray-300)',fontWeight:600}}>{label}</span> {time}
+          </span>
+        ))}
+      </div>
+      <div className="timer-actions">
+        <button onClick={onToggle} className={`timer-toggle${isRunning ? ' running' : ''}`}>
+          {isRunning ? <Square size={16} /> : <Play size={16} />}
+        </button>
+        <button onClick={() => { onReset(); setElapsed(0) }} className="timer-reset">
+          <RotateCcw size={14} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
+export default function Workouts({ navigateTo, onLogout }) {
+  const { user } = useAuth()
+  const [workouts, setWorkouts] = useState([])
+  const [routines, setRoutines] = useState([])
+  const [exercises, setExercises] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [view, setView] = useState('list')
+  const [selectedRoutine, setSelectedRoutine] = useState(null)
+  const [selectedDate, setSelectedDate] = useState(new Date())
+  const [activeWorkout, setActiveWorkout] = useState(null)
+  const [selectedWorkout, setSelectedWorkout] = useState(null)
+  const [workoutDetail, setWorkoutDetail] = useState(null)
+  const [loadingDetail, setLoadingDetail] = useState(false)
+
+  const [activeRoutineId, setActiveRoutineId] = useState(() => {
+    const stored = localStorage.getItem('activeRoutineId')
+    return stored ? parseInt(stored) : null
+  })
+
+  const { theme, toggleTheme } = useTheme()
+  const [timerRunning, setTimerRunning] = useState(false)
+  const [exerciseSets, setExerciseSets] = useState({})
+  const [showRpeGuide, setShowRpeGuide] = useState(false)
+  const [workoutStartTime, setWorkoutStartTime] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [weekOffset, setWeekOffset] = useState(0)
+  const [savedProgress, setSavedProgress] = useState(null)
+
+  useEffect(() => { loadData() }, [weekOffset])
+
+  // Check localStorage for in-progress workout after routines load
+  useEffect(() => {
+    if (routines.length === 0) return
+    const raw = localStorage.getItem('workoutInProgress')
+    if (!raw) return
+    try {
+      const p = JSON.parse(raw)
+      if (routines.find(r => r.id === p.routineId)) setSavedProgress(p)
+      else localStorage.removeItem('workoutInProgress')
+    } catch { localStorage.removeItem('workoutInProgress') }
+  }, [routines])
+
+  // Auto-save exercise state to localStorage during active workout
+  useEffect(() => {
+    if (view !== 'active' || !selectedRoutine || Object.keys(exerciseSets).length === 0) return
+    localStorage.setItem('workoutInProgress', JSON.stringify({
+      routineId: selectedRoutine.id,
+      startTime: workoutStartTime?.toISOString() ?? null,
+      exerciseSets,
+      activeWorkoutId: activeWorkout?.id ?? null
+    }))
+  }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout])
+
+  const loadData = async () => {
+    try {
+      setLoading(true)
+      const weekRange = getWeekRange(new Date())
+      weekRange.startDate.setDate(weekRange.startDate.getDate() + weekOffset * 7)
+      weekRange.endDate.setDate(weekRange.endDate.getDate() + weekOffset * 7)
+      const [workoutsData, routinesData, exercisesData] = await Promise.all([
+        workoutService.getByDateRange(weekRange.startDate.toISOString(), weekRange.endDate.toISOString()),
+        routineService.getAll(),
+        exerciseService.getAll()
+      ])
+      setWorkouts(workoutsData)
+      const parsed = routinesData.map(r => {
+        try {
+          const s = JSON.parse(r.description)
+          if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '' }
+        } catch {}
+        return { ...r, schedule: {} }
+      })
+      setRoutines(parsed)
+      setExercises(exercisesData)
+    } catch { setError('Error al cargar datos') }
+    finally { setLoading(false) }
+  }
+
+  const getExerciseName = id => exercises.find(e => e.id === parseInt(id))?.name || 'Ejercicio'
+  const getExerciseMuscleGroup = id => exercises.find(e => e.id === parseInt(id))?.muscle_group || ''
+  const isCardioEx = id => getExerciseMuscleGroup(id) === 'Cardio'
+  const getDayOfWeek = date => ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][date.getDay()]
+  const getDayLabel = v => DAYS_OF_WEEK.find(d => d.value === v)?.label || v
+  const getTodayWorkout = () => {
+    const today = new Date()
+    return workouts.find(w => new Date(w.date).toDateString() === today.toDateString())
+  }
+
+  const startWorkout = (routine) => {
+    const today = getDayOfWeek(new Date())
+    const todayEx = routine.schedule?.[today] || []
+    if (!todayEx.length) { setError(`Sin ejercicios para hoy (${getDayLabel(today)})`); return }
+    setSelectedRoutine(routine)
+    setWorkoutStartTime(new Date())
+    const init = {}
+    todayEx.forEach((ex, i) => {
+      init[i] = isCardioEx(ex.exercise_id)
+        ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
+        : [{ reps: ex.reps, weight: '', rpe: '', completed: false }]
+    })
+    setExerciseSets(init)
+    setActiveWorkout({ routine_id: routine.id, exercises: todayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
+    setView('active')
+  }
+
+  const handleStartWorkoutClick = (routine) => {
+    if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
+    startWorkout(routine)
+  }
+
+  const startEditFromDetail = async () => {
+    if (!workoutDetail || !selectedRoutine) return
+    const workoutDate = new Date(workoutDetail.date)
+    if (workoutDate.toDateString() !== new Date().toDateString()) { setError('Solo puedes editar entrenamientos de hoy'); return }
+    const today = getDayOfWeek(new Date())
+    const todayEx = selectedRoutine.schedule?.[today] || []
+    setActiveWorkout({ id: workoutDetail.id, routine_id: workoutDetail.routine_id, date: workoutDetail.date, duration_minutes: workoutDetail.duration_minutes, exercises: workoutDetail.exercises })
+    const loaded = {}
+    workoutDetail.exercises?.forEach((ex, exIdx) => {
+      const eid = ex.exercise_id || ex.exercise?.id
+      const ri = todayEx.findIndex(re => parseInt(re.exercise_id) === parseInt(eid))
+      if (ri !== -1) {
+        loaded[ri] = isCardioEx(eid)
+          ? [{ duration_minutes: ex.sets?.[0]?.reps || todayEx[ri]?.duration_minutes || 30, completed: false }]
+          : ex.sets?.map(s => ({ reps: s.reps, weight: s.weight, rpe: s.rpe || '', completed: false })) || []
+      }
+    })
+    todayEx.forEach((ex, i) => {
+      if (!loaded[i]) {
+        loaded[i] = isCardioEx(ex.exercise_id)
+          ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
+          : [{ reps: ex.reps, weight: '', rpe: '', completed: false }]
+      }
+    })
+    setExerciseSets(loaded)
+    setWorkoutStartTime(null)
+    setView('active')
+  }
+
+  const restoreProgress = () => {
+    if (!savedProgress) return
+    const routine = routines.find(r => r.id === savedProgress.routineId)
+    if (!routine) { discardProgress(); return }
+    setSelectedRoutine(routine)
+    setExerciseSets(savedProgress.exerciseSets)
+    setWorkoutStartTime(savedProgress.startTime ? new Date(savedProgress.startTime) : null)
+    setActiveWorkout(savedProgress.activeWorkoutId
+      ? { id: savedProgress.activeWorkoutId, routine_id: routine.id }
+      : { routine_id: routine.id, exercises: [] })
+    setSavedProgress(null)
+    setView('active')
+  }
+
+  const discardProgress = () => {
+    localStorage.removeItem('workoutInProgress')
+    setSavedProgress(null)
+  }
+
+  const pauseWorkout = () => {
+    if (selectedRoutine && Object.keys(exerciseSets).length > 0) {
+      const saved = {
+        routineId: selectedRoutine.id,
+        startTime: workoutStartTime?.toISOString() ?? null,
+        exerciseSets,
+        activeWorkoutId: activeWorkout?.id ?? null
+      }
+      localStorage.setItem('workoutInProgress', JSON.stringify(saved))
+      setSavedProgress(saved)
+    }
+    setView('list')
+    setActiveWorkout(null)
+  }
+
+  const deleteWorkout = async (id) => {
+    if (!confirm('¿Eliminar este entrenamiento?')) return
+    try { await workoutService.delete(id); await loadData(); setView('list'); setWorkoutDetail(null); setSelectedWorkout(null) }
+    catch { setError('Error al eliminar') }
+  }
+
+  const addSet = (ei) => {
+    const cur = exerciseSets[ei] || []
+    const last = cur[cur.length - 1]
+    setExerciseSets(p => ({ ...p, [ei]: [...cur, { reps: last?.reps || 10, weight: last?.weight || '', rpe: '', completed: false }] }))
+  }
+  const updateSet = (ei, si, field, val) => setExerciseSets(p => ({ ...p, [ei]: p[ei].map((s,i) => i === si ? { ...s, [field]: val } : s) }))
+  const toggleSetComplete = (ei, si) => {
+    const wasCompleted = exerciseSets[ei][si].completed
+    updateSet(ei, si, 'completed', !wasCompleted)
+    if (!wasCompleted) {
+      const today = getDayOfWeek(new Date())
+      const ex = selectedRoutine?.schedule?.[today]?.[ei]
+      const cur = exerciseSets[ei] || []
+      if (cur.length < (ex?.sets || 0) && cur.length < 10) {
+        setExerciseSets(p => ({ ...p, [ei]: [...p[ei], { reps: ex?.reps || cur[cur.length-1]?.reps || 10, weight: cur[cur.length-1]?.weight || '', rpe: '', completed: false }] }))
+      }
+    }
+  }
+  const removeSet = (ei, si) => setExerciseSets(p => ({ ...p, [ei]: p[ei].filter((_,i) => i !== si) }))
+
+  const saveWorkout = async () => {
+    const today = getDayOfWeek(new Date())
+    const todayEx = selectedRoutine.schedule[today]
+    const isEditing = activeWorkout?.id != null
+    const wkExercises = todayEx.map((ex, i) => {
+      const sets = exerciseSets[i] || []
+      let toInclude
+      if (isCardioEx(ex.exercise_id)) {
+        const entry = sets[0]
+        toInclude = entry?.completed || isEditing
+          ? [{ reps: parseInt(entry?.duration_minutes || 0), weight: 0, rpe: null }]
+          : []
+      } else {
+        const filtered = isEditing ? sets.filter(s => s.weight !== '' && s.reps !== '') : sets.filter(s => s.completed)
+        toInclude = filtered.map(s => ({ reps: parseInt(s.reps)||0, weight: parseFloat(s.weight)||0, rpe: s.rpe ? parseInt(s.rpe) : null }))
+      }
+      return { exercise_id: parseInt(ex.exercise_id), order: i, sets: toInclude }
+    }).filter(ex => ex.sets.length > 0)
+    if (!wkExercises.length) { setError('Completa al menos un set para guardar'); return }
+    setSaving(true)
+    try {
+      const duration = workoutStartTime ? Math.round((new Date() - workoutStartTime) / 60000) : (activeWorkout?.duration_minutes || 0)
+      if (isEditing) await workoutService.update(activeWorkout.id, { routine_id: selectedRoutine.id, duration_minutes: duration, exercises: wkExercises })
+      else await workoutService.create({ routine_id: selectedRoutine.id, duration_minutes: duration, exercises: wkExercises })
+      localStorage.removeItem('workoutInProgress')
+      setSavedProgress(null)
+      await loadData(); setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
+    } catch (err) { setError(err.response?.data?.detail || 'Error al guardar') }
+    finally { setSaving(false) }
+  }
+
+  const loadWorkoutDetail = async (workout) => {
+    setSelectedWorkout(workout); setLoadingDetail(true)
+    try {
+      const detail = await workoutService.getById(workout.id)
+      setWorkoutDetail(detail)
+      const assoc = routines.find(r => r.id === detail.routine_id)
+      if (assoc) setSelectedRoutine(assoc)
+      setView('detail')
+    } catch { setError('Error al cargar detalle') }
+    finally { setLoadingDetail(false) }
+  }
+
+  const getWeeklyStats = () => {
+    if (!workouts?.length) return { totalWorkouts: 0, totalSets: 0, totalDuration: 0 }
+    return {
+      totalWorkouts: workouts.length,
+      totalSets: workouts.reduce((a,w) => a + (w.total_sets || 0), 0),
+      totalDuration: workouts.reduce((a,w) => a + (w.duration_minutes||0), 0)
+    }
+  }
+
+  // ── RENDER LIST ──────────────────────────────────────────────────────────────
+  const renderListView = () => {
+    const stats = getWeeklyStats()
+    return (
+      <div style={{display:'flex',flexDirection:'column',gap:'20px'}}>
+
+        {/* Entrenamiento en progreso */}
+        {savedProgress && routines.find(r => r.id === savedProgress.routineId) && (
+          <div className="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',flexWrap:'wrap',borderColor:'var(--gold)'}}>
+            <div>
+              <div className="alert-title" style={{color:'var(--gold)'}}>
+                <Play size={14} style={{display:'inline',marginRight:6}} />
+                Entrenamiento en progreso
+              </div>
+              <p className="alert-text">{routines.find(r => r.id === savedProgress.routineId)?.name}</p>
+            </div>
+            <div style={{display:'flex',gap:8,flexShrink:0}}>
+              <button onClick={restoreProgress} className="btn" style={{padding:'6px 14px',fontSize:12}}>Continuar</button>
+              <button onClick={discardProgress} className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12}}>Descartar</button>
+            </div>
+          </div>
+        )}
+
+        {/* Stats */}
+        <div className="grid-4">
+          {[
+            { icon: <Dumbbell size={12} />, label: 'Entrenos', value: stats.totalWorkouts, unit: 'esta semana' },
+            { icon: <Flame size={12} />, label: 'Series', value: stats.totalSets, unit: 'completadas' },
+            { icon: <Clock size={12} />, label: 'Tiempo', value: formatDuration(stats.totalDuration), unit: 'total' },
+          ].map((s, i) => (
+            <div key={i} className="stat-card">
+              <div className="stat-label">{s.icon}{s.label}</div>
+              <div className="stat-value">{s.value}</div>
+              <div className="stat-label">{s.unit}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Iniciar */}
+        <div className="card">
+          <div className="card-header" style={{marginBottom:'16px'}}>
+            <div className="card-title" style={{marginBottom:0}}><Play size={16} />INICIAR ENTRENAMIENTO</div>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigateTo('routines')} style={{padding:'6px 12px',fontSize:'12px'}}>
+              <ChevronLeft size={13} style={{transform:'rotate(180deg)'}} />
+              Gestionar
+            </button>
+          </div>
+          {routines.length === 0 ? (
+            <div className="empty"><p>Sin rutinas creadas</p><button className="btn" onClick={() => navigateTo('routines')}>CREAR RUTINA</button></div>
+          ) : !activeRoutineId ? (
+            <div className="empty">
+              <p>Sin rutina activa</p>
+              <p className="empty-sub">Ve a Rutinas y activa una para esta semana</p>
+              <button className="btn" style={{marginTop:16}} onClick={() => navigateTo('routines')}>SELECCIONAR RUTINA</button>
+            </div>
+          ) : (() => {
+            const routine = routines.find(r => r.id === parseInt(activeRoutineId))
+            if (!routine) return <div className="empty"><p>Rutina activa no encontrada</p></div>
+            const today = getDayOfWeek(new Date())
+            const cnt = routine.schedule?.[today]?.length || 0
+            const todayWorkout = getTodayWorkout()
+            const done = !!todayWorkout
+
+            // When done, show the routine that was actually completed (may differ from active)
+            const completedRoutine = done ? routines.find(r => r.id === todayWorkout.routine_id) : null
+            const displayName = done ? (completedRoutine?.name || todayWorkout.routine?.name || 'Entrenamiento') : routine.name
+            const displayDesc = done ? (completedRoutine?.description || '') : routine.description
+
+            return (
+              <div
+                className={`routine-card${done ? ' completed' : ''}`}
+                onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
+              >
+                <div className="routine-top">
+                  <div>
+                    <div style={{marginBottom:8,display:'flex',gap:6,flexWrap:'wrap'}}>
+                      {done
+                        ? <span className="badge done">✓ COMPLETADO HOY</span>
+                        : <>
+                            <span className="badge active">ACTIVA</span>
+                            {cnt === 0 && <span className="badge rest">DESCANSO</span>}
+                          </>
+                      }
+                    </div>
+                    <div className="routine-name">{displayName}</div>
+                    {displayDesc && <div className="routine-desc">{displayDesc}</div>}
+                    <div className="routine-meta" style={{marginTop:12}}>
+                      {done
+                        ? <><strong>{todayWorkout.exercise_count || 0}</strong> ejercicios completados · {formatDuration(todayWorkout.duration_minutes)}</>
+                        : cnt > 0 ? <><strong>{cnt}</strong> ejercicios programados para hoy</> : 'Sin ejercicios — día de descanso'
+                      }
+                    </div>
+                  </div>
+                  <button
+                    className={`play-btn${done ? ' done' : ''}`}
+                    onClick={e => { e.stopPropagation(); done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine) }}
+                  >
+                    {done ? <CheckCircle2 size={20} /> : <Play size={20} />}
+                  </button>
+                </div>
+              </div>
+            )
+          })()}
+        </div>
+
+        {/* Historial */}
+        <div className="card">
+          <div className="card-header" style={{marginBottom:'16px'}}>
+            <div className="card-title" style={{marginBottom:0}}><Calendar size={16} />HISTORIAL SEMANAL</div>
+            <div className="week-nav">
+              <button onClick={() => setWeekOffset(p => p - 1)}><ChevronLeft size={14} /></button>
+              <span>{weekOffset === 0 ? 'ESTA SEMANA' : `${Math.abs(weekOffset)}w ${weekOffset < 0 ? 'ATRÁS' : 'ADELANTE'}`}</span>
+              <button onClick={() => setWeekOffset(p => p + 1)}><ChevronRight size={14} /></button>
+            </div>
+          </div>
+          {!workouts.length ? (
+            <div className="empty"><p>Sin entrenamientos esta semana</p></div>
+          ) : (
+            <div style={{margin:'0 -16px'}}>
+              {workouts.map(w => (
+                <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
+                  <div className="workout-icon"><Trophy /></div>
+                  <div className="workout-info">
+                    <div className="exercise-row-name">{w.routine?.name || 'Entrenamiento'}</div>
+                    <div className="workout-meta">{formatDate(w.date)} · {formatDuration(w.duration_minutes)}</div>
+                  </div>
+                  <div className="exercise-row-stats">
+                    <div className="workout-sets">{w.total_sets || 0}</div>
+                    <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
+                  </div>
+                  <button className="exercise-row-delete" onClick={e => { e.stopPropagation(); deleteWorkout(w.id) }}><Trash2 size={14} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+      </div>
+    )
+  }
+
+  // ── RENDER DETAIL ─────────────────────────────────────────────────────────
+  const renderDetailView = () => {
+    if (loadingDetail) return <div className="loading"><RotateCcw size={28} /></div>
+    if (!workoutDetail) return null
+    const isToday = new Date(workoutDetail.date).toDateString() === new Date().toDateString()
+    const totalSets = workoutDetail.exercises?.reduce((a,ex) => a + (ex.sets?.length||0), 0)
+
+    return (
+      <div>
+        <button className="back-btn" onClick={() => setView('list')}><ArrowLeft size={12} /> HISTORIAL</button>
+        <div className="detail-header">
+          <div>
+            <div className="detail-title">{workoutDetail.routine?.name || 'ENTRENAMIENTO'}</div>
+            <div className="detail-date">
+              <Clock size={11} />
+              {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
+              {isToday && <span className="badge done" style={{marginLeft:8}}>HOY</span>}
+            </div>
+          </div>
+          <div className="detail-right">
+            <div className="detail-count">{totalSets}</div>
+            <div className="detail-count-label">SERIES</div>
+            {isToday && (
+              <div className="detail-actions">
+                <button className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12,letterSpacing:'1.5px'}} onClick={startEditFromDetail}>
+                  <Edit2 size={12} /> EDITAR
+                </button>
+                <button className="action-icon delete" onClick={() => deleteWorkout(workoutDetail.id)}>
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          {workoutDetail.exercises?.map((ex, i) => {
+            const histCardio = (ex.exercise?.muscle_group || getExerciseMuscleGroup(ex.exercise_id)) === 'Cardio'
+            return (
+              <div key={i} className="exercise-block">
+                <div className="exercise-head">
+                  <div>
+                    <div className="exercise-name">{ex.exercise?.name || getExerciseName(ex.exercise_id)}</div>
+                  </div>
+                  <div className="sets-count">
+                    {histCardio ? `${ex.sets?.[0]?.reps || 0} MIN` : `${ex.sets?.length || 0} SERIES`}
+                  </div>
+                </div>
+                {histCardio ? (
+                  <div style={{padding:'10px 0',fontSize:'14px',color:'var(--gray-300)'}}>
+                    <Clock size={14} style={{display:'inline',marginRight:6,color:'var(--gold)'}} />
+                    Duración completada: <strong style={{color:'var(--white)'}}>{ex.sets?.[0]?.reps || 0} min</strong>
+                  </div>
+                ) : (
+                  <table className="set-table">
+                    <thead>
+                      <tr>
+                        <th>SET</th><th>PESO</th><th>REPS</th><th>RPE</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ex.sets?.map((set, si) => (
+                        <tr key={si}>
+                          <td style={{color:'var(--gray-600)',fontSize:11,fontWeight:600}}>{si+1}</td>
+                          <td><span className="val">{set.weight}</span><span className="unit">kg</span></td>
+                          <td><span className="val">{set.reps}</span><span className="unit">reps</span></td>
+                          <td>
+                            {set.rpe
+                              ? <span className={`rpe-badge ${set.rpe>=8?'rpe-high':set.rpe>=6?'rpe-mid':'rpe-low'}`}>RPE {set.rpe}</span>
+                              : <span style={{color:'var(--gray-700)'}}>—</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="summary">
+          {[
+            { val: workoutDetail.exercises?.length || 0, label: 'EJERCICIOS' },
+            { val: totalSets, label: 'SERIES' },
+            { val: `${workoutDetail.duration_minutes || 0}m`, label: 'DURACIÓN' },
+          ].map((s,i) => (
+            <div key={i} className="summary-item">
+              <div className="summary-val">{s.val}</div>
+              <div className="summary-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // ── RENDER ACTIVE ─────────────────────────────────────────────────────────
+  const renderActiveView = () => {
+    if (!selectedRoutine) return null
+    const today = getDayOfWeek(new Date())
+    const todayEx = selectedRoutine.schedule?.[today] || []
+    const elapsed = workoutStartTime ? Math.floor((new Date() - workoutStartTime) / 60000) : 0
+
+    return (
+      <div>
+        <div className="active-header">
+          <div>
+            <div className="active-title">{selectedRoutine.name}</div>
+            <div className="active-meta">
+              <Clock size={12} />
+              {elapsed}min · {getDayLabel(today)}
+            </div>
+          </div>
+          <button className="icon-btn" onClick={() => { setView('list'); setActiveWorkout(null) }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <RestTimer
+          isRunning={timerRunning}
+          onToggle={() => setTimerRunning(p => !p)}
+          onReset={() => setTimerRunning(false)}
+        />
+
+        <div style={{textAlign:'right',marginBottom:4}}>
+          <button
+            type="button"
+            onClick={() => setShowRpeGuide(true)}
+            style={{background:'none',border:'none',color:'var(--gray-400)',fontSize:'12px',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4,padding:'4px 0'}}
+          >
+            <HelpCircle size={13} />
+            ¿Qué es RPE?
+          </button>
+        </div>
+
+        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+          {todayEx.map((ex, ei) => {
+            const sets = exerciseSets[ei] || []
+            const cardio = isCardioEx(ex.exercise_id)
+            const done = sets.filter(s => s.completed).length
+            const allDone = done === sets.length && sets.length > 0
+            const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
+
+            return (
+              <div key={ei} className="exercise-block">
+                <div className="exercise-head">
+                  <div>
+                    <div style={{display:'flex',alignItems:'baseline',gap:'8px'}}>
+                      <span className="exercise-name" style={{marginBottom:0}}>{getExerciseName(ex.exercise_id)}</span>
+                      <a
+                        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11px',color:'#e57373',textDecoration:'none',flexShrink:0}}
+                      >
+                        <Video size={12} />
+                        Ver
+                      </a>
+                    </div>
+                    <div className="exercise-rowspec">
+                      {cardio
+                        ? `${ex.duration_minutes || 30} min objetivo`
+                        : `${ex.sets} series × ${ex.reps} reps · ${ex.rest_seconds}s descanso`
+                      }
+                    </div>
+                  </div>
+                  <div className={`sets-count${allDone ? ' done' : ''}`}>
+                    {cardio ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
+                  </div>
+                </div>
+
+                {cardio ? (
+                  <div style={{display:'flex',gap:'12px',alignItems:'flex-end',padding:'8px 0 4px'}}>
+                    <div style={{flex:1}}>
+                      <label className="label" style={{fontSize:'11px'}}>Duración completada (min)</label>
+                      <input
+                        className="input"
+                        type="number"
+                        min="1"
+                        placeholder={ex.duration_minutes || 30}
+                        value={cardioEntry.duration_minutes || ''}
+                        onChange={e => updateSet(ei, 0, 'duration_minutes', e.target.value)}
+                        disabled={cardioEntry.completed}
+                      />
+                    </div>
+                    <button
+                      className={`exercise-row-check-btn${cardioEntry.completed ? ' done' : ''}`}
+                      style={{width:'44px',height:'44px',marginBottom:'1px',flexShrink:0}}
+                      onClick={() => toggleSetComplete(ei, 0)}
+                    >
+                      {cardioEntry.completed ? <CheckCircle2 size={22} /> : <Circle size={22} />}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {sets.length > 0 && (
+                      <div className="exercise-set-header">
+                        <span className="col-num">SET</span>
+                        <span className="col-inp">KG</span>
+                        <span className="col-inp">REPS</span>
+                        <span className="col-inp">RPE</span>
+                        <span className="col-act"></span>
+                      </div>
+                    )}
+                    {sets.map((set, si) => (
+                      <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
+                        <div className="exercise-row-num">{si+1}</div>
+                        <input className="input-small" type="number" placeholder="—" value={set.weight} onChange={e => updateSet(ei,si,'weight',e.target.value)} disabled={set.completed} />
+                        <input className="input-small" type="number" placeholder="—" value={set.reps} onChange={e => updateSet(ei,si,'reps',e.target.value)} disabled={set.completed} />
+                        <input className="input-small" type="number" placeholder="—" min="1" max="10" value={set.rpe} onChange={e => updateSet(ei,si,'rpe',e.target.value)} disabled={set.completed} />
+                        <button className={`exercise-row-check-btn${set.completed ? ' done' : ''}`} onClick={() => toggleSetComplete(ei,si)}>
+                          {set.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+                        </button>
+                        {!set.completed && sets.length > 1 && (
+                          <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)}>
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {sets.length >= 10 ? (
+                      <div className="add-set add-set-limit">Límite de 10 series alcanzado</div>
+                    ) : (
+                      <button
+                        className="add-set"
+                        onClick={() => addSet(ei)}
+                        disabled={sets.length > 0 && !sets[sets.length - 1]?.completed}
+                      >
+                        {sets.length > 0 && !sets[sets.length - 1]?.completed ? 'Completa la serie actual primero' : '+ AGREGAR SET'}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        {showRpeGuide && (
+          <div className="modal-overlay" onClick={() => setShowRpeGuide(false)}>
+            <div className="modal" style={{maxWidth:320}} onClick={e => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2 className="modal-title">ESCALA RPE</h2>
+                <button type="button" onClick={() => setShowRpeGuide(false)} className="icon-btn"><X size={16}/></button>
+              </div>
+              <p style={{fontSize:13,color:'var(--gray-400)',marginBottom:16}}>
+                Puntúa del <strong style={{color:'var(--white)'}}>1 al 10</strong> qué tan cerca estuviste de tu límite en cada serie:
+              </p>
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                <div style={{display:'flex',alignItems:'center',gap:12}}>
+                  <span className="rpe-badge rpe-low" style={{minWidth:42,justifyContent:'center'}}>1–6</span>
+                  <span style={{fontSize:13,color:'var(--gray-300)'}}>Fácil — quedan varias reps en el tanque</span>
+                </div>
+                <div style={{display:'flex',alignItems:'center',gap:12}}>
+                  <span className="rpe-badge rpe-mid" style={{minWidth:42,justifyContent:'center'}}>7–8</span>
+                  <span style={{fontSize:13,color:'var(--gray-300)'}}>Difícil — quedan 1–3 reps</span>
+                </div>
+                <div style={{display:'flex',alignItems:'center',gap:12}}>
+                  <span className="rpe-badge rpe-high" style={{minWidth:42,justifyContent:'center'}}>9–10</span>
+                  <span style={{fontSize:13,color:'var(--gray-300)'}}>Al límite — fallo técnico o muscular</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRpeGuide(false)}
+                className="btn"
+                style={{width:'100%',marginTop:20,fontSize:13}}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="footer-actions">
+          <button className="btn btn-secondary" onClick={pauseWorkout}>PAUSAR</button>
+          <button className="btn" onClick={saveWorkout} disabled={saving}>
+            {saving ? <RotateCcw size={16} style={{animation:'spin 1s linear infinite'}} /> : <CheckCircle2 size={16} />}
+            {activeWorkout?.id ? 'GUARDAR CAMBIOS' : 'FINALIZAR'}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // ── MAIN RENDER ───────────────────────────────────────────────────────────
+  return (
+    <div className="app-container">
+      <header className="app-header">
+        <div className="app-header-brand">
+          <button className="icon-btn" onClick={() => view === 'list' ? navigateTo('dashboard') : setView('list')}>
+            <ArrowLeft size={18} />
+          </button>
+          <Dumbbell size={20} color="var(--gold)" />
+          <span className="app-logo-text">FITNESS</span>
+        </div>
+        <div className="app-header-actions">
+          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer', border: 'none' }} title="Mi perfil">
+            <User size={11} />
+            {user?.username}
+          </button>
+          <button className="icon-btn danger" onClick={onLogout}>
+            <LogOut size={16} />
+          </button>
+        </div>
+      </header>
+
+      <main className="main-container">
+        {view === 'list' && (
+          <>
+            <div className="page-title">ENTRENAMIENTOS</div>
+            <div className="page-subtitle">Registra y sigue tu progreso</div>
+          </>
+        )}
+
+        {error && (
+          <div className="error">
+            <span>{error}</span>
+            <button onClick={() => setError('')} className="error-close"><X size={14} /></button>
+          </div>
+        )}
+
+        {loading
+          ? <div className="loading"><RotateCcw size={28} /></div>
+          : view === 'list'   ? renderListView()
+          : view === 'active' ? renderActiveView()
+          : view === 'detail' ? renderDetailView()
+          : null}
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,72 @@
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import datetime
+from app.application.dto.exercise_dto import ExerciseResponse
+
+
+class SetCreate(BaseModel):
+    reps: int
+    weight: float
+    rpe: Optional[int] = None
+    notes: Optional[str] = None
+
+
+class SetResponse(BaseModel):
+    id: int
+    reps: int
+    weight: float
+    rpe: Optional[int] = None
+    notes: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class WorkoutExerciseCreate(BaseModel):
+    exercise_id: int
+    order: int = 0
+    sets: List[SetCreate]
+
+
+class WorkoutExerciseResponse(BaseModel):
+    id: int
+    exercise: ExerciseResponse
+    order: int
+    sets: List[SetResponse]
+
+    class Config:
+        from_attributes = True
+
+
+class WorkoutCreate(BaseModel):
+    user_id: Optional[str] = None  # Se asigna desde el header X-User-ID
+    routine_id: Optional[int] = None
+    notes: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    exercises: List[WorkoutExerciseCreate]
+
+
+class WorkoutResponse(BaseModel):
+    id: int
+    user_id: str
+    routine_id: Optional[int] = None
+    date: datetime
+    notes: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    exercises: List[WorkoutExerciseResponse]
+
+    class Config:
+        from_attributes = True
+
+
+class WorkoutListResponse(BaseModel):
+    id: int
+    user_id: str
+    date: datetime
+    notes: Optional[str] = None
+    duration_minutes: Optional[int] = None
+    exercise_count: int
+    total_sets: int
+
+    class Config:
+        from_attributes = True

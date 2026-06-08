@@ -1,0 +1,346 @@
+import { useState, useEffect } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
+import {
+  Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
+  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon
+} from 'lucide-react'
+import { useTheme } from '../context/ThemeContext'
+
+export default function Exercises({ navigateTo, onLogout }) {
+  const { user } = useAuth()
+  const [exercises, setExercises] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedGroup, setSelectedGroup] = useState('')
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingExercise, setEditingExercise] = useState(null)
+  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => { loadExercises() }, [])
+
+  const loadExercises = async () => {
+    try {
+      setLoading(true)
+      const data = await exerciseService.getAll()
+      setExercises(data)
+    } catch (err) {
+      setError('Error al cargar ejercicios')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filteredExercises = exercises.filter(ex => {
+    const name = String(ex.name ?? '').toLowerCase()
+    const matchesSearch = name.includes(searchTerm.toLowerCase())
+    const matchesGroup = selectedGroup === '' || ex.muscle_group === selectedGroup
+    return matchesSearch && matchesGroup
+  })
+
+  const openCreateModal = () => {
+    setEditingExercise(null)
+    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '' })
+    setIsModalOpen(true)
+  }
+
+  const openEditModal = (exercise) => {
+    setEditingExercise(exercise)
+    setFormData({
+      name: exercise.name,
+      muscle_group: exercise.muscle_group,
+      description: exercise.description || '',
+      youtube_video_id: exercise.youtube_video_id || '',
+    })
+    setIsModalOpen(true)
+  }
+
+  const closeModal = () => {
+    setIsModalOpen(false)
+    setEditingExercise(null)
+    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      if (editingExercise) {
+        await exerciseService.update(editingExercise.id, formData)
+      } else {
+        await exerciseService.create(formData)
+      }
+      await loadExercises()
+      closeModal()
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Error al guardar ejercicio')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (id) => {
+    if (!confirm('¿Estás seguro de eliminar este ejercicio?')) return
+    try {
+      await exerciseService.delete(id)
+      await loadExercises()
+    } catch (err) {
+      setError('Error al eliminar ejercicio')
+    }
+  }
+
+  const getYoutubeSearchUrl = (name) => {
+    const query = encodeURIComponent(`${name} ejercicio gym tecnica`)
+    return `https://www.youtube.com/results?search_query=${query}`
+  }
+
+  const { theme, toggleTheme } = useTheme()
+  const groupCount = (group) => exercises.filter(ex => ex.muscle_group === group).length
+
+  return (
+    <div className="app-container">
+      <header className="app-header">
+        <div className="app-header-brand">
+          <button onClick={() => navigateTo('dashboard')} className="icon-btn">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <Dumbbell className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+          <span className="app-logo-text">FITWORK</span>
+        </div>
+        <div className="app-header-actions">
+          <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer', border: 'none' }} title="Mi perfil">
+            <User className="w-4 h-4" />
+            <span>{user?.username}</span>
+          </button>
+          <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
+      </header>
+
+      <main className="main-container">
+        {/* Page header */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
+          <div>
+            <h1 className="page-title">MIS EJERCICIOS</h1>
+            <p className="page-subtitle">{exercises.length} ejercicios en tu biblioteca</p>
+          </div>
+          <button onClick={openCreateModal} className="btn">
+            <Plus className="w-5 h-5" />
+            Nuevo Ejercicio
+          </button>
+        </div>
+
+        {/* Search */}
+        <div style={{ position: 'relative', marginBottom: '16px' }}>
+          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
+          <input
+            type="text"
+            placeholder="Buscar ejercicio..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="input"
+            style={{ paddingLeft: '40px' }}
+          />
+        </div>
+
+        {/* Muscle group filter tabs */}
+        <div className="tabs">
+          <button
+            onClick={() => setSelectedGroup('')}
+            className={`tab ${selectedGroup === '' ? 'active' : ''}`}
+          >
+            Todos
+            <span className="tab-count">{exercises.length}</span>
+          </button>
+          {MUSCLE_GROUPS.filter(g => groupCount(g) > 0).map(group => (
+            <button
+              key={group}
+              onClick={() => setSelectedGroup(group)}
+              className={`tab ${selectedGroup === group ? 'active' : ''}`}
+            >
+              {group}
+              <span className="tab-count">{groupCount(group)}</span>
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="error">
+            {error}
+            <button onClick={() => setError('')} className="error-close"><X size={14} /></button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="loading">
+            <Loader2 className="w-8 h-8 animate-spin" />
+          </div>
+        ) : filteredExercises.length === 0 ? (
+          <div className="empty">
+            <Dumbbell className="w-16 h-16 empty-icon" />
+            <p className="empty-text">
+              {searchTerm ? 'No hay resultados para esa búsqueda' : 'No tienes ejercicios aún'}
+            </p>
+            {!searchTerm && (
+              <button onClick={openCreateModal} className="btn">
+                <Plus className="w-5 h-5" />
+                Crear primer ejercicio
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid-1 grid-md-2 grid-lg-3">
+            {filteredExercises.map((exercise) => (
+              <div key={exercise.id} className="card">
+                <div className="card-header">
+                  <div>
+                    <h3 className="card-heading">{exercise.name}</h3>
+                    <span className="badge badge-gold" style={{ marginTop: '8px', display: 'inline-flex' }}>
+                      {exercise.muscle_group}
+                    </span>
+                    {exercise.description && (
+                      <p className="card-desc" style={{ marginTop: '8px' }}>{exercise.description}</p>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    {!exercise.is_system && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(exercise)}
+                        className="action-icon"
+                        title="Editar"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    {!exercise.is_system && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(exercise.id)}
+                        className="action-icon delete"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <a
+                  href={getYoutubeSearchUrl(exercise.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="card-link"
+                >
+                  <Video className="w-4 h-4" />
+                  Ver ejecución
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Modal crear/editar */}
+        {isModalOpen && (
+          <div className="modal-overlay">
+            <div className="modal">
+              <div className="modal-header">
+                <h2 className="modal-title">
+                  {editingExercise ? 'EDITAR EJERCICIO' : 'NUEVO EJERCICIO'}
+                </h2>
+                <button type="button" onClick={closeModal} className="icon-btn">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                <div style={{ marginBottom: '16px' }}>
+                  <label className="label">Nombre del ejercicio *</label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="input"
+                    placeholder="Ej: Press de banca"
+                    required
+                  />
+                </div>
+
+                <div style={{ marginBottom: '16px' }}>
+                  <label className="label">Descripción (opcional)</label>
+                  <textarea
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="input"
+                    placeholder="Ej: Ejercicio compuesto para pecho, enfocarse en el rango completo de movimiento"
+                    rows={3}
+                    style={{ resize: 'vertical', minHeight: '72px' }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '16px' }}>
+                  <label className="label">Grupo muscular *</label>
+                  <select
+                    value={formData.muscle_group}
+                    onChange={(e) => setFormData({ ...formData, muscle_group: e.target.value })}
+                    className="select"
+                    required
+                  >
+                    <option value="">Selecciona un grupo</option>
+                    {MUSCLE_GROUPS.map(group => (
+                      <option key={group} value={group}>{group}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: '24px' }}>
+                  <label className="label">ID de video YouTube (opcional)</label>
+                  <input
+                    type="text"
+                    value={formData.youtube_video_id}
+                    onChange={(e) => setFormData({ ...formData, youtube_video_id: e.target.value })}
+                    className="input"
+                    placeholder="Ej: dQw4w9WgXcQ"
+                  />
+                  <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '4px' }}>
+                    El enlace buscará el ejercicio en YouTube automáticamente
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="btn btn-secondary"
+                    style={{ flex: 1 }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="btn"
+                    style={{ flex: 1 }}
+                  >
+                    {saving ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Plus className="w-5 h-5" />
+                    )}
+                    {editingExercise ? 'Guardar' : 'Crear'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
