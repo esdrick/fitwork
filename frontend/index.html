@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f3ee" id="theme-color-meta" />
+    <meta name="theme-color" content="#0a0a0a" id="theme-color-meta" />
     <meta name="description" content="Fitness App - Gestiona tus entrenamientos" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -12,7 +12,7 @@
     <title>FitWork</title>
     <script>
       try {
-        var t = localStorage.getItem('theme') || 'light';
+        var t = localStorage.getItem('theme') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
         document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0a0a0a' : '#f5f3ee';
       } catch(e) {

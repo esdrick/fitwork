@@ -49,7 +49,7 @@ html { overflow-x: hidden; }
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
 
-.app-header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 1px solid var(--gray-700); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+.app-header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--gray-700); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; transition: background 0.25s ease, border-color 0.25s ease; }
 .app-header-brand { display: flex; align-items: center; gap: 10px; }
 .app-logo-text { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; color: var(--white); }
 .app-header-actions { display: flex; align-items: center; gap: 8px; }
@@ -382,6 +382,7 @@ html { overflow-x: hidden; }
   .app-header { padding: 0 24px; }
   .card { padding: 20px; }
   .main-container { padding: 28px 20px 60px; }
+  .input, .select, .input-small { font-size: 14px; }
 }
 
 @media (min-width: 768px) {
@@ -408,6 +409,7 @@ html { overflow-x: hidden; }
 /* Mobile base overrides */
 .app-header { padding: 0 16px; }
 .main-container { padding: 20px 14px 56px; }
+.input, .select, .input-small { font-size: 16px; }
 .card { padding: 16px; }
 .page-title { font-size: 26px; letter-spacing: 2px; }
 .stat-card { padding: 14px; }

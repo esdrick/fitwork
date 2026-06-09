@@ -6,7 +6,7 @@ const THEME_COLORS = { light: '#f5f3ee', dark: '#0a0a0a' }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('theme') || 'light' } catch { return 'light' }
+    try { return localStorage.getItem('theme') || 'dark' } catch { return 'dark' }
   })
 
   useEffect(() => {
