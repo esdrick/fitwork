@@ -12,6 +12,7 @@ import CoachChat from './components/CoachChat'
 import { Dumbbell } from 'lucide-react'
 
 const SPLASH_PHRASES = [
+  'Conectando al servidor...',
   'Preparando tu perfil...',
   'Cargando tus rutinas...',
   'Calculando tu progreso...',

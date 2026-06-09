@@ -15,9 +15,22 @@ api.interceptors.request.use(async (config) => {
   return config
 })
 
+const isRetryable = (error) => {
+  if (!error.response) return true // network error / server sleeping
+  return error.response.status === 503 || error.response.status === 502
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(error)
+  async (error) => {
+    const config = error.config
+    if (!config || config._retryCount >= 8 || !isRetryable(error)) {
+      return Promise.reject(error)
+    }
+    config._retryCount = (config._retryCount || 0) + 1
+    await new Promise(resolve => setTimeout(resolve, 4000))
+    return api(config)
+  }
 )
 
 export default api

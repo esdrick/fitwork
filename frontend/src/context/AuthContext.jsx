@@ -9,6 +9,18 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   const [recoveryMode, setRecoveryMode] = useState(false)
   const fetchingProfile = useRef(false)
+  const hasLoadedUser = useRef(false)
+
+  const fetchProfileWithRetry = async (retries = 10, delayMs = 4000) => {
+    for (let i = 0; i < retries; i++) {
+      try {
+        return await authService.getMe()
+      } catch (err) {
+        if (i === retries - 1) throw err
+        await new Promise(resolve => setTimeout(resolve, delayMs))
+      }
+    }
+  }
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -18,22 +30,24 @@ export function AuthProvider({ children }) {
         return
       }
       if (event === 'SIGNED_OUT') {
+        hasLoadedUser.current = false
         setUser(null)
         setRecoveryMode(false)
         setLoading(false)
         return
       }
       if (session) {
-        if (fetchingProfile.current) {
-          setLoading(false)
-          return
-        }
+        if (fetchingProfile.current) return
         fetchingProfile.current = true
+        const silentRefresh = hasLoadedUser.current
+        if (!silentRefresh) setLoading(true)
         try {
-          const profile = await authService.getMe()
+          const profile = await fetchProfileWithRetry()
+          hasLoadedUser.current = true
           setUser(profile)
         } catch (err) {
-          console.error('[Auth] getMe failed:', err?.response?.status, err?.message)
+          console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
+          // On silent refresh failure keep existing user — don't log them out
         } finally {
           fetchingProfile.current = false
           setLoading(false)
