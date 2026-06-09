@@ -280,16 +280,16 @@ export default function Dashboard({ navigateTo, onLogout }) {
         </div>
         
         <div className="app-header-actions">
-          <button onClick={() => navigateTo('workouts')} className="icon-btn" title="Entrenamientos">
+          <button onClick={() => navigateTo('workouts')} className="icon-btn hide-mobile" title="Entrenamientos">
             <Trophy className="w-5 h-5" />
           </button>
-          <button onClick={() => navigateTo('routines')} className="icon-btn" title="Rutinas">
+          <button onClick={() => navigateTo('routines')} className="icon-btn hide-mobile" title="Rutinas">
             <Calendar className="w-5 h-5" />
           </button>
-          <button onClick={() => navigateTo('exercises')} className="icon-btn" title="Ejercicios">
+          <button onClick={() => navigateTo('exercises')} className="icon-btn hide-mobile" title="Ejercicios">
             <List className="w-5 h-5" />
           </button>
-          <button onClick={() => navigateTo('nutrition')} className="icon-btn" title="Nutricion">
+          <button onClick={() => navigateTo('nutrition')} className="icon-btn hide-mobile" title="Nutricion">
             <Apple className="w-5 h-5" />
           </button>
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">

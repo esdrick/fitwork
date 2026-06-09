@@ -43,7 +43,8 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { min-height: 100vh; }
-body { font-family: var(--font-body); background: var(--black); color: var(--white); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-body); background: var(--black); color: var(--white); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html { overflow-x: hidden; }
 
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
@@ -194,6 +195,8 @@ body { font-family: var(--font-body); background: var(--black); color: var(--whi
 .text-center { text-align: center; }
 .hidden { display: none; }
 @media (min-width: 640px) { .sm-inline { display: inline; } }
+.hide-mobile { display: none !important; }
+@media (min-width: 640px) { .hide-mobile { display: flex !important; } }
 
 /* ─── DASHBOARD NAV CARDS ─────────────────────────────────────────────────────── */
 .btn.btn-full { background: var(--gray-900); border-color: var(--gray-700); color: var(--white); }
