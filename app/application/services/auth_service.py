@@ -32,6 +32,10 @@ class AuthService:
             user.height_cm = data.height_cm
         if data.onboarding_completed is not None:
             user.onboarding_completed = data.onboarding_completed
+        if data.active_routine_id is not None:
+            user.active_routine_id = data.active_routine_id
+        elif 'active_routine_id' in data.model_fields_set:
+            user.active_routine_id = None
 
         await self.db.commit()
         await self.db.refresh(user)

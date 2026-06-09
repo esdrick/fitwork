@@ -11,7 +11,7 @@ const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_de
 const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, notes: '', duration_minutes: 30 }
 
 export default function Routines({ navigateTo, onLogout }) {
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const [routines, setRoutines] = useState([])
   const [publicRoutines, setPublicRoutines] = useState([])
   const [exercises, setExercises] = useState([])
@@ -33,15 +33,27 @@ export default function Routines({ navigateTo, onLogout }) {
 
   useEffect(() => { loadData() }, [])
   useEffect(() => { if (listTab === 'community') { loadPublicRoutines(); loadData() } }, [listTab])
+  useEffect(() => {
+    if (user?.active_routine_id !== undefined) {
+      setActiveRoutineId(user.active_routine_id)
+      if (user.active_routine_id) localStorage.setItem('activeRoutineId', user.active_routine_id)
+      else localStorage.removeItem('activeRoutineId')
+    }
+  }, [user?.active_routine_id])
   useEffect(() => { if (activeRoutineId) localStorage.setItem('activeRoutineId', activeRoutineId); else localStorage.removeItem('activeRoutineId') }, [activeRoutineId])
+
+  const persistActiveRoutine = async (routineId) => {
+    setActiveRoutineId(routineId)
+    try { await updateUser({ active_routine_id: routineId }) } catch {}
+  }
 
   const toggleActiveRoutine = async (routineId) => {
     if (activeRoutineId === routineId) {
-      setActiveRoutineId(null)
+      await persistActiveRoutine(null)
       return
     }
     if (!activeRoutineId) {
-      setActiveRoutineId(routineId)
+      await persistActiveRoutine(routineId)
       return
     }
     // Switching between two different routines — check saved + in-progress workouts
@@ -54,15 +66,15 @@ export default function Routines({ navigateTo, onLogout }) {
       if (inProgress || todayWorkouts.length > 0) {
         setPendingRoutineSwitch(routineId)
       } else {
-        setActiveRoutineId(routineId)
+        await persistActiveRoutine(routineId)
       }
     } catch {
-      setActiveRoutineId(routineId)
+      await persistActiveRoutine(routineId)
     }
   }
 
-  const confirmRoutineSwitch = () => {
-    setActiveRoutineId(pendingRoutineSwitch)
+  const confirmRoutineSwitch = async () => {
+    await persistActiveRoutine(pendingRoutineSwitch)
     setPendingRoutineSwitch(null)
   }
 

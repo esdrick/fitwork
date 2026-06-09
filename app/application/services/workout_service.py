@@ -71,9 +71,9 @@ class WorkoutService:
             .options(selectinload(Workout.exercises).selectinload(WorkoutExercise.sets))
         )
         if start_date:
-            query = query.where(Workout.date >= start_date)
+            query = query.where(Workout.date >= start_date.replace(tzinfo=None))
         if end_date:
-            query = query.where(Workout.date <= end_date)
+            query = query.where(Workout.date <= end_date.replace(tzinfo=None))
         result = await self.db.execute(query)
         return result.scalars().all()
 

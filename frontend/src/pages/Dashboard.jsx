@@ -45,6 +45,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
   })
 
   useEffect(() => {
+    if (user?.active_routine_id !== undefined) {
+      setActiveRoutineId(user.active_routine_id)
+    }
+  }, [user?.active_routine_id])
+
+  useEffect(() => {
     loadData()
   }, [])
 

@@ -11,6 +11,7 @@ class UserResponse(BaseModel):
     age: Optional[int] = None
     height_cm: Optional[int] = None
     onboarding_completed: bool = False
+    active_routine_id: Optional[int] = None
     created_at: datetime
 
     class Config:
@@ -23,3 +24,4 @@ class UserUpdate(BaseModel):
     age: Optional[int] = None
     height_cm: Optional[int] = None
     onboarding_completed: Optional[bool] = None
+    active_routine_id: Optional[int] = None

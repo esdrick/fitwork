@@ -95,6 +95,12 @@ export default function Workouts({ navigateTo, onLogout }) {
     return stored ? parseInt(stored) : null
   })
 
+  useEffect(() => {
+    if (user?.active_routine_id !== undefined) {
+      setActiveRoutineId(user.active_routine_id)
+    }
+  }, [user?.active_routine_id])
+
   const { theme, toggleTheme } = useTheme()
   const [timerRunning, setTimerRunning] = useState(false)
   const [exerciseSets, setExerciseSets] = useState({})

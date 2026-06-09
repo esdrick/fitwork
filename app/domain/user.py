@@ -13,5 +13,6 @@ class User(Base):
     age = Column(Integer, nullable=True)
     height_cm = Column(Integer, nullable=True)
     onboarding_completed = Column(Boolean, default=False)
+    active_routine_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     is_active = Column(String, default="true")
