@@ -1,58 +1,33 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
+import os
+import logging
+import httpx
+from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 from app.infrastructure.database import get_db
 from app.infrastructure.security import get_current_active_user
 from app.application.services.auth_service import AuthService
-from app.application.dto.auth_dto import UserCreate, UserLogin, UserResponse, Token, UserUpdate
+from app.application.dto.auth_dto import UserResponse, UserUpdate
 from app.domain.user import User
 
-
-class DeleteAccountRequest(BaseModel):
-    password: str
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register(
-    user_data: UserCreate,
-    db: AsyncSession = Depends(get_db)
-):
-    """Registra un nuevo usuario en la aplicación."""
-    service = AuthService(db)
-    user = await service.register_user(user_data)
-    return user
-
-
-@router.post("/login", response_model=Token)
-async def login(
-    login_data: UserLogin,
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    Login de usuario con JSON.
-    
-    Body JSON:
-    - username: tu_username
-    - password: tu_password
-    
-    Retorna JWT token para usar en Authorization: Bearer <token>
-    """
-    service = AuthService(db)
-    result = await service.login_user(login_data)
-    
-    return {
-        "access_token": result["access_token"],
-        "token_type": result["token_type"]
-    }
+@router.get("/check-username")
+async def check_username(username: str, db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import select
+    from app.domain.user import User as UserModel
+    result = await db.execute(select(UserModel).where(UserModel.username == username))
+    return {"available": result.scalar_one_or_none() is None}
 
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_active_user)):
-    """Obtiene los datos del usuario autenticado."""
     return current_user
 
 
@@ -60,30 +35,26 @@ async def get_me(current_user: User = Depends(get_current_active_user)):
 async def update_me(
     user_data: UserUpdate,
     current_user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    """Actualiza los datos del perfil del usuario autenticado."""
     service = AuthService(db)
-    user = await service.update_user(current_user, user_data)
-    return user
+    return await service.update_user(current_user, user_data)
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(
-    request: DeleteAccountRequest,
     current_user: User = Depends(get_current_active_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    """Elimina la cuenta del usuario autenticado y todos sus datos. Requiere contraseña."""
+    user_id = current_user.id
     service = AuthService(db)
-    await service.delete_user(current_user, request.password)
-
-
-@router.post("/test-token")
-async def test_token(current_user: User = Depends(get_current_active_user)):
-    """Endpoint para verificar que el token funciona."""
-    return {
-        "message": "Token is valid",
-        "user": current_user.username,
-        "email": current_user.email
-    }
+    await service.delete_user(current_user)
+    async with httpx.AsyncClient() as client:
+        resp = await client.delete(
+            f"{SUPABASE_URL}/auth/v1/admin/users/{user_id}",
+            headers={
+                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+            },
+        )
+    logger.warning("Supabase delete user %s: %s %s", user_id, resp.status_code, resp.text)

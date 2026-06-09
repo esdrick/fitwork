@@ -39,7 +39,7 @@ class CoachService:
 
         # Perfil
         lines.append("## PERFIL DEL USUARIO")
-        lines.append(f"- Usuario: {user.username}")
+        lines.append(f"- Usuario: {user.full_name or user.username}")
         if user.full_name:
             lines.append(f"- Nombre: {user.full_name}")
         if user.age:
@@ -50,7 +50,7 @@ class CoachService:
         # Historial de peso
         weights_result = await self.db.execute(
             select(BodyWeight)
-            .where(BodyWeight.user_id == user.username)
+            .where(BodyWeight.user_id == user.id)
             .order_by(BodyWeight.date.desc())
             .limit(10)
         )
@@ -65,7 +65,7 @@ class CoachService:
 
         # Objetivos nutricionales
         goals_result = await self.db.execute(
-            select(NutritionGoals).where(NutritionGoals.user_id == user.username)
+            select(NutritionGoals).where(NutritionGoals.user_id == user.id)
         )
         goals = goals_result.scalar_one_or_none()
         if goals:
@@ -75,7 +75,7 @@ class CoachService:
         # Rutinas
         routines_result = await self.db.execute(
             select(Routine)
-            .where(Routine.user_id == user.username)
+            .where(Routine.user_id == user.id)
             .options(selectinload(Routine.exercises))
         )
         routines = routines_result.scalars().all()
@@ -90,7 +90,7 @@ class CoachService:
         workouts_result = await self.db.execute(
             select(Workout)
             .where(
-                Workout.user_id == user.username,
+                Workout.user_id == user.id,
                 Workout.date >= today - timedelta(days=30)
             )
             .order_by(Workout.date.desc())
@@ -121,7 +121,7 @@ class CoachService:
         meals_result = await self.db.execute(
             select(Meal)
             .where(
-                Meal.user_id == user.username,
+                Meal.user_id == user.id,
                 Meal.date >= today - timedelta(days=14)
             )
             .order_by(Meal.date.desc())

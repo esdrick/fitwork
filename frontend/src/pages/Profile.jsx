@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { supabase } from '../lib/supabaseClient'
 import { bodyWeightService } from '../services/nutrition'
 import {
   ArrowLeft, User, Mail, Lock, Save, Loader2,
@@ -24,20 +25,19 @@ function InfoRow({ label, value }) {
   )
 }
 
-function DeleteAccountSection({ username, onDelete, onClose }) {
-  const [confirmUsername, setConfirmUsername] = useState('')
-  const [password, setPassword] = useState('')
+function DeleteAccountSection({ email, onDelete, onClose }) {
+  const [confirmEmail, setConfirmEmail] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const canSubmit = confirmUsername === username && password.length > 0
+  const canSubmit = confirmEmail === email
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      await onDelete(password)
+      await onDelete()
     } catch (err) {
       setError(err?.response?.data?.detail || 'Error al eliminar la cuenta')
       setLoading(false)
@@ -54,25 +54,15 @@ function DeleteAccountSection({ username, onDelete, onClose }) {
       </div>
 
       <div>
-        <label className="label">Escribe tu usuario para confirmar</label>
+        <label className="label">Escribe tu email para confirmar</label>
         <input
-          type="text" className="input" placeholder={username} autoComplete="off"
-          value={confirmUsername}
-          onChange={e => setConfirmUsername(e.target.value)}
+          type="email" className="input" placeholder={email} autoComplete="off"
+          value={confirmEmail}
+          onChange={e => setConfirmEmail(e.target.value)}
         />
         <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>
-          Escribe exactamente: <strong style={{ color: 'var(--gray-400)' }}>{username}</strong>
+          Escribe exactamente: <strong style={{ color: 'var(--gray-400)' }}>{email}</strong>
         </p>
-      </div>
-
-      <div>
-        <label className="label">Contraseña</label>
-        <input
-          type="password" className="input" placeholder="Tu contraseña actual"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
       </div>
 
       {error && (
@@ -109,8 +99,8 @@ function EditModal({ user, onClose, onSave, onDelete }) {
   const [tab, setTab] = useState('perfil')
 
   const [editForm, setEditForm] = useState({
+    username: user?.username || '',
     full_name: user?.full_name || '',
-    email: user?.email || '',
     age: user?.age || '',
     height_cm: user?.height_cm || '',
   })
@@ -123,6 +113,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
   const [savingPassword, setSavingPassword] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [passwordSuccess, setPasswordSuccess] = useState(false)
 
   const handleProfileSave = async (e) => {
     e.preventDefault()
@@ -130,8 +121,8 @@ function EditModal({ user, onClose, onSave, onDelete }) {
     setSavingProfile(true)
     try {
       await onSave({
+        username: editForm.username || null,
         full_name: editForm.full_name || null,
-        email: editForm.email,
         age: editForm.age ? parseInt(editForm.age) : null,
         height_cm: editForm.height_cm ? parseInt(editForm.height_cm) : null,
       })
@@ -146,23 +137,30 @@ function EditModal({ user, onClose, onSave, onDelete }) {
   const handlePasswordSave = async (e) => {
     e.preventDefault()
     setPasswordError('')
+    setPasswordSuccess(false)
     if (passwordForm.new_password !== passwordForm.confirm_password) {
-      setPasswordError('Las contraseñas nuevas no coinciden')
+      setPasswordError('Las contraseñas no coinciden')
       return
     }
     if (passwordForm.new_password.length < 6) {
-      setPasswordError('La nueva contraseña debe tener al menos 6 caracteres')
+      setPasswordError('La contraseña debe tener al menos 6 caracteres')
       return
     }
     setSavingPassword(true)
     try {
-      await onSave({
-        current_password: passwordForm.current_password,
-        new_password: passwordForm.new_password,
+      // Verificar contraseña actual
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwordForm.current_password,
       })
-      onClose(true)
+      if (signInError) throw new Error('La contraseña actual es incorrecta')
+      // Actualizar a la nueva
+      const { error } = await supabase.auth.updateUser({ password: passwordForm.new_password })
+      if (error) throw new Error(error.message)
+      setPasswordSuccess(true)
+      setPasswordForm({ current_password: '', new_password: '', confirm_password: '' })
     } catch (err) {
-      setPasswordError(err?.response?.data?.detail || 'Error al cambiar la contraseña')
+      setPasswordError(err.message || 'Error al cambiar la contraseña')
     } finally {
       setSavingPassword(false)
     }
@@ -207,18 +205,30 @@ function EditModal({ user, onClose, onSave, onDelete }) {
         {/* ── TAB: PERFIL ── */}
         {tab === 'perfil' && (
           <form onSubmit={handleProfileSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Username read-only */}
             <div>
               <label className="label">Usuario</label>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: '8px',
-                padding: '10px 12px', borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--gray-700)', background: 'var(--gray-800)', opacity: 0.5,
-              }}>
-                <User className="w-4 h-4" style={{ color: 'var(--gray-400)' }} />
-                <span style={{ fontSize: '14px', color: 'var(--gray-300)' }}>@{user?.username}</span>
-              </div>
-              <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>El usuario no se puede cambiar</p>
+              {user?.username ? (
+                <>
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: '8px',
+                    padding: '10px 12px', borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--gray-700)', background: 'var(--gray-800)', opacity: 0.5,
+                  }}>
+                    <User className="w-4 h-4" style={{ color: 'var(--gray-400)' }} />
+                    <span style={{ fontSize: '14px', color: 'var(--gray-300)' }}>@{user.username}</span>
+                  </div>
+                  <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>El usuario no se puede cambiar una vez establecido</p>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="text" className="input" placeholder="elige_un_usuario"
+                    value={editForm.username}
+                    onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase().replace(/\s/g, '_') }))}
+                  />
+                  <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>Solo letras, números y guiones bajos. No se podrá cambiar después.</p>
+                </>
+              )}
             </div>
 
             <div>
@@ -227,18 +237,6 @@ function EditModal({ user, onClose, onSave, onDelete }) {
                 type="text" className="input" placeholder="Tu nombre completo"
                 value={editForm.full_name}
                 onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))}
-              />
-            </div>
-
-            <div>
-              <label className="label">
-                <Mail className="w-3 h-3" style={{ display: 'inline', marginRight: '4px' }} />
-                Correo electrónico
-              </label>
-              <input
-                type="email" className="input" placeholder="tu@email.com" required
-                value={editForm.email}
-                onChange={e => setEditForm(p => ({ ...p, email: e.target.value }))}
               />
             </div>
 
@@ -330,6 +328,13 @@ function EditModal({ user, onClose, onSave, onDelete }) {
               )}
             </div>
 
+            {passwordSuccess && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--green)', fontSize: '13px', padding: '10px 14px', background: 'rgba(39,174,96,0.1)', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(39,174,96,0.3)' }}>
+                <CheckCircle2 className="w-4 h-4" />
+                Contraseña actualizada correctamente
+              </div>
+            )}
+
             {passwordError && (
               <div className="error" style={{ margin: 0 }}>
                 <span>{passwordError}</span>
@@ -340,7 +345,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
               <button
                 type="submit" className="btn" style={{ flex: 1 }}
-                disabled={savingPassword || !passwordForm.new_password || passwordForm.new_password !== passwordForm.confirm_password}
+                disabled={savingPassword || !passwordForm.current_password || !passwordForm.new_password || passwordForm.new_password !== passwordForm.confirm_password}
               >
                 {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
                 Cambiar contraseña
@@ -354,7 +359,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
 
         {/* ── TAB: CUENTA ── */}
         {tab === 'cuenta' && (
-          <DeleteAccountSection username={user?.username} onDelete={onDelete} onClose={() => onClose(false)} />
+          <DeleteAccountSection email={user?.email} onDelete={onDelete} onClose={() => onClose(false)} />
         )}
       </div>
     </div>
@@ -444,9 +449,11 @@ export default function Profile({ navigateTo, onLogout }) {
 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontFamily: 'var(--font-display)', fontSize: '32px', letterSpacing: '2px', color: 'var(--white)', lineHeight: 1 }}>
-                  {user?.full_name || user?.username}
+                  {user?.full_name || user?.username || user?.email?.split('@')[0]}
                 </p>
-                <p style={{ fontSize: '15px', color: 'var(--gray-400)', marginTop: '6px' }}>@{user?.username}</p>
+                <p style={{ fontSize: '15px', color: 'var(--gray-400)', marginTop: '6px' }}>
+                  {user?.username ? `@${user.username}` : user?.email}
+                </p>
                 <p style={{ fontSize: '13px', color: 'var(--gray-500)', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Miembro desde {user?.created_at
                     ? new Date(user.created_at).toLocaleDateString('es-MX', { year: 'numeric', month: 'long' })
@@ -479,7 +486,7 @@ export default function Profile({ navigateTo, onLogout }) {
               <User className="w-5 h-5" />
               INFORMACIÓN
             </div>
-            <InfoRow label="Usuario"         value={`@${user?.username}`} />
+            <InfoRow label="Usuario"         value={user?.username ? `@${user.username}` : null} />
             <InfoRow label="Nombre completo" value={user?.full_name} />
             <InfoRow label="Correo"          value={user?.email} />
             <InfoRow label="Edad"            value={user?.age ? `${user.age} años` : null} />

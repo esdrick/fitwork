@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, Table, Boolean, DateTime
 from sqlalchemy.orm import relationship
-from datetime import datetime, timezone
+from datetime import datetime
 from app.infrastructure.database import Base
 
 
@@ -25,7 +25,7 @@ class Routine(Base):
     is_system = Column(Boolean, default=False, nullable=False, server_default="0")
     is_public = Column(Boolean, default=False, nullable=False, server_default="0")
     source_routine_id = Column(Integer, nullable=True)
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=True)
     source_synced_at = Column(DateTime, nullable=True)
 
     # Relación many-to-many con exercises

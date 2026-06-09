@@ -1,14 +1,20 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
+import os
 
-DATABASE_URL = "sqlite+aiosqlite:///./fitness.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./fitness.db")
 
-engine = create_async_engine(DATABASE_URL, echo=True)
+_is_postgres = DATABASE_URL.startswith("postgresql")
+engine = create_async_engine(
+    DATABASE_URL,
+    echo=False,
+    connect_args={"ssl": "require"} if _is_postgres else {},
+)
 
 AsyncSessionLocal = async_sessionmaker(
     engine,
     class_=AsyncSession,
-    expire_on_commit=False
+    expire_on_commit=False,
 )
 
 Base = declarative_base()

@@ -38,7 +38,7 @@ async def get_my_workouts(
 ):
     """Obtiene entrenamientos del usuario autenticado, opcionalmente filtrados por rango de fechas."""
     service = WorkoutService(db)
-    workouts = await service.get_workouts_by_user(current_user.username, start_date, end_date)
+    workouts = await service.get_workouts_by_user(current_user.id, start_date, end_date)
     return [build_workout_list_response(w) for w in workouts]
 
 
@@ -77,7 +77,7 @@ async def create_workout(
 ):
     """Crea un nuevo entrenamiento para el usuario autenticado."""
     # Usar el username del JWT token
-    workout_data.user_id = current_user.username
+    workout_data.user_id = current_user.id
     
     service = WorkoutService(db)
     workout = await service.create_workout(workout_data)
@@ -102,13 +102,13 @@ async def update_workout(
             detail="Workout not found"
         )
     
-    if workout.user_id != current_user.username:
+    if workout.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update this workout"
         )
     
-    workout_data.user_id = current_user.username
+    workout_data.user_id = current_user.id
     updated = await service.update_workout(workout_id, workout_data)
     return updated
 
@@ -130,7 +130,7 @@ async def delete_workout(
             detail="Workout not found"
         )
     
-    if workout.user_id != current_user.username:
+    if workout.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to delete this workout"
@@ -147,7 +147,7 @@ async def get_my_stats(
 ):
     """Estadísticas del usuario autenticado."""
     service = WorkoutService(db)
-    stats = await service.get_workout_stats(current_user.username)
+    stats = await service.get_workout_stats(current_user.id)
     return stats
 
 

@@ -29,6 +29,7 @@ class RoutineUpdate(BaseModel):
 class RoutineResponse(BaseModel):
     id: int
     user_id: str
+    creator_username: Optional[str] = None
     name: str
     day_of_week: str
     description: Optional[str] = None

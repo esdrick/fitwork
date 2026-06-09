@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { bodyWeightService, nutritionGoalsService } from '../services/nutrition'
+import api from '../services/api'
 import { Dumbbell, ChevronRight, User, Scale, Target, CheckCircle2, Loader2 } from 'lucide-react'
 
 const STEPS = [
@@ -32,8 +33,12 @@ export default function Onboarding() {
   const { user, completeOnboarding } = useAuth()
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
+  const [usernameError, setUsernameError] = useState('')
+  const [usernameStatus, setUsernameStatus] = useState(null) // null | 'checking' | 'available' | 'taken'
+  const debounceRef = useRef(null)
 
   const [perfil, setPerfil] = useState({
+    username: user?.username || '',
     full_name: user?.full_name || '',
   })
   const [cuerpo, setCuerpo] = useState({
@@ -47,6 +52,25 @@ export default function Onboarding() {
     carbs_goal: 250,
     fat_goal: 65,
   })
+
+  const handleUsernameChange = (value) => {
+    const clean = value.toLowerCase().replace(/\s/g, '_')
+    setPerfil(p => ({ ...p, username: clean }))
+    setUsernameError('')
+    setUsernameStatus(null)
+    if (!clean) return
+    setUsernameStatus('checking')
+    clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const { data } = await api.get(`/auth/check-username?username=${encodeURIComponent(clean)}`)
+        setUsernameStatus(data.available ? 'available' : 'taken')
+        if (!data.available) setUsernameError('Ese nombre de usuario ya está en uso')
+      } catch {
+        setUsernameStatus(null)
+      }
+    }, 400)
+  }
 
   const handleFinish = async () => {
     setSaving(true)
@@ -64,13 +88,20 @@ export default function Onboarding() {
 
       // Marcar onboarding completo + guardar perfil
       await completeOnboarding({
+        username: perfil.username || null,
         full_name: perfil.full_name || null,
         age: cuerpo.age ? parseInt(cuerpo.age) : null,
         height_cm: cuerpo.height_cm ? parseInt(cuerpo.height_cm) : null,
       })
     } catch (err) {
-      console.error('Onboarding error:', err)
-      // Si algo falla, al menos marcamos como completo para no quedar atrapado
+      const detail = err?.response?.data?.detail || ''
+      if (detail.includes('usuario')) {
+        setUsernameError(detail)
+        setStep(0)
+        setSaving(false)
+        return
+      }
+      // Si falla por otra razón, al menos marcamos onboarding completo
       await completeOnboarding({}).catch(() => {})
     } finally {
       setSaving(false)
@@ -109,13 +140,42 @@ export default function Onboarding() {
         {step === 0 && (
           <div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '2px', color: 'var(--white)', marginBottom: '6px' }}>
-              BIENVENIDO, {(user?.username || '').toUpperCase()}
+              BIENVENIDO
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.5 }}>
               Vamos a configurar tu perfil en 3 pasos. Puedes saltarte lo que quieras y cambiarlo después.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label className="label">Nombre de usuario</label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="ej: juan_fit"
+                    value={perfil.username}
+                    onChange={e => handleUsernameChange(e.target.value)}
+                    style={{
+                      paddingRight: '32px',
+                      borderColor: usernameStatus === 'taken' ? 'var(--red)'
+                        : usernameStatus === 'available' ? 'var(--green)'
+                        : undefined,
+                    }}
+                  />
+                  <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '14px' }}>
+                    {usernameStatus === 'checking' && <Loader2 style={{ width: '14px', height: '14px', color: 'var(--gray-400)', animation: 'spin 1s linear infinite' }} />}
+                    {usernameStatus === 'available' && '✓'}
+                    {usernameStatus === 'taken' && '✕'}
+                  </span>
+                </div>
+                {usernameStatus === 'taken'
+                  ? <p style={{ fontSize: '11px', color: 'var(--red)', marginTop: '3px' }}>Ese nombre de usuario ya está en uso</p>
+                  : usernameStatus === 'available'
+                  ? <p style={{ fontSize: '11px', color: 'var(--green)', marginTop: '3px' }}>¡Disponible!</p>
+                  : <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>Solo letras, números y guiones bajos. No se podrá cambiar después.</p>
+                }
+              </div>
               <div>
                 <label className="label">¿Cómo te llamamos?</label>
                 <input
@@ -129,7 +189,12 @@ export default function Onboarding() {
             </div>
 
             <div style={{ display: 'flex', gap: '8px', marginTop: '28px' }}>
-              <button onClick={() => setStep(1)} className="btn" style={{ flex: 1 }}>
+              <button
+                onClick={() => setStep(1)}
+                className="btn"
+                style={{ flex: 1 }}
+                disabled={usernameStatus === 'taken' || usernameStatus === 'checking'}
+              >
                 Siguiente <ChevronRight className="w-4 h-4" />
               </button>
               <button onClick={() => setStep(1)} className="btn-secondary" style={{ fontSize: '12px', padding: '0 14px' }}>

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from app.domain.routine import Routine
 from app.domain.exercise import Exercise
+from app.domain.user import User
 from app.application.dto.routine_dto import RoutineCreate, RoutineUpdate
 
 
@@ -98,6 +99,14 @@ class RoutineService:
             .options(selectinload(Routine.exercises))
         )
         return result.scalars().all()
+
+    async def get_usernames_for_ids(self, user_ids: List[str]) -> dict:
+        if not user_ids:
+            return {}
+        result = await self.db.execute(
+            select(User.id, User.username).where(User.id.in_(user_ids))
+        )
+        return {row.id: (row.username or row.id[:8]) for row in result.all()}
 
     async def get_routine_by_id(self, routine_id: int) -> Routine | None:
         result = await self.db.execute(

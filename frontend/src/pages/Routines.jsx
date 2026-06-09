@@ -189,7 +189,7 @@ export default function Routines({ navigateTo, onLogout }) {
               )}
               {isCommunity && (
                 <span style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11px',padding:'3px 10px',borderRadius:'4px',background:'var(--gray-800)',color:'var(--gray-500)',border:'1px solid var(--gray-700)'}}>
-                  <User className="w-3 h-3" />{routine.user_id}
+                  <User className="w-3 h-3" />@{routine.creator_username || '?'}
                 </span>
               )}
             </div>
@@ -245,7 +245,7 @@ export default function Routines({ navigateTo, onLogout }) {
         {/* Footer: acciones */}
         <div style={{display:'flex',gap:'8px',marginTop:'auto',paddingTop:'14px',borderTop:'1px solid var(--gray-800)'}} onClick={e => e.stopPropagation()}>
           {isCommunity ? (
-            routine.user_id === user?.username ? (
+            routine.user_id === user?.id ? (
               <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',fontSize:'13px',color:'var(--gray-500)'}}>
                 <Globe className="w-4 h-4" style={{color:'#4ade80'}} />
                 Tu rutina pública
@@ -708,9 +708,9 @@ export default function Routines({ navigateTo, onLogout }) {
               <div style={{flex:1,minWidth:0}}>
                 <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}}>
                   <span style={{fontSize:'11px',color:'var(--gray-500)',display:'flex',alignItems:'center',gap:'4px'}}>
-                    <User className="w-3 h-3" />{previewRoutine.user_id}
+                    <User className="w-3 h-3" />@{previewRoutine.creator_username || '?'}
                   </span>
-                  {previewRoutine.user_id === user?.username && (
+                  {previewRoutine.user_id === user?.id && (
                     <span style={{fontSize:'11px',color:'#4ade80',display:'flex',alignItems:'center',gap:'3px'}}>
                       <Globe className="w-3 h-3" />Tu rutina
                     </span>
@@ -757,7 +757,7 @@ export default function Routines({ navigateTo, onLogout }) {
 
             {/* Footer con acción */}
             <div style={{padding:'16px 24px',borderTop:'1px solid var(--gray-800)',flexShrink:0}}>
-              {previewRoutine.user_id === user?.username ? (
+              {previewRoutine.user_id === user?.id ? (
                 <p style={{textAlign:'center',fontSize:'13px',color:'var(--gray-500)',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px'}}>
                   <Globe className="w-4 h-4" style={{color:'#4ade80'}} />Esta es tu rutina pública
                 </p>

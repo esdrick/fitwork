@@ -95,12 +95,65 @@ function SplashScreen() {
   )
 }
 
+function ResetPasswordPage() {
+  const { updatePassword } = useAuth()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (password !== confirm) { setError('Las contraseñas no coinciden'); return }
+    if (password.length < 6) { setError('Mínimo 6 caracteres'); return }
+    setError('')
+    setLoading(true)
+    try {
+      await updatePassword(password)
+    } catch (err) {
+      setError(err.message)
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'radial-gradient(ellipse at top, rgba(200,169,110,0.06) 0%, var(--black) 65%)', padding: '20px' }}>
+      <div className="card" style={{ width: '100%', maxWidth: '420px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+          <Dumbbell style={{ width: '32px', height: '32px', color: 'var(--gold)', marginBottom: '12px' }} />
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '4px', color: 'var(--white)' }}>NUEVA CONTRASEÑA</div>
+          <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginTop: '6px' }}>Elige una contraseña segura</p>
+        </div>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div>
+            <label className="label">Nueva contraseña</label>
+            <input type="password" className="input" placeholder="Mínimo 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} required autoFocus />
+          </div>
+          <div>
+            <label className="label">Confirmar contraseña</label>
+            <input type="password" className="input" placeholder="Repite la contraseña" value={confirm} onChange={e => setConfirm(e.target.value)} required />
+            {confirm && password !== confirm && <p style={{ fontSize: '11px', color: 'var(--red)', marginTop: '4px' }}>Las contraseñas no coinciden</p>}
+          </div>
+          {error && <div className="error"><span>{error}</span></div>}
+          <button type="submit" className="btn" style={{ width: '100%', marginTop: '4px' }} disabled={loading || password !== confirm}>
+            {loading ? 'Guardando...' : 'Guardar contraseña'}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 function App() {
-  const { isAuthenticated, loading, logout, user } = useAuth()
+  const { isAuthenticated, loading, logout, user, recoveryMode } = useAuth()
   const [currentPage, setCurrentPage] = useState('dashboard')
 
   if (loading) {
     return <SplashScreen />
+  }
+
+  if (recoveryMode) {
+    return <ResetPasswordPage />
   }
 
   if (!isAuthenticated) {

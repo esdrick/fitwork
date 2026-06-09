@@ -2,6 +2,8 @@
 .env
 .env.local
 .env.production
+frontend/.env.local
+frontend/.env.production
 
 # Python
 __pycache__/

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
+import { supabase } from '../lib/supabaseClient'
 import { authService } from '../services/auth'
 
 const AuthContext = createContext(null)
@@ -6,40 +7,81 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recoveryMode, setRecoveryMode] = useState(false)
+  const fetchingProfile = useRef(false)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token) {
-      authService.getMe()
-        .then(userData => {
-          setUser(userData)
-        })
-        .catch(() => {
-          localStorage.removeItem('token')
-        })
-        .finally(() => setLoading(false))
-    } else {
-      setLoading(false)
-    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true)
+        setLoading(false)
+        return
+      }
+      if (event === 'SIGNED_OUT') {
+        setUser(null)
+        setRecoveryMode(false)
+        setLoading(false)
+        return
+      }
+      if (session) {
+        if (fetchingProfile.current) {
+          setLoading(false)
+          return
+        }
+        fetchingProfile.current = true
+        try {
+          const profile = await authService.getMe()
+          setUser(profile)
+        } catch (err) {
+          console.error('[Auth] getMe failed:', err?.response?.status, err?.message)
+        } finally {
+          fetchingProfile.current = false
+          setLoading(false)
+        }
+      } else {
+        setUser(null)
+        setLoading(false)
+      }
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
-  const login = async (username, password) => {
-    const response = await authService.login(username, password)
-    localStorage.setItem('token', response.access_token)
-    const userData = await authService.getMe()
-    setUser(userData)
-    return userData
+  const login = async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) throw new Error(error.message)
   }
 
-  const register = async (userData) => {
-    const newUser = await authService.register(userData)
-    // Auto-login después de registro
-    await login(userData.username, userData.password)
-    return newUser
+  const register = async ({ email, password, full_name }) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name } },
+    })
+    if (error) throw new Error(error.message)
+    if (!data.session) {
+      throw new Error('CONFIRM_EMAIL')
+    }
+    // onAuthStateChange handles loading the profile
   }
 
-  const logout = () => {
-    localStorage.removeItem('token')
+  const logout = async () => {
+    await supabase.auth.signOut()
+    setUser(null)
+  }
+
+  const sendPasswordReset = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    })
+    if (error) throw new Error(error.message)
+  }
+
+  const updatePassword = async (newPassword) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) throw new Error(error.message)
+    setRecoveryMode(false)
+    await supabase.auth.signOut()
     setUser(null)
   }
 
@@ -49,9 +91,9 @@ export function AuthProvider({ children }) {
     return updated
   }
 
-  const deleteAccount = async (password) => {
-    await authService.deleteAccount(password)
-    localStorage.removeItem('token')
+  const deleteAccount = async () => {
+    await authService.deleteAccount()
+    await supabase.auth.signOut()
     setUser(null)
   }
 
@@ -60,20 +102,21 @@ export function AuthProvider({ children }) {
     setUser(updated)
   }
 
-  const value = {
-    user,
-    login,
-    register,
-    logout,
-    updateUser,
-    deleteAccount,
-    completeOnboarding,
-    isAuthenticated: !!user,
-    loading,
-  }
-
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{
+      user,
+      login,
+      register,
+      logout,
+      updateUser,
+      deleteAccount,
+      completeOnboarding,
+      sendPasswordReset,
+      updatePassword,
+      isAuthenticated: !!user,
+      recoveryMode,
+      loading,
+    }}>
       {children}
     </AuthContext.Provider>
   )
@@ -81,8 +124,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider')
   return context
 }

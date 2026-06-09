@@ -35,7 +35,7 @@ async def get_my_routines(
 ):
     """Obtiene todas las rutinas del usuario autenticado."""
     service = RoutineService(db)
-    routines = await service.get_routines_by_user(current_user.username)
+    routines = await service.get_routines_by_user(current_user.id)
     return routines
 
 
@@ -47,7 +47,7 @@ async def get_user_routines(
 ):
     """Obtiene rutinas de un usuario. Si es el propio usuario devuelve todas; si es otro, solo las públicas."""
     service = RoutineService(db)
-    if user_id == current_user.username:
+    if user_id == current_user.id:
         return await service.get_routines_by_user(user_id)
     return await service.get_public_routines_by_user(user_id)
 
@@ -59,7 +59,15 @@ async def get_public_routines(
 ):
     """Obtiene todas las rutinas públicas de otros usuarios."""
     service = RoutineService(db)
-    return await service.get_public_routines()
+    routines = await service.get_public_routines()
+    user_ids = list({r.user_id for r in routines})
+    usernames = await service.get_usernames_for_ids(user_ids)
+    result = []
+    for r in routines:
+        resp = RoutineResponse.model_validate(r)
+        resp.creator_username = usernames.get(r.user_id)
+        result.append(resp)
+    return result
 
 
 @router.post("/{routine_id}/save", response_model=RoutineResponse, status_code=status.HTTP_200_OK)
@@ -73,13 +81,13 @@ async def save_community_routine(
     source = await service.get_routine_by_id(routine_id)
     if not source:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Routine not found")
-    if not source.is_public and source.user_id != current_user.username:
+    if not source.is_public and source.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Esta rutina es privada")
 
-    existing = await service.find_saved_copy(current_user.username, routine_id)
+    existing = await service.find_saved_copy(current_user.id, routine_id)
 
     if existing is None:
-        return await service.copy_routine(source, current_user.username)
+        return await service.copy_routine(source, current_user.id)
 
     # Ya existe — sincronizar solo si el original cambió después de la última sync
     source_updated = source.updated_at
@@ -101,11 +109,14 @@ async def get_routine(
     if not routine:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Routine not found")
 
-    is_owner = current_user and routine.user_id == current_user.username
+    is_owner = current_user and routine.user_id == current_user.id
     if not is_owner and not routine.is_public and not routine.is_system:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Esta rutina es privada")
 
-    return routine
+    usernames = await service.get_usernames_for_ids([routine.user_id])
+    resp = RoutineResponse.model_validate(routine)
+    resp.creator_username = usernames.get(routine.user_id)
+    return resp
 
 
 @router.post("/", response_model=RoutineResponse, status_code=status.HTTP_201_CREATED)
@@ -116,7 +127,7 @@ async def create_routine(
 ):
     """Crea una nueva rutina para el usuario autenticado."""
     # Usar el username del JWT token
-    routine_data.user_id = current_user.username
+    routine_data.user_id = current_user.id
     
     service = RoutineService(db)
     routine = await service.create_routine(routine_data)
@@ -141,7 +152,7 @@ async def update_routine(
             detail="Routine not found"
         )
     
-    if routine.user_id != current_user.username:
+    if routine.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update this routine"
@@ -176,7 +187,7 @@ async def delete_routine(
             detail="Routine not found"
         )
     
-    if routine.user_id != current_user.username:
+    if routine.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to delete this routine"
@@ -204,11 +215,11 @@ async def add_exercise_to_routine(
     if not routine:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Routine not found")
 
-    if routine.user_id != current_user.username:
+    if routine.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to modify this routine")
 
     # Verificar que el ejercicio sea visible para este usuario
-    exercise = await ExerciseService(db).get_exercise_visible_to(exercise_id, current_user.username)
+    exercise = await ExerciseService(db).get_exercise_visible_to(exercise_id, current_user.id)
     if not exercise:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
 
@@ -234,7 +245,7 @@ async def remove_exercise_from_routine(
             detail="Routine not found"
         )
     
-    if routine.user_id != current_user.username:
+    if routine.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to modify this routine"

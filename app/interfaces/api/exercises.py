@@ -17,7 +17,7 @@ async def get_exercises(
     db: AsyncSession = Depends(get_db),
 ):
     service = ExerciseService(db)
-    return await service.get_all_exercises(current_user.username)
+    return await service.get_all_exercises(current_user.id)
 
 
 @router.get("/{exercise_id}", response_model=ExerciseResponse)
@@ -27,7 +27,7 @@ async def get_exercise(
     db: AsyncSession = Depends(get_db),
 ):
     service = ExerciseService(db)
-    exercise = await service.get_exercise_visible_to(exercise_id, current_user.username)
+    exercise = await service.get_exercise_visible_to(exercise_id, current_user.id)
     if not exercise:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
     return exercise
@@ -40,7 +40,7 @@ async def create_exercise(
     db: AsyncSession = Depends(get_db),
 ):
     service = ExerciseService(db)
-    return await service.create_exercise(exercise_data, created_by=current_user.username)
+    return await service.create_exercise(exercise_data, created_by=current_user.id)
 
 
 @router.put("/{exercise_id}", response_model=ExerciseResponse)
@@ -51,7 +51,7 @@ async def update_exercise(
     db: AsyncSession = Depends(get_db),
 ):
     service = ExerciseService(db)
-    result = await service.update_exercise(exercise_id, exercise_data, current_user.username)
+    result = await service.update_exercise(exercise_id, exercise_data, current_user.id)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
     if result == "system":
@@ -68,7 +68,7 @@ async def delete_exercise(
     db: AsyncSession = Depends(get_db),
 ):
     service = ExerciseService(db)
-    result = await service.delete_exercise(exercise_id, current_user.username)
+    result = await service.delete_exercise(exercise_id, current_user.id)
     if result is False:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Exercise not found")
     if result == "system":

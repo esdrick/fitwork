@@ -59,7 +59,7 @@ async def create_meal(
 ):
     """Registrar una nueva comida"""
     service = NutritionService(db)
-    meal = await service.create_meal(current_user.username, meal_data)
+    meal = await service.create_meal(current_user.id, meal_data)
     return meal
 
 
@@ -76,15 +76,15 @@ async def get_my_meals(
     
     # Si se especifica una fecha, buscar solo esa fecha
     if date:
-        meals = await service.get_meals_by_date(current_user.username, date)
+        meals = await service.get_meals_by_date(current_user.id, date)
     # Si se especifica rango, usar el rango
     elif start_date and end_date:
-        meals = await service.get_meals_by_date_range(current_user.username, start_date, end_date)
+        meals = await service.get_meals_by_date_range(current_user.id, start_date, end_date)
     # Por defecto, últimos 7 días
     else:
         end = date.today()
         start = end - timedelta(days=6)
-        meals = await service.get_meals_by_date_range(current_user.username, start, end)
+        meals = await service.get_meals_by_date_range(current_user.id, start, end)
     
     return meals
 
@@ -97,7 +97,7 @@ async def delete_meal(
 ):
     """Eliminar una comida"""
     service = NutritionService(db)
-    deleted = await service.delete_meal(meal_id, current_user.username)
+    deleted = await service.delete_meal(meal_id, current_user.id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Comida no encontrada")
     return None
@@ -113,7 +113,7 @@ async def register_weight(
 ):
     """Registrar peso corporal"""
     service = NutritionService(db)
-    weight = await service.create_body_weight(current_user.username, weight_data)
+    weight = await service.create_body_weight(current_user.id, weight_data)
     return weight
 
 
@@ -124,7 +124,7 @@ async def delete_weight(
     db: AsyncSession = Depends(get_db)
 ):
     service = NutritionService(db)
-    deleted = await service.delete_body_weight(weight_id, current_user.username)
+    deleted = await service.delete_body_weight(weight_id, current_user.id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Registro no encontrado")
     return None
@@ -140,7 +140,7 @@ async def get_my_weights(
     service = NutritionService(db)
     end_date = date.today()
     start_date = end_date - timedelta(days=days)
-    weights = await service.get_body_weights(current_user.username, start_date, end_date)
+    weights = await service.get_body_weights(current_user.id, start_date, end_date)
     return weights
 
 
@@ -156,7 +156,7 @@ async def get_daily_stats(
     service = NutritionService(db)
     if not target_date:
         target_date = date.today()
-    stats = await service.get_daily_nutrition_stats(current_user.username, target_date)
+    stats = await service.get_daily_nutrition_stats(current_user.id, target_date)
     return stats
 
 
@@ -173,7 +173,7 @@ async def get_weekly_stats(
         today = date.today()
         week_start = today - timedelta(days=today.weekday())
     
-    stats = await service.get_weekly_nutrition_stats(current_user.username, week_start)
+    stats = await service.get_weekly_nutrition_stats(current_user.id, week_start)
     return stats
 
 
@@ -338,7 +338,7 @@ async def get_my_goals(
 ):
     """Obtener mis objetivos nutricionales diarios"""
     service = NutritionService(db)
-    goals = await service.get_or_create_goals(current_user.username)
+    goals = await service.get_or_create_goals(current_user.id)
     return goals
 
 
@@ -350,7 +350,7 @@ async def update_my_goals(
 ):
     """Actualizar mis objetivos nutricionales"""
     service = NutritionService(db)
-    goals = await service.update_goals(current_user.username, goals_data)
+    goals = await service.update_goals(current_user.id, goals_data)
     return goals
 
 
@@ -365,5 +365,5 @@ async def get_goals_progress(
     if not target_date:
         target_date = date.today()
     
-    result = await service.get_goals_with_progress(current_user.username, target_date)
+    result = await service.get_goals_with_progress(current_user.id, target_date)
     return result
