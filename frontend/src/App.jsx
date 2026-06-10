@@ -98,7 +98,7 @@ function SplashScreen() {
 
 function ServerWakingScreen({ onRetry }) {
   const [retrying, setRetrying] = useState(false)
-  const [countdown, setCountdown] = useState(15)
+  const [countdown, setCountdown] = useState(20)
 
   useEffect(() => {
     const tick = setInterval(() => {
@@ -124,7 +124,7 @@ function ServerWakingScreen({ onRetry }) {
     setRetrying(true)
     await onRetry()
     setRetrying(false)
-    setCountdown(15)
+    setCountdown(20)
   }, [retrying, onRetry])
 
   return (

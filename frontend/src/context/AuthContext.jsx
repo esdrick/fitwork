@@ -12,7 +12,7 @@ export function AuthProvider({ children }) {
   const fetchingProfile = useRef(false)
   const hasLoadedUser = useRef(false)
 
-  const fetchProfileWithRetry = async (retries = 10, delayMs = 4000) => {
+  const fetchProfileWithRetry = async (retries = 2, delayMs = 2000) => {
     for (let i = 0; i < retries; i++) {
       try {
         return await authService.getMe()

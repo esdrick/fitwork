@@ -5,6 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL || '/api'
 
 const api = axios.create({
   baseURL: API_URL,
+  timeout: 10000,
 })
 
 api.interceptors.request.use(async (config) => {
@@ -24,7 +25,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const config = error.config
-    if (!config || config._retryCount >= 8 || !isRetryable(error)) {
+    if (!config || config._retryCount >= 1 || !isRetryable(error)) {
       return Promise.reject(error)
     }
     config._retryCount = (config._retryCount || 0) + 1
