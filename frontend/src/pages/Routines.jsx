@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
-import { exerciseService } from '../services/exercises'
+import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
 import { workoutService } from '../services/workouts'
 import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
@@ -26,6 +26,8 @@ export default function Routines({ navigateTo, onLogout }) {
   const [copying, setCopying] = useState(null)
   const [exerciseSearchState, setExerciseSearchState] = useState({})
   const [exerciseSearchOpen, setExerciseSearchOpen] = useState(null)
+  const [exerciseCategoryFilter, setExerciseCategoryFilter] = useState({})
+  const [replicateDayModal, setReplicateDayModal] = useState(false)
   const [previewRoutine, setPreviewRoutine] = useState(null)
   const [activeRoutineId, setActiveRoutineId] = useState(() => { const stored = localStorage.getItem('activeRoutineId'); return stored ? parseInt(stored) : null })
   const [pendingRoutineSwitch, setPendingRoutineSwitch] = useState(null)
@@ -141,6 +143,11 @@ export default function Routines({ navigateTo, onLogout }) {
   const addExerciseToDay = () => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [currentDay]: [...prev.schedule[currentDay], { ...EMPTY_EXERCISE_ENTRY }] } })) }
   const removeExerciseFromDay = (day, index) => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [day]: prev.schedule[day].filter((_, i) => i !== index) } })) }
   const updateExerciseInDay = (day, index, field, value) => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [day]: prev.schedule[day].map((ex, i) => i === index ? { ...ex, [field]: value } : ex) } })) }
+  const replicateDayTo = (targetDay) => {
+    const sourceExercises = formData.schedule[currentDay].map(ex => ({ ...ex }))
+    setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [targetDay]: sourceExercises } }))
+    setReplicateDayModal(false)
+  }
 
   const handleSave = async () => {
     if (!formData.name.trim()) { setError('El nombre de la rutina es obligatorio'); return }
@@ -548,26 +555,33 @@ export default function Routines({ navigateTo, onLogout }) {
                 {formData.schedule[currentDay].length}/20
               </span>
             </span>
-            {formData.schedule[currentDay].length >= 20 ? (
-              <span style={{fontSize:'11px',color:'var(--gray-500)'}}>Límite de 20 ejercicios</span>
-            ) : (
-              <button
-                onClick={addExerciseToDay}
-                className="btn btn-secondary btn-sm"
-                disabled={
-                  formData.schedule[currentDay].length > 0 &&
-                  !formData.schedule[currentDay][formData.schedule[currentDay].length - 1]?.exercise_id
-                }
-                title={
-                  formData.schedule[currentDay].length > 0 &&
-                  !formData.schedule[currentDay][formData.schedule[currentDay].length - 1]?.exercise_id
-                    ? 'Selecciona el ejercicio anterior primero'
-                    : ''
-                }
-              >
-                <Plus className="w-4 h-4" />Agregar ejercicio
-              </button>
-            )}
+            <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+              {formData.schedule[currentDay].length > 0 && (
+                <button onClick={() => setReplicateDayModal(true)} className="btn btn-secondary btn-sm" title="Copiar este día a otro día">
+                  <Copy className="w-4 h-4" />Replicar
+                </button>
+              )}
+              {formData.schedule[currentDay].length >= 20 ? (
+                <span style={{fontSize:'11px',color:'var(--gray-500)'}}>Límite de 20 ejercicios</span>
+              ) : (
+                <button
+                  onClick={addExerciseToDay}
+                  className="btn btn-secondary btn-sm"
+                  disabled={
+                    formData.schedule[currentDay].length > 0 &&
+                    !formData.schedule[currentDay][formData.schedule[currentDay].length - 1]?.exercise_id
+                  }
+                  title={
+                    formData.schedule[currentDay].length > 0 &&
+                    !formData.schedule[currentDay][formData.schedule[currentDay].length - 1]?.exercise_id
+                      ? 'Selecciona el ejercicio anterior primero'
+                      : ''
+                  }
+                >
+                  <Plus className="w-4 h-4" />Agregar ejercicio
+                </button>
+              )}
+            </div>
           </div>
 
           <input
@@ -625,32 +639,59 @@ export default function Routines({ navigateTo, onLogout }) {
                           </button>
                         )}
                         {exerciseSearchOpen === `${currentDay}-${index}` && (() => {
-                          const term = exerciseSearchState[`${currentDay}-${index}`] || ''
-                          const filtered = exercises.filter(e => !term || e.name.toLowerCase().includes(term.toLowerCase()))
+                          const key = `${currentDay}-${index}`
+                          const term = exerciseSearchState[key] || ''
+                          const catFilter = exerciseCategoryFilter[key] || ''
+                          const filtered = exercises.filter(e =>
+                            (!term || e.name.toLowerCase().includes(term.toLowerCase())) &&
+                            (!catFilter || e.muscle_group === catFilter)
+                          )
                           return (
-                            <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:50,background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',maxHeight:'200px',overflowY:'auto',marginTop:'2px'}}>
-                              {filtered.length === 0 ? (
-                                <div style={{padding:'12px 14px',fontSize:'13px',color:'var(--gray-500)',textAlign:'center'}}>Sin resultados</div>
-                              ) : filtered.map(exercise => (
-                                <div
-                                  key={exercise.id}
-                                  onMouseDown={() => {
-                                    updateExerciseInDay(currentDay, index, 'exercise_id', exercise.id)
-                                    setExerciseSearchOpen(null)
-                                  }}
-                                  style={{
-                                    padding:'10px 14px',cursor:'pointer',fontSize:'13px',
-                                    display:'flex',alignItems:'center',justifyContent:'space-between',
-                                    background: String(ex.exercise_id) === String(exercise.id) ? 'rgba(251,191,36,0.1)' : 'transparent',
-                                    color: String(ex.exercise_id) === String(exercise.id) ? 'var(--gold)' : 'var(--gray-200)',
-                                  }}
-                                  onMouseEnter={e => e.currentTarget.style.background = 'var(--gray-700)'}
-                                  onMouseLeave={e => e.currentTarget.style.background = String(ex.exercise_id) === String(exercise.id) ? 'rgba(251,191,36,0.1)' : 'transparent'}
-                                >
-                                  <span>{exercise.name}</span>
-                                  <span style={{fontSize:'11px',color:'var(--gray-500)',marginLeft:'8px',flexShrink:0}}>{exercise.muscle_group}</span>
-                                </div>
-                              ))}
+                            <div style={{position:'absolute',top:'100%',left:0,right:0,zIndex:50,background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',marginTop:'2px'}}>
+                              {/* Filtro por categoría */}
+                              <div style={{display:'flex',gap:'4px',padding:'8px 8px 6px',borderBottom:'1px solid var(--gray-700)',overflowX:'auto'}}>
+                                {['', ...MUSCLE_GROUPS].map(cat => (
+                                  <button
+                                    key={cat || 'all'}
+                                    type="button"
+                                    onMouseDown={(e) => { e.preventDefault(); setExerciseCategoryFilter(prev => ({ ...prev, [key]: cat })) }}
+                                    style={{
+                                      padding:'2px 8px',borderRadius:'999px',border:'1px solid',
+                                      fontSize:'11px',fontWeight:600,whiteSpace:'nowrap',cursor:'pointer',flexShrink:0,
+                                      background: catFilter === cat ? 'var(--gold)' : 'transparent',
+                                      borderColor: catFilter === cat ? 'var(--gold)' : 'var(--gray-600)',
+                                      color: catFilter === cat ? '#000' : 'var(--gray-400)',
+                                    }}
+                                  >
+                                    {cat || 'Todos'}
+                                  </button>
+                                ))}
+                              </div>
+                              {/* Resultados */}
+                              <div style={{maxHeight:'180px',overflowY:'auto'}}>
+                                {filtered.length === 0 ? (
+                                  <div style={{padding:'12px 14px',fontSize:'13px',color:'var(--gray-500)',textAlign:'center'}}>Sin resultados</div>
+                                ) : filtered.map(exercise => (
+                                  <div
+                                    key={exercise.id}
+                                    onMouseDown={() => {
+                                      updateExerciseInDay(currentDay, index, 'exercise_id', exercise.id)
+                                      setExerciseSearchOpen(null)
+                                    }}
+                                    style={{
+                                      padding:'10px 14px',cursor:'pointer',fontSize:'13px',
+                                      display:'flex',alignItems:'center',justifyContent:'space-between',
+                                      background: String(ex.exercise_id) === String(exercise.id) ? 'rgba(251,191,36,0.1)' : 'transparent',
+                                      color: String(ex.exercise_id) === String(exercise.id) ? 'var(--gold)' : 'var(--gray-200)',
+                                    }}
+                                    onMouseEnter={e => e.currentTarget.style.background = 'var(--gray-700)'}
+                                    onMouseLeave={e => e.currentTarget.style.background = String(ex.exercise_id) === String(exercise.id) ? 'rgba(251,191,36,0.1)' : 'transparent'}
+                                  >
+                                    <span>{exercise.name}</span>
+                                    <span style={{fontSize:'11px',color:'var(--gray-500)',marginLeft:'8px',flexShrink:0}}>{exercise.muscle_group}</span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )
                         })()}
@@ -666,9 +707,30 @@ export default function Routines({ navigateTo, onLogout }) {
                     </div>
                   ) : (
                     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'8px',marginBottom:'10px'}}>
-                      <div><label className="label">Series</label><input type="number" min="1" value={ex.sets} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} className="input" /></div>
-                      <div><label className="label">Reps</label><input type="number" min="1" value={ex.reps} onChange={(e) => updateExerciseInDay(currentDay, index, 'reps', parseInt(e.target.value) || 1)} className="input" /></div>
-                      <div><label className="label">Descanso (s)</label><input type="number" min="0" step="15" value={ex.rest_seconds} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} className="input" /></div>
+                      <div>
+                        <label className="label">Series</label>
+                        <div style={{display:'flex',alignItems:'center',gap:'3px'}}>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', Math.max(1, ex.sets - 1))} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                          <input type="number" min="1" value={ex.sets} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} className="input" style={{textAlign:'center',flex:1,padding:'8px 2px',minWidth:0}} />
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', ex.sets + 1)} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="label">Reps</label>
+                        <div style={{display:'flex',alignItems:'center',gap:'3px'}}>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', Math.max(1, ex.reps - 1))} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                          <input type="number" min="1" value={ex.reps} onChange={(e) => updateExerciseInDay(currentDay, index, 'reps', parseInt(e.target.value) || 1)} className="input" style={{textAlign:'center',flex:1,padding:'8px 2px',minWidth:0}} />
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', ex.reps + 1)} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="label">Descanso (s)</label>
+                        <div style={{display:'flex',alignItems:'center',gap:'3px'}}>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', Math.max(0, ex.rest_seconds - 15))} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                          <input type="number" min="0" step="15" value={ex.rest_seconds} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} className="input" style={{textAlign:'center',flex:1,padding:'8px 2px',minWidth:0}} />
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', ex.rest_seconds + 15)} style={{width:'28px',height:'36px',flexShrink:0,background:'var(--gray-700)',border:'1px solid var(--gray-600)',borderRadius:'var(--radius-sm)',cursor:'pointer',color:'var(--gray-300)',fontSize:'18px',display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                        </div>
+                      </div>
                     </div>
                   )}
                   {/* Fila 3: notas */}
@@ -798,6 +860,45 @@ export default function Routines({ navigateTo, onLogout }) {
                   {copying === previewRoutine.id ? 'Guardando...' : 'Guardar rutina'}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {replicateDayModal && (
+        <div className="modal-overlay" onClick={() => setReplicateDayModal(false)}>
+          <div className="modal" style={{maxWidth:'380px',width:'90vw'}} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h2 className="modal-title">Replicar {getDayLabel(currentDay)}</h2>
+                <p style={{fontSize:'12px',color:'var(--gray-500)',marginTop:'4px'}}>Los ejercicios del día destino serán reemplazados</p>
+              </div>
+              <button onClick={() => setReplicateDayModal(false)} className="icon-btn"><X className="w-5 h-5" /></button>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:'8px',padding:'16px'}}>
+              {DAYS_OF_WEEK.filter(d => d.value !== currentDay).map(day => {
+                const count = formData.schedule[day.value].length
+                return (
+                  <button
+                    key={day.value}
+                    onClick={() => replicateDayTo(day.value)}
+                    style={{
+                      display:'flex',alignItems:'center',justifyContent:'space-between',
+                      padding:'12px 16px',borderRadius:'var(--radius-sm)',border:'1px solid var(--gray-700)',
+                      background:'var(--gray-800)',cursor:'pointer',color:'var(--gray-200)',fontSize:'13px',fontWeight:500,
+                      transition:'border-color 0.15s',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--gold)'}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--gray-700)'}
+                  >
+                    <span>{day.label}</span>
+                    {count > 0
+                      ? <span style={{fontSize:'11px',color:'var(--gray-500)'}}>{count} ejercicio{count !== 1 ? 's' : ''} (se reemplazarán)</span>
+                      : <span style={{fontSize:'11px',color:'var(--gray-600)'}}>Vacío</span>
+                    }
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
