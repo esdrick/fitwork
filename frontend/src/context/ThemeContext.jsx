@@ -12,8 +12,15 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     try { localStorage.setItem('theme', theme) } catch {}
-    const meta = document.getElementById('theme-color-meta')
-    if (meta) meta.content = THEME_COLORS[theme] ?? THEME_COLORS.light
+    const color = THEME_COLORS[theme] ?? THEME_COLORS.dark
+    // Remove and re-insert so PWA browsers detect the change
+    const existing = document.querySelector('meta[name="theme-color"]')
+    if (existing) existing.remove()
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.id = 'theme-color-meta'
+    meta.content = color
+    document.head.appendChild(meta)
   }, [theme])
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')

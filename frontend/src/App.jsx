@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Onboarding from './pages/Onboarding'
@@ -96,6 +96,92 @@ function SplashScreen() {
   )
 }
 
+function ServerWakingScreen({ onRetry }) {
+  const [retrying, setRetrying] = useState(false)
+  const [countdown, setCountdown] = useState(15)
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      setCountdown(c => {
+        if (c <= 1) {
+          clearInterval(tick)
+          return 0
+        }
+        return c - 1
+      })
+    }, 1000)
+    return () => clearInterval(tick)
+  }, [])
+
+  useEffect(() => {
+    if (countdown === 0 && !retrying) {
+      handleRetry()
+    }
+  }, [countdown])
+
+  const handleRetry = useCallback(async () => {
+    if (retrying) return
+    setRetrying(true)
+    await onRetry()
+    setRetrying(false)
+    setCountdown(15)
+  }, [retrying, onRetry])
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'var(--black)',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 0,
+      userSelect: 'none',
+      padding: '20px',
+    }}>
+      <div style={{ marginBottom: '16px' }}>
+        <Dumbbell style={{ width: '52px', height: '52px', color: 'var(--gold)' }} />
+      </div>
+      <div style={{
+        fontFamily: "'Bebas Neue', sans-serif",
+        fontSize: '68px',
+        letterSpacing: '12px',
+        color: 'var(--white)',
+        lineHeight: 1,
+        marginBottom: '36px',
+      }}>
+        FITWORK
+      </div>
+      <p style={{
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: '14px',
+        color: 'var(--gray-400)',
+        textAlign: 'center',
+        marginBottom: '8px',
+        maxWidth: '280px',
+      }}>
+        El servidor está iniciando, esto puede tardar unos segundos.
+      </p>
+      <p style={{
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: '12px',
+        color: 'var(--gray-600)',
+        marginBottom: '28px',
+      }}>
+        {retrying ? 'Conectando...' : `Reintentando en ${countdown}s`}
+      </p>
+      <button
+        onClick={handleRetry}
+        disabled={retrying}
+        className="btn"
+        style={{ minWidth: '160px', opacity: retrying ? 0.6 : 1 }}
+      >
+        {retrying ? 'Conectando...' : 'Reintentar ahora'}
+      </button>
+    </div>
+  )
+}
+
 function ResetPasswordPage() {
   const { updatePassword } = useAuth()
   const [password, setPassword] = useState('')
@@ -146,11 +232,15 @@ function ResetPasswordPage() {
 }
 
 function App() {
-  const { isAuthenticated, loading, logout, user, recoveryMode } = useAuth()
+  const { isAuthenticated, loading, logout, user, recoveryMode, serverError, retryAuth } = useAuth()
   const [currentPage, setCurrentPage] = useState('dashboard')
 
   if (loading) {
     return <SplashScreen />
+  }
+
+  if (serverError) {
+    return <ServerWakingScreen onRetry={retryAuth} />
   }
 
   if (recoveryMode) {

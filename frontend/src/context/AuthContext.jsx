@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [recoveryMode, setRecoveryMode] = useState(false)
+  const [serverError, setServerError] = useState(false)
   const fetchingProfile = useRef(false)
   const hasLoadedUser = useRef(false)
 
@@ -22,6 +23,26 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const retryAuth = async () => {
+    if (fetchingProfile.current) return
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return
+    fetchingProfile.current = true
+    setServerError(false)
+    setLoading(true)
+    try {
+      const profile = await fetchProfileWithRetry()
+      hasLoadedUser.current = true
+      setUser(profile)
+    } catch (err) {
+      console.error('[Auth] retryAuth failed:', err?.response?.status, err?.message)
+      setServerError(true)
+    } finally {
+      fetchingProfile.current = false
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -33,6 +54,7 @@ export function AuthProvider({ children }) {
         hasLoadedUser.current = false
         setUser(null)
         setRecoveryMode(false)
+        setServerError(false)
         setLoading(false)
         return
       }
@@ -44,9 +66,14 @@ export function AuthProvider({ children }) {
         try {
           const profile = await fetchProfileWithRetry()
           hasLoadedUser.current = true
+          setServerError(false)
           setUser(profile)
         } catch (err) {
           console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
+          if (!silentRefresh) {
+            // First load failed — server is likely sleeping, don't show Login
+            setServerError(true)
+          }
           // On silent refresh failure keep existing user — don't log them out
         } finally {
           fetchingProfile.current = false
@@ -130,6 +157,8 @@ export function AuthProvider({ children }) {
       isAuthenticated: !!user,
       recoveryMode,
       loading,
+      serverError,
+      retryAuth,
     }}>
       {children}
     </AuthContext.Provider>

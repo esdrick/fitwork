@@ -184,14 +184,13 @@ SYSTEM_EXERCISES = [
 
 
 async def seed_system_exercises(db: AsyncSession) -> None:
+    result = await db.execute(
+        select(Exercise.name).where(Exercise.is_system == True)  # noqa: E712
+    )
+    existing_names = set(result.scalars().all())
+
     for data in SYSTEM_EXERCISES:
-        existing = await db.execute(
-            select(Exercise).where(
-                Exercise.name == data["name"],
-                Exercise.is_system == True  # noqa: E712
-            )
-        )
-        if existing.scalar_one_or_none() is None:
+        if data["name"] not in existing_names:
             db.add(Exercise(
                 name=data["name"],
                 muscle_group=data["muscle_group"],
