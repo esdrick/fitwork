@@ -25,6 +25,7 @@ export function AuthProvider({ children }) {
   const fetchingProfile = useRef(false)
   const hasLoadedUser = useRef(false)
   const mounted = useRef(true)
+  const loadedUserIdRef = useRef(null)
 
   const fetchProfileWithRetry = async (session, retries = 2, delayMs = 2000) => {
     for (let i = 0; i < retries; i++) {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }) {
       const profile = await fetchProfileWithRetry(session)
       if (!mounted.current) return
       hasLoadedUser.current = true
+      loadedUserIdRef.current = session?.user?.id ?? null
       setServerError(false)
       setUser(profile)
     } catch (err) {
@@ -80,6 +82,7 @@ export function AuthProvider({ children }) {
       const { data: { session } } = await getSessionWithTimeout()
       if (!session) {
         hasLoadedUser.current = false
+        loadedUserIdRef.current = null
         setUser(null)
         setLoading(false)
         return
@@ -127,11 +130,21 @@ export function AuthProvider({ children }) {
       if (event === 'SIGNED_OUT') {
         window.clearTimeout(bootTimer)
         hasLoadedUser.current = false
+        loadedUserIdRef.current = null
         setUser(null)
         setRecoveryMode(false)
         setServerError(false)
         setLoading(false)
         return
+      }
+      // If a different account logged in externally (e.g. browser tab), reset state so the
+      // new session loads visibly instead of being silently broken with the wrong user's data
+      const incomingUserId = session?.user?.id
+      const userSwitched = hasLoadedUser.current && loadedUserIdRef.current && incomingUserId && loadedUserIdRef.current !== incomingUserId
+      if (userSwitched) {
+        hasLoadedUser.current = false
+        loadedUserIdRef.current = null
+        setUser(null)
       }
       await handleSession(session, { silent: hasLoadedUser.current })
     })
