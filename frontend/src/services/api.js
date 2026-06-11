@@ -17,6 +17,10 @@ const withTimeout = (promise, ms, message) => {
 }
 
 api.interceptors.request.use(async (config) => {
+  if (config.headers?.Authorization) {
+    return config
+  }
+
   const { data: { session } } = await withTimeout(
     supabase.auth.getSession(),
     5000,

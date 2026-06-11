@@ -28,6 +28,7 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
 import { Sun, Moon } from 'lucide-react'
+import PullToRefresh from '../components/PullToRefresh'
 
 
 export default function Dashboard({ navigateTo, onLogout }) {
@@ -312,6 +313,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
       </header>
 
       {/* Main Content */}
+      <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
         {/* Welcome */}
         <div className="mb-8">
@@ -761,6 +763,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
           </div>
         )}
       </main>
+      </PullToRefresh>
     </div>
   )
 }

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
+import PullToRefresh from '../components/PullToRefresh'
 
 export default function Nutrition({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -279,6 +280,7 @@ export default function Nutrition({ navigateTo, onLogout }) {
         </div>
       </header>
 
+      <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
         {/* Page header */}
         <div style={{ marginBottom: '32px' }}>
@@ -680,6 +682,7 @@ export default function Nutrition({ navigateTo, onLogout }) {
           </div>
         )}
       </main>
+      </PullToRefresh>
 
       {/* Modal: Agregar comida */}
       {showAddModal && (

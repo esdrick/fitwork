@@ -30,6 +30,7 @@ import {
   HelpCircle
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import PullToRefresh from '../components/PullToRefresh'
 
 // ─── CRONÓMETRO ───────────────────────────────────────────────────────────────
 function RestTimer({ isRunning, onToggle, onReset }) {
@@ -785,6 +786,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         </div>
       </header>
 
+      <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container">
         {view === 'list' && (
           <>
@@ -807,6 +809,7 @@ export default function Workouts({ navigateTo, onLogout }) {
           : view === 'detail' ? renderDetailView()
           : null}
       </main>
+      </PullToRefresh>
     </div>
   )
 }

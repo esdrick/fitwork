@@ -5,6 +5,7 @@ import { authService } from '../services/auth'
 const AuthContext = createContext(null)
 const SESSION_TIMEOUT_MS = 5000
 const PROFILE_TIMEOUT_MS = 12000
+const BOOT_TIMEOUT_MS = 25000
 
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -25,11 +26,15 @@ export function AuthProvider({ children }) {
   const hasLoadedUser = useRef(false)
   const mounted = useRef(true)
 
-  const fetchProfileWithRetry = async (retries = 2, delayMs = 2000) => {
+  const fetchProfileWithRetry = async (session, retries = 2, delayMs = 2000) => {
     for (let i = 0; i < retries; i++) {
       try {
         return await withTimeout(
-          authService.getMe(),
+          authService.getMe({
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          }),
           PROFILE_TIMEOUT_MS,
           'Profile request timed out'
         )
@@ -50,7 +55,7 @@ export function AuthProvider({ children }) {
     fetchingProfile.current = true
     if (!silent) setLoading(true)
     try {
-      const profile = await fetchProfileWithRetry()
+      const profile = await fetchProfileWithRetry(session)
       if (!mounted.current) return
       hasLoadedUser.current = true
       setServerError(false)
@@ -90,11 +95,21 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     mounted.current = true
 
+    const bootTimer = window.setTimeout(() => {
+      if (!hasLoadedUser.current && mounted.current) {
+        console.error('[Auth] boot timed out')
+        setServerError(true)
+        setLoading(false)
+      }
+    }, BOOT_TIMEOUT_MS)
+
     const handleSession = async (session, { silent = false } = {}) => {
       if (session) {
         if (fetchingProfile.current) return
         await loadSessionProfile(session, { silent })
+        window.clearTimeout(bootTimer)
       } else {
+        window.clearTimeout(bootTimer)
         hasLoadedUser.current = false
         setUser(null)
         setServerError(false)
@@ -104,11 +119,13 @@ export function AuthProvider({ children }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
+        window.clearTimeout(bootTimer)
         setRecoveryMode(true)
         setLoading(false)
         return
       }
       if (event === 'SIGNED_OUT') {
+        window.clearTimeout(bootTimer)
         hasLoadedUser.current = false
         setUser(null)
         setRecoveryMode(false)
@@ -124,6 +141,7 @@ export function AuthProvider({ children }) {
         const { data: { session } } = await getSessionWithTimeout()
         await handleSession(session)
       } catch (err) {
+        window.clearTimeout(bootTimer)
         console.error('[Auth] initial session failed:', err?.message)
         setServerError(true)
         setLoading(false)
@@ -144,6 +162,7 @@ export function AuthProvider({ children }) {
 
     return () => {
       mounted.current = false
+      window.clearTimeout(bootTimer)
       subscription.unsubscribe()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('focus', handleVisibilityChange)
