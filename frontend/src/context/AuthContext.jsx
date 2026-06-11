@@ -3,6 +3,18 @@ import { supabase } from '../lib/supabaseClient'
 import { authService } from '../services/auth'
 
 const AuthContext = createContext(null)
+const SESSION_TIMEOUT_MS = 5000
+const PROFILE_TIMEOUT_MS = 12000
+
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+
+const withTimeout = (promise, ms, message) => {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -11,39 +23,85 @@ export function AuthProvider({ children }) {
   const [serverError, setServerError] = useState(false)
   const fetchingProfile = useRef(false)
   const hasLoadedUser = useRef(false)
+  const mounted = useRef(true)
 
   const fetchProfileWithRetry = async (retries = 2, delayMs = 2000) => {
     for (let i = 0; i < retries; i++) {
       try {
-        return await authService.getMe()
+        return await withTimeout(
+          authService.getMe(),
+          PROFILE_TIMEOUT_MS,
+          'Profile request timed out'
+        )
       } catch (err) {
         if (i === retries - 1) throw err
-        await new Promise(resolve => setTimeout(resolve, delayMs))
+        await wait(delayMs)
       }
+    }
+  }
+
+  const getSessionWithTimeout = () => withTimeout(
+    supabase.auth.getSession(),
+    SESSION_TIMEOUT_MS,
+    'Supabase session timed out'
+  )
+
+  const loadSessionProfile = async (session, { silent = false } = {}) => {
+    fetchingProfile.current = true
+    if (!silent) setLoading(true)
+    try {
+      const profile = await fetchProfileWithRetry()
+      if (!mounted.current) return
+      hasLoadedUser.current = true
+      setServerError(false)
+      setUser(profile)
+    } catch (err) {
+      console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
+      if (!silent) {
+        // First load failed: the API server is likely sleeping or unreachable.
+        setServerError(true)
+      }
+    } finally {
+      fetchingProfile.current = false
+      if (!silent && mounted.current) setLoading(false)
     }
   }
 
   const retryAuth = async () => {
     if (fetchingProfile.current) return
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return
-    fetchingProfile.current = true
     setServerError(false)
     setLoading(true)
     try {
-      const profile = await fetchProfileWithRetry()
-      hasLoadedUser.current = true
-      setUser(profile)
+      const { data: { session } } = await getSessionWithTimeout()
+      if (!session) {
+        hasLoadedUser.current = false
+        setUser(null)
+        setLoading(false)
+        return
+      }
+      await loadSessionProfile(session)
     } catch (err) {
-      console.error('[Auth] retryAuth failed:', err?.response?.status, err?.message)
+      console.error('[Auth] retryAuth failed:', err?.message)
       setServerError(true)
-    } finally {
-      fetchingProfile.current = false
       setLoading(false)
     }
   }
 
   useEffect(() => {
+    mounted.current = true
+
+    const handleSession = async (session, { silent = false } = {}) => {
+      if (session) {
+        if (fetchingProfile.current) return
+        await loadSessionProfile(session, { silent })
+      } else {
+        hasLoadedUser.current = false
+        setUser(null)
+        setServerError(false)
+        setLoading(false)
+      }
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         setRecoveryMode(true)
@@ -58,34 +116,38 @@ export function AuthProvider({ children }) {
         setLoading(false)
         return
       }
-      if (session) {
-        if (fetchingProfile.current) return
-        fetchingProfile.current = true
-        const silentRefresh = hasLoadedUser.current
-        if (!silentRefresh) setLoading(true)
-        try {
-          const profile = await fetchProfileWithRetry()
-          hasLoadedUser.current = true
-          setServerError(false)
-          setUser(profile)
-        } catch (err) {
-          console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
-          if (!silentRefresh) {
-            // First load failed — server is likely sleeping, don't show Login
-            setServerError(true)
-          }
-          // On silent refresh failure keep existing user — don't log them out
-        } finally {
-          fetchingProfile.current = false
-          setLoading(false)
-        }
-      } else {
-        setUser(null)
-        setLoading(false)
-      }
+      await handleSession(session, { silent: hasLoadedUser.current })
     })
 
-    return () => subscription.unsubscribe()
+    const initializeAuth = async () => {
+      try {
+        const { data: { session } } = await getSessionWithTimeout()
+        await handleSession(session)
+      } catch (err) {
+        console.error('[Auth] initial session failed:', err?.message)
+        setServerError(true)
+        setLoading(false)
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && hasLoadedUser.current && !fetchingProfile.current) {
+        getSessionWithTimeout()
+          .then(({ data: { session } }) => handleSession(session, { silent: true }))
+          .catch(err => console.error('[Auth] visibility refresh failed:', err?.message))
+      }
+    }
+
+    initializeAuth()
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleVisibilityChange)
+
+    return () => {
+      mounted.current = false
+      subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleVisibilityChange)
+    }
   }, [])
 
   const login = async (email, password) => {

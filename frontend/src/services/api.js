@@ -8,8 +8,20 @@ const api = axios.create({
   timeout: 10000,
 })
 
+const withTimeout = (promise, ms, message) => {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
 api.interceptors.request.use(async (config) => {
-  const { data: { session } } = await supabase.auth.getSession()
+  const { data: { session } } = await withTimeout(
+    supabase.auth.getSession(),
+    5000,
+    'Supabase session timed out'
+  )
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`
   }

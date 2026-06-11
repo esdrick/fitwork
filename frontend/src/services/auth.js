@@ -1,8 +1,8 @@
 import api from './api'
 
 export const authService = {
-  async getMe() {
-    const response = await api.get('/auth/me')
+  async getMe(config = {}) {
+    const response = await api.get('/auth/me', config)
     return response.data
   },
 
