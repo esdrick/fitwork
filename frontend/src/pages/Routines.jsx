@@ -5,6 +5,7 @@ import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
 import { workoutService } from '../services/workouts'
 import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import PullToRefresh from '../components/PullToRefresh'
 
 const EMPTY_DAY_DESCRIPTIONS = { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' }
 const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS }, schedule: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] } }
@@ -769,10 +770,12 @@ export default function Routines({ navigateTo, onLogout }) {
           <button onClick={onLogout} className="icon-btn danger"><LogOut className="w-5 h-5" /></button>
         </div>
       </header>
+      <PullToRefresh onRefresh={loadData} disabled={view === 'create'}>
       <main className="main-container">
         {view === 'list' && <div className="flex flex-col gap-4 mb-8"><div><h1 className="page-title">MIS RUTINAS</h1><p className="page-subtitle">Gestiona tus planes de entrenamiento</p></div><button onClick={goToCreate} className="btn" style={{alignSelf:'flex-start'}}><Plus className="w-5 h-5" />Nueva Rutina</button></div>}
         {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
       </main>
+      </PullToRefresh>
 
       {previewRoutine && (
         <div className="modal-overlay" onClick={() => setPreviewRoutine(null)}>

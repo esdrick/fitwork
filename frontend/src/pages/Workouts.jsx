@@ -110,6 +110,7 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [saving, setSaving] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
   const [savedProgress, setSavedProgress] = useState(null)
+  const [workoutTargetDate, setWorkoutTargetDate] = useState(null)
 
   useEffect(() => { loadData() }, [weekOffset])
 
@@ -132,9 +133,10 @@ export default function Workouts({ navigateTo, onLogout }) {
       routineId: selectedRoutine.id,
       startTime: workoutStartTime?.toISOString() ?? null,
       exerciseSets,
-      activeWorkoutId: activeWorkout?.id ?? null
+      activeWorkoutId: activeWorkout?.id ?? null,
+      targetDate: workoutTargetDate?.toISOString() ?? null
     }))
-  }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout])
+  }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
 
   const loadData = async () => {
     try {
@@ -171,34 +173,36 @@ export default function Workouts({ navigateTo, onLogout }) {
     return workouts.find(w => new Date(w.date).toDateString() === today.toDateString())
   }
 
-  const startWorkout = (routine) => {
-    const today = getDayOfWeek(new Date())
-    const todayEx = routine.schedule?.[today] || []
-    if (!todayEx.length) { setError(`Sin ejercicios para hoy (${getDayLabel(today)})`); return }
+  const startWorkout = (routine, targetDate = new Date()) => {
+    const dayOfWeek = getDayOfWeek(targetDate)
+    const dayEx = routine.schedule?.[dayOfWeek] || []
+    if (!dayEx.length) { setError(`Sin ejercicios para ${getDayLabel(dayOfWeek)}`); return }
     setSelectedRoutine(routine)
+    setWorkoutTargetDate(targetDate)
     setWorkoutStartTime(new Date())
     const init = {}
-    todayEx.forEach((ex, i) => {
+    dayEx.forEach((ex, i) => {
       init[i] = isCardioEx(ex.exercise_id)
         ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
         : [{ reps: ex.reps, weight: '', rpe: '', completed: false }]
     })
     setExerciseSets(init)
-    setActiveWorkout({ routine_id: routine.id, exercises: todayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
+    setActiveWorkout({ routine_id: routine.id, exercises: dayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
     setView('active')
   }
 
   const handleStartWorkoutClick = (routine) => {
     if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
-    startWorkout(routine)
+    startWorkout(routine, new Date())
   }
 
   const startEditFromDetail = async () => {
     if (!workoutDetail || !selectedRoutine) return
     const workoutDate = new Date(workoutDetail.date)
     if (workoutDate.toDateString() !== new Date().toDateString()) { setError('Solo puedes editar entrenamientos de hoy'); return }
-    const today = getDayOfWeek(new Date())
-    const todayEx = selectedRoutine.schedule?.[today] || []
+    const workoutDayOfWeek = getDayOfWeek(workoutDate)
+    const todayEx = selectedRoutine.schedule?.[workoutDayOfWeek] || []
+    setWorkoutTargetDate(workoutDate)
     setActiveWorkout({ id: workoutDetail.id, routine_id: workoutDetail.routine_id, date: workoutDetail.date, duration_minutes: workoutDetail.duration_minutes, exercises: workoutDetail.exercises })
     const loaded = {}
     workoutDetail.exercises?.forEach((ex, exIdx) => {
@@ -229,6 +233,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     setSelectedRoutine(routine)
     setExerciseSets(savedProgress.exerciseSets)
     setWorkoutStartTime(savedProgress.startTime ? new Date(savedProgress.startTime) : null)
+    setWorkoutTargetDate(savedProgress.targetDate ? new Date(savedProgress.targetDate) : null)
     setActiveWorkout(savedProgress.activeWorkoutId
       ? { id: savedProgress.activeWorkoutId, routine_id: routine.id }
       : { routine_id: routine.id, exercises: [] })
@@ -247,7 +252,8 @@ export default function Workouts({ navigateTo, onLogout }) {
         routineId: selectedRoutine.id,
         startTime: workoutStartTime?.toISOString() ?? null,
         exerciseSets,
-        activeWorkoutId: activeWorkout?.id ?? null
+        activeWorkoutId: activeWorkout?.id ?? null,
+        targetDate: workoutTargetDate?.toISOString() ?? null
       }
       localStorage.setItem('workoutInProgress', JSON.stringify(saved))
       setSavedProgress(saved)
@@ -272,8 +278,8 @@ export default function Workouts({ navigateTo, onLogout }) {
     const wasCompleted = exerciseSets[ei][si].completed
     updateSet(ei, si, 'completed', !wasCompleted)
     if (!wasCompleted) {
-      const today = getDayOfWeek(new Date())
-      const ex = selectedRoutine?.schedule?.[today]?.[ei]
+      const activeDayOfWeek = getDayOfWeek(workoutTargetDate || new Date())
+      const ex = selectedRoutine?.schedule?.[activeDayOfWeek]?.[ei]
       const cur = exerciseSets[ei] || []
       if (cur.length < (ex?.sets || 0) && cur.length < 10) {
         setExerciseSets(p => ({ ...p, [ei]: [...p[ei], { reps: ex?.reps || cur[cur.length-1]?.reps || 10, weight: cur[cur.length-1]?.weight || '', rpe: '', completed: false }] }))
@@ -283,8 +289,9 @@ export default function Workouts({ navigateTo, onLogout }) {
   const removeSet = (ei, si) => setExerciseSets(p => ({ ...p, [ei]: p[ei].filter((_,i) => i !== si) }))
 
   const saveWorkout = async () => {
-    const today = getDayOfWeek(new Date())
-    const todayEx = selectedRoutine.schedule[today]
+    const targetDate = workoutTargetDate || new Date()
+    const targetDay = getDayOfWeek(targetDate)
+    const todayEx = selectedRoutine.schedule[targetDay]
     const isEditing = activeWorkout?.id != null
     const wkExercises = todayEx.map((ex, i) => {
       const sets = exerciseSets[i] || []
@@ -305,7 +312,12 @@ export default function Workouts({ navigateTo, onLogout }) {
     try {
       const duration = workoutStartTime ? Math.round((new Date() - workoutStartTime) / 60000) : (activeWorkout?.duration_minutes || 0)
       if (isEditing) await workoutService.update(activeWorkout.id, { routine_id: selectedRoutine.id, duration_minutes: duration, exercises: wkExercises })
-      else await workoutService.create({ routine_id: selectedRoutine.id, duration_minutes: duration, exercises: wkExercises })
+      else await workoutService.create({
+        routine_id: selectedRoutine.id,
+        duration_minutes: duration,
+        exercises: wkExercises,
+        ...(workoutTargetDate && { date: workoutTargetDate.toISOString() })
+      })
       localStorage.removeItem('workoutInProgress')
       setSavedProgress(null)
       await loadData(); setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
@@ -332,6 +344,30 @@ export default function Workouts({ navigateTo, onLogout }) {
       totalSets: workouts.reduce((a,w) => a + (w.total_sets || 0), 0),
       totalDuration: workouts.reduce((a,w) => a + (w.duration_minutes||0), 0)
     }
+  }
+
+  const getMissedDays = () => {
+    if (!activeRoutineId) return []
+    const routine = routines.find(r => r.id === parseInt(activeRoutineId))
+    if (!routine) return []
+    const weekStart = new Date()
+    const day = weekStart.getDay()
+    weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1) + weekOffset * 7)
+    weekStart.setHours(0, 0, 0, 0)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const missed = []
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(weekStart)
+      d.setDate(d.getDate() + i)
+      if (d >= today) continue
+      const dayName = getDayOfWeek(d)
+      const dayEx = routine.schedule?.[dayName] || []
+      if (!dayEx.length) continue
+      const hasWorkout = workouts.some(w => new Date(w.date).toDateString() === d.toDateString())
+      if (!hasWorkout) missed.push({ date: d, dayName, count: dayEx.length, routine })
+    }
+    return missed
   }
 
   // ── RENDER LIST ──────────────────────────────────────────────────────────────
@@ -449,26 +485,58 @@ export default function Workouts({ navigateTo, onLogout }) {
               <button onClick={() => setWeekOffset(p => p + 1)}><ChevronRight size={14} /></button>
             </div>
           </div>
-          {!workouts.length ? (
-            <div className="empty"><p>Sin entrenamientos esta semana</p></div>
-          ) : (
-            <div style={{margin:'0 -16px'}}>
-              {workouts.map(w => (
-                <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
-                  <div className="workout-icon"><Trophy /></div>
-                  <div className="workout-info">
-                    <div className="exercise-row-name">{w.routine?.name || 'Entrenamiento'}</div>
-                    <div className="workout-meta">{formatDate(w.date)} · {formatDuration(w.duration_minutes)}</div>
+          {(() => {
+            const missedDays = getMissedDays()
+            return (
+              <>
+                {!workouts.length && !missedDays.length ? (
+                  <div className="empty"><p>Sin entrenamientos esta semana</p></div>
+                ) : (
+                  <div style={{margin:'0 -16px'}}>
+                    {workouts.map(w => (
+                      <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
+                        <div className="workout-icon"><Trophy /></div>
+                        <div className="workout-info">
+                          <div className="exercise-row-name">{w.routine?.name || 'Entrenamiento'}</div>
+                          <div className="workout-meta">{formatDate(w.date)} · {formatDuration(w.duration_minutes)}</div>
+                        </div>
+                        <div className="exercise-row-stats">
+                          <div className="workout-sets">{w.total_sets || 0}</div>
+                          <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
+                        </div>
+                        <button className="exercise-row-delete" onClick={e => { e.stopPropagation(); deleteWorkout(w.id) }}><Trash2 size={14} /></button>
+                      </div>
+                    ))}
+                    {missedDays.length > 0 && (
+                      <>
+                        {workouts.length > 0 && (
+                          <div style={{padding:'10px 16px 4px',fontSize:'10px',color:'var(--gray-500)',letterSpacing:'1.5px',fontWeight:700}}>
+                            DÍAS SIN REGISTRAR
+                          </div>
+                        )}
+                        {missedDays.map((missed, i) => (
+                          <div key={i} className="workout-row" style={{opacity:0.75}}>
+                            <div className="workout-icon" style={{color:'var(--gray-600)'}}><Calendar /></div>
+                            <div className="workout-info">
+                              <div className="exercise-row-name" style={{color:'var(--gray-400)'}}>{getDayLabel(missed.dayName)}</div>
+                              <div className="workout-meta">{formatDate(missed.date.toISOString())} · {missed.count} ejerc. programados</div>
+                            </div>
+                            <button
+                              className="btn btn-secondary"
+                              style={{padding:'4px 12px',fontSize:11,flexShrink:0,marginRight:8}}
+                              onClick={() => startWorkout(missed.routine, missed.date)}
+                            >
+                              Registrar
+                            </button>
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </div>
-                  <div className="exercise-row-stats">
-                    <div className="workout-sets">{w.total_sets || 0}</div>
-                    <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
-                  </div>
-                  <button className="exercise-row-delete" onClick={e => { e.stopPropagation(); deleteWorkout(w.id) }}><Trash2 size={14} /></button>
-                </div>
-              ))}
-            </div>
-          )}
+                )}
+              </>
+            )
+          })()}
         </div>
 
       </div>
@@ -575,9 +643,11 @@ export default function Workouts({ navigateTo, onLogout }) {
   // ── RENDER ACTIVE ─────────────────────────────────────────────────────────
   const renderActiveView = () => {
     if (!selectedRoutine) return null
-    const today = getDayOfWeek(new Date())
-    const todayEx = selectedRoutine.schedule?.[today] || []
+    const activeDate = workoutTargetDate || new Date()
+    const activeDayOfWeek = getDayOfWeek(activeDate)
+    const todayEx = selectedRoutine.schedule?.[activeDayOfWeek] || []
     const elapsed = workoutStartTime ? Math.floor((new Date() - workoutStartTime) / 60000) : 0
+    const isPastDay = activeDate.toDateString() !== new Date().toDateString()
 
     return (
       <div>
@@ -586,7 +656,8 @@ export default function Workouts({ navigateTo, onLogout }) {
             <div className="active-title">{selectedRoutine.name}</div>
             <div className="active-meta">
               <Clock size={12} />
-              {elapsed}min · {getDayLabel(today)}
+              {elapsed}min · {getDayLabel(activeDayOfWeek)}
+              {isPastDay && <span className="badge" style={{marginLeft:8,background:'var(--gray-700)',color:'var(--gray-300)',fontSize:'9px'}}>REGISTRO RETROACTIVO</span>}
             </div>
           </div>
           <button className="icon-btn" onClick={() => { setView('list'); setActiveWorkout(null) }}>

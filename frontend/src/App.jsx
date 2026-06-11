@@ -10,6 +10,7 @@ import Nutrition from './pages/Nutrition'
 import Profile from './pages/Profile'
 import CoachChat from './components/CoachChat'
 import { Dumbbell } from 'lucide-react'
+import PullToRefresh from './components/PullToRefresh'
 
 const SPLASH_PHRASES = [
   'Conectando al servidor...',
@@ -19,7 +20,7 @@ const SPLASH_PHRASES = [
   'Ya casi está todo listo...',
 ]
 
-function SplashScreen() {
+function SplashScreen({ onRefresh }) {
   const [phraseIdx, setPhraseIdx] = useState(0)
   const [phraseVisible, setPhraseVisible] = useState(true)
 
@@ -35,6 +36,7 @@ function SplashScreen() {
   }, [])
 
   return (
+    <PullToRefresh onRefresh={onRefresh}>
     <div style={{
       minHeight: '100vh',
       background: 'var(--black)',
@@ -93,6 +95,7 @@ function SplashScreen() {
         {SPLASH_PHRASES[phraseIdx]}
       </p>
     </div>
+    </PullToRefresh>
   )
 }
 
@@ -236,7 +239,7 @@ function App() {
   const [currentPage, setCurrentPage] = useState('dashboard')
 
   if (loading) {
-    return <SplashScreen />
+    return <SplashScreen onRefresh={retryAuth} />
   }
 
   if (serverError) {

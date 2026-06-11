@@ -41,6 +41,7 @@ class WorkoutExerciseResponse(BaseModel):
 class WorkoutCreate(BaseModel):
     user_id: Optional[str] = None  # Se asigna desde el header X-User-ID
     routine_id: Optional[int] = None
+    date: Optional[datetime] = None
     notes: Optional[str] = None
     duration_minutes: Optional[int] = None
     exercises: List[WorkoutExerciseCreate]

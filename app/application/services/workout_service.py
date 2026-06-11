@@ -19,7 +19,7 @@ class WorkoutService:
             routine_id=workout_data.routine_id,
             notes=workout_data.notes,
             duration_minutes=workout_data.duration_minutes,
-            date=datetime.now(timezone.utc)
+            date=workout_data.date if workout_data.date else datetime.now(timezone.utc)
         )
         self.db.add(workout)
         await self.db.flush()  # Para obtener el ID
