@@ -132,6 +132,9 @@ html { overflow-x: hidden; }
 .input, .select { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--gray-700); background: var(--gray-800); color: var(--white); font-family: var(--font-body); font-size: 14px; transition: all var(--transition); }
 .input:focus, .select:focus { outline: none; border-color: var(--gold); }
 .input::placeholder { color: var(--gray-500); }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .label { display: block; font-size: 12px; font-weight: 500; color: var(--gray-400); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
 .select { cursor: pointer; }
 .select option { background: var(--gray-800); color: var(--white); }
@@ -270,11 +273,12 @@ html { overflow-x: hidden; }
 .routine-card { background: var(--gray-800); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--gray-700); cursor: pointer; transition: all var(--transition); }
 .routine-card:hover { border-color: var(--gray-600); }
 .routine-card.completed { border-color: var(--green); background: rgba(39,174,96,0.05); }
-.routine-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.routine-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.routine-top > div:first-child { min-width: 0; flex: 1; }
 .routine-name { font-family: var(--font-display); font-size: 20px; letter-spacing: 1px; color: var(--white); }
 .routine-desc { font-size: 13px; color: var(--gray-400); margin-top: 4px; }
 .routine-meta { font-size: 13px; color: var(--gray-400); }
-.play-btn { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--gold); background: var(--gold); color: var(--black); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition); }
+.play-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; border-radius: 50%; border: 1px solid var(--gold); background: var(--gold); color: var(--black); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all var(--transition); flex-shrink: 0; }
 .play-btn:hover { background: var(--white); border-color: var(--white); }
 .play-btn.done { background: var(--green); border-color: var(--green); color: white; }
 

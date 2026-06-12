@@ -29,6 +29,10 @@ export default function Routines({ navigateTo, onLogout }) {
   const [exerciseSearchOpen, setExerciseSearchOpen] = useState(null)
   const [exerciseCategoryFilter, setExerciseCategoryFilter] = useState({})
   const [replicateDayModal, setReplicateDayModal] = useState(false)
+  const [showQuickCreate, setShowQuickCreate] = useState(null) // key `${day}-${index}` del campo que lo abrió
+  const [quickForm, setQuickForm] = useState({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '' })
+  const [quickSaving, setQuickSaving] = useState(false)
+  const [quickError, setQuickError] = useState('')
   const [previewRoutine, setPreviewRoutine] = useState(null)
   const [activeRoutineId, setActiveRoutineId] = useState(() => { const stored = localStorage.getItem('activeRoutineId'); return stored ? parseInt(stored) : null })
   const [pendingRoutineSwitch, setPendingRoutineSwitch] = useState(null)
@@ -141,6 +145,21 @@ export default function Routines({ navigateTo, onLogout }) {
   const goToCreate = () => { setFormData(EMPTY_ROUTINE_DATA); setCurrentDay('monday'); setView('create') }
   const goToEdit = (routine) => { setFormData({ id: routine.id, name: routine.name, description: routine.description || '', is_public: routine.is_public || false, day_descriptions: routine.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS }, schedule: routine.schedule || EMPTY_ROUTINE_DATA.schedule }); setCurrentDay('monday'); setView('create') }
   const updateDayDescription = (day, value) => { setFormData(prev => ({ ...prev, day_descriptions: { ...prev.day_descriptions, [day]: value } })) }
+  const saveQuickExercise = async (targetKey) => {
+    if (!quickForm.name.trim()) { setQuickError('El nombre es requerido'); return }
+    setQuickSaving(true); setQuickError('')
+    try {
+      const created = await exerciseService.create({ name: quickForm.name.trim(), muscle_group: quickForm.muscle_group, description: quickForm.description.trim(), youtube_video_id: '' })
+      setExercises(prev => [...prev, created])
+      const [day, idx] = targetKey.split('-')
+      updateExerciseInDay(day, parseInt(idx), 'exercise_id', created.id)
+      setShowQuickCreate(null)
+      setQuickForm({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '' })
+      setExerciseSearchOpen(null)
+    } catch { setQuickError('Error al crear el ejercicio') }
+    finally { setQuickSaving(false) }
+  }
+
   const addExerciseToDay = () => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [currentDay]: [...prev.schedule[currentDay], { ...EMPTY_EXERCISE_ENTRY }] } })) }
   const removeExerciseFromDay = (day, index) => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [day]: prev.schedule[day].filter((_, i) => i !== index) } })) }
   const updateExerciseInDay = (day, index, field, value) => { setFormData(prev => ({ ...prev, schedule: { ...prev.schedule, [day]: prev.schedule[day].map((ex, i) => i === index ? { ...ex, [field]: value } : ex) } })) }
@@ -671,7 +690,16 @@ export default function Routines({ navigateTo, onLogout }) {
                               {/* Resultados */}
                               <div style={{maxHeight:'180px',overflowY:'auto'}}>
                                 {filtered.length === 0 ? (
-                                  <div style={{padding:'12px 14px',fontSize:'13px',color:'var(--gray-500)',textAlign:'center'}}>Sin resultados</div>
+                                  <div style={{padding:'10px 14px',display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
+                                    <span style={{fontSize:'13px',color:'var(--gray-500)'}}>Sin resultados</span>
+                                    <button
+                                      type="button"
+                                      onMouseDown={(e) => { e.preventDefault(); setShowQuickCreate(key); setQuickError(''); setQuickForm({ name: term, muscle_group: catFilter || MUSCLE_GROUPS[0], description: '' }); setExerciseSearchOpen(null) }}
+                                      style={{fontSize:'12px',fontWeight:600,color:'var(--gold)',background:'transparent',border:'1px solid var(--gold)',borderRadius:'var(--radius-sm)',padding:'4px 12px',cursor:'pointer',display:'flex',alignItems:'center',gap:4}}
+                                    >
+                                      <Plus size={12} /> Crear "{term || 'ejercicio'}"
+                                    </button>
+                                  </div>
                                 ) : filtered.map(exercise => (
                                   <div
                                     key={exercise.id}
@@ -863,6 +891,58 @@ export default function Routines({ navigateTo, onLogout }) {
                   {copying === previewRoutine.id ? 'Guardando...' : 'Guardar rutina'}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showQuickCreate && (
+        <div className="modal-overlay" onClick={() => setShowQuickCreate(null)}>
+          <div className="modal" style={{maxWidth:340}} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">NUEVO EJERCICIO</h2>
+              <button type="button" onClick={() => setShowQuickCreate(null)} className="icon-btn"><X size={16}/></button>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:12}}>
+              <div>
+                <label className="label">Nombre</label>
+                <input
+                  className="input"
+                  placeholder="Ej. Press banca inclinado"
+                  value={quickForm.name}
+                  onChange={e => setQuickForm(p => ({...p, name: e.target.value}))}
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="label">Grupo muscular</label>
+                <select
+                  className="input"
+                  value={quickForm.muscle_group}
+                  onChange={e => setQuickForm(p => ({...p, muscle_group: e.target.value}))}
+                >
+                  {MUSCLE_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Descripción <span style={{color:'var(--gray-500)',fontWeight:400}}>(opcional)</span></label>
+                <input
+                  className="input"
+                  placeholder="Ej. Agarre cerrado, codos a 45°"
+                  value={quickForm.description}
+                  onChange={e => setQuickForm(p => ({...p, description: e.target.value}))}
+                />
+              </div>
+              {quickError && <p style={{fontSize:12,color:'var(--error)',margin:0}}>{quickError}</p>}
+              <button
+                className="btn"
+                style={{width:'100%',marginTop:4}}
+                onClick={() => saveQuickExercise(showQuickCreate)}
+                disabled={quickSaving}
+              >
+                {quickSaving ? <Loader2 size={14} style={{animation:'spin 1s linear infinite'}} /> : <Plus size={14} />}
+                {quickSaving ? 'Guardando...' : 'Crear y asignar'}
+              </button>
             </div>
           </div>
         </div>

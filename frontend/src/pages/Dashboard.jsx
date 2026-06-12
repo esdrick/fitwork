@@ -16,6 +16,7 @@ import {
   Clock,
   TrendingUp,
   Play,
+  Timer,
   ChevronRight,
   Activity,
   Award,
@@ -493,7 +494,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     ) : todayDisplayState === 'inprogress' ? (
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(200,169,110,0.1)', border: '1px solid rgba(200,169,110,0.3)', borderRadius: 'var(--radius-sm)', padding: '14px', marginBottom: '12px' }}>
-                          <Play style={{ color: 'var(--gold)', width: '24px', height: '24px', flexShrink: 0 }} />
+                          <Timer style={{ color: 'var(--gold)', width: '24px', height: '24px', flexShrink: 0 }} />
                           <div>
                             <p style={{ fontFamily: 'var(--font-display)', fontSize: '16px', letterSpacing: '1px', color: 'var(--gold)', lineHeight: 1 }}>EN CURSO</p>
                             <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '4px' }}>Tienes un entrenamiento sin finalizar</p>
