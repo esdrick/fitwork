@@ -6,6 +6,7 @@ const AuthContext = createContext(null)
 const SESSION_TIMEOUT_MS = 5000
 const PROFILE_TIMEOUT_MS = 12000
 const BOOT_TIMEOUT_MS = 25000
+const USER_CACHE_KEY = 'fitwork_user_cache'
 
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -15,6 +16,20 @@ const withTimeout = (promise, ms, message) => {
     timer = setTimeout(() => reject(new Error(message)), ms)
   })
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+const readUserCache = () => {
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+const writeUserCache = (user) => {
+  try {
+    if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
+    else localStorage.removeItem(USER_CACHE_KEY)
+  } catch {}
 }
 
 export function AuthProvider({ children }) {
@@ -61,12 +76,18 @@ export function AuthProvider({ children }) {
       hasLoadedUser.current = true
       loadedUserIdRef.current = session?.user?.id ?? null
       setServerError(false)
+      writeUserCache(profile)
       setUser(profile)
     } catch (err) {
       console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
       if (!silent) {
-        // First load failed: the API server is likely sleeping or unreachable.
-        setServerError(true)
+        // Only show the server error screen if we have no cached user to fall back to.
+        // If we have cached data, stay silent and let the app work offline.
+        if (!readUserCache()) {
+          setServerError(true)
+        } else {
+          setLoading(false)
+        }
       }
     } finally {
       fetchingProfile.current = false
@@ -101,7 +122,14 @@ export function AuthProvider({ children }) {
     const bootTimer = window.setTimeout(() => {
       if (!hasLoadedUser.current && mounted.current) {
         console.error('[Auth] boot timed out')
-        setServerError(true)
+        // If we have a cached user, use it instead of showing an error screen.
+        const cached = readUserCache()
+        if (cached) {
+          setUser(cached)
+          hasLoadedUser.current = true
+        } else {
+          setServerError(true)
+        }
         setLoading(false)
       }
     }, BOOT_TIMEOUT_MS)
@@ -131,19 +159,19 @@ export function AuthProvider({ children }) {
         window.clearTimeout(bootTimer)
         hasLoadedUser.current = false
         loadedUserIdRef.current = null
+        writeUserCache(null)
         setUser(null)
         setRecoveryMode(false)
         setServerError(false)
         setLoading(false)
         return
       }
-      // If a different account logged in externally (e.g. browser tab), reset state so the
-      // new session loads visibly instead of being silently broken with the wrong user's data
       const incomingUserId = session?.user?.id
       const userSwitched = hasLoadedUser.current && loadedUserIdRef.current && incomingUserId && loadedUserIdRef.current !== incomingUserId
       if (userSwitched) {
         hasLoadedUser.current = false
         loadedUserIdRef.current = null
+        writeUserCache(null)
         setUser(null)
       }
       await handleSession(session, { silent: hasLoadedUser.current })
@@ -152,11 +180,33 @@ export function AuthProvider({ children }) {
     const initializeAuth = async () => {
       try {
         const { data: { session } } = await getSessionWithTimeout()
-        await handleSession(session)
+        if (session) {
+          const cached = readUserCache()
+          if (cached) {
+            // Show cached profile immediately — no waiting, no spinner.
+            setUser(cached)
+            hasLoadedUser.current = true
+            loadedUserIdRef.current = session.user.id
+            setLoading(false)
+            window.clearTimeout(bootTimer)
+            // Refresh profile in the background without blocking the UI.
+            loadSessionProfile(session, { silent: true })
+          } else {
+            await handleSession(session)
+          }
+        } else {
+          await handleSession(session)
+        }
       } catch (err) {
         window.clearTimeout(bootTimer)
         console.error('[Auth] initial session failed:', err?.message)
-        setServerError(true)
+        const cached = readUserCache()
+        if (cached) {
+          setUser(cached)
+          hasLoadedUser.current = true
+        } else {
+          setServerError(true)
+        }
         setLoading(false)
       }
     }
@@ -197,7 +247,6 @@ export function AuthProvider({ children }) {
     if (!data.session) {
       throw new Error('CONFIRM_EMAIL')
     }
-    // onAuthStateChange handles loading the profile
   }
 
   const logout = async () => {
@@ -222,18 +271,21 @@ export function AuthProvider({ children }) {
 
   const updateUser = async (data) => {
     const updated = await authService.updateMe(data)
+    writeUserCache(updated)
     setUser(updated)
     return updated
   }
 
   const deleteAccount = async () => {
     await authService.deleteAccount()
+    writeUserCache(null)
     await supabase.auth.signOut()
     setUser(null)
   }
 
   const completeOnboarding = async (profileData) => {
     const updated = await authService.updateMe({ ...profileData, onboarding_completed: true })
+    writeUserCache(updated)
     setUser(updated)
   }
 
