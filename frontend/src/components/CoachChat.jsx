@@ -1,18 +1,17 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
-import { MessageCircle, X, Send, Loader2, Bot, User, ChevronDown, Sparkles } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, ChevronDown, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
-  content:
-    '¡Hola! Soy FitCoach 💪\n\nTengo acceso a tus entrenamientos, nutrición y rutinas. ¿En qué te puedo ayudar?',
+  content: '¡Hola! Soy FitCoach 💪\n\n¿Qué deseas hacer hoy?',
 }
 
-const QUICK_CHIPS = [
-  '¿Debo ajustar mi plan esta semana?',
-  '¿Hay señales de fatiga en mi historial?',
-  '¿Qué me recomiendas para hoy?',
-  '¿Cómo va mi progresión?',
+const QUICK_ACTIONS = [
+  { label: 'Analizar mi semana',             icon: Sparkles,   type: 'insight' },
+  { label: 'Planifica una rutina para mí',   icon: Dumbbell,   type: 'chat'    },
+  { label: '¿Hay señales de fatiga?',        icon: Zap,        type: 'chat'    },
+  { label: '¿Cómo va mi progresión?',        icon: TrendingUp, type: 'chat'    },
 ]
 
 // Parsea markdown básico: **negrita**, *itálica*, listas con - o •
@@ -67,6 +66,63 @@ function inlineMarkdown(text) {
 
   if (last < text.length) parts.push(text.slice(last))
   return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
+}
+
+function RoutineCreatedCard({ action, onNavigate }) {
+  return (
+    <div
+      style={{
+        marginLeft: '36px',
+        marginBottom: '8px',
+        padding: '10px 14px',
+        borderRadius: '12px',
+        border: '1px solid var(--green)',
+        background: 'rgba(39,174,96,0.08)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <CheckCircle size={14} color="var(--green)" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--green)' }}>
+            Rutina creada
+          </div>
+          <div
+            style={{
+              fontSize: '11px',
+              color: 'var(--gray-400)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {action.name} · {action.day_of_week} · {action.exercise_count} ejercicios
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '4px',
+          background: 'none',
+          border: 'none',
+          color: 'var(--green)',
+          fontSize: '11px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          flexShrink: 0,
+          padding: '4px 0',
+        }}
+      >
+        Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
 }
 
 function MessageBubble({ msg }) {
@@ -178,22 +234,33 @@ function TypingIndicator() {
   )
 }
 
-export default function CoachChat() {
+export default function CoachChat({ navigateTo }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
   const [error, setError] = useState('')
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 640)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth <= 640)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
 
   useEffect(() => {
     if (open) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
       inputRef.current?.focus()
+      if (isMobile) document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
     }
-  }, [open, messages])
+    return () => { document.body.style.overflow = '' }
+  }, [open, messages, isMobile])
 
   const fetchInsight = async () => {
     if (insightLoading || loading) return
@@ -211,7 +278,6 @@ export default function CoachChat() {
 
   const sendChip = (text) => {
     setInput(text)
-    // pequeño delay para que se vea el chip seleccionado antes de enviar
     setTimeout(() => {
       setInput('')
       const userMsg = { role: 'user', content: text }
@@ -222,7 +288,9 @@ export default function CoachChat() {
       const history = newMessages.slice(1).slice(0, -1).map((m) => ({ role: m.role, content: m.content }))
       coachService
         .chat(text, history)
-        .then((reply) => setMessages((prev) => [...prev, { role: 'assistant', content: reply }]))
+        .then(({ response, actions }) =>
+          setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+        )
         .catch(() => setError('Error al conectar con el coach. Intenta de nuevo.'))
         .finally(() => setLoading(false))
     }, 50)
@@ -240,14 +308,13 @@ export default function CoachChat() {
     setError('')
 
     try {
-      // Historial sin el mensaje de bienvenida (no es parte del contexto del LLM)
       const history = newMessages
-        .slice(1) // quitar welcome message
-        .slice(0, -1) // quitar el último (se envía como message)
+        .slice(1)
+        .slice(0, -1)
         .map((m) => ({ role: m.role, content: m.content }))
 
-      const reply = await coachService.chat(text, history)
-      setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
+      const { response, actions } = await coachService.chat(text, history)
+      setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
     } catch {
       setError('Error al conectar con el coach. Intenta de nuevo.')
     } finally {
@@ -262,6 +329,24 @@ export default function CoachChat() {
     }
   }
 
+  const panelStyle = isMobile
+    ? {
+        position: 'fixed',
+        top: 0, left: 0, right: 0, bottom: 0,
+        width: '100%',
+        height: '100%',
+        borderRadius: 0,
+        animation: 'coachSlideUpMobile 0.28s cubic-bezier(0.32,0.72,0,1)',
+      }
+    : {
+        bottom: '88px',
+        right: '24px',
+        width: 'min(520px, calc(100vw - 48px))',
+        height: 'min(720px, calc(100vh - 110px))',
+        borderRadius: '20px',
+        animation: 'coachSlideUpDesktop 0.22s ease-out',
+      }
+
   return (
     <>
       <style>{`
@@ -269,7 +354,11 @@ export default function CoachChat() {
           0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
           40% { opacity: 1; transform: scale(1); }
         }
-        @keyframes coachSlideUp {
+        @keyframes coachSlideUpMobile {
+          from { transform: translateY(100%); }
+          to { transform: translateY(0); }
+        }
+        @keyframes coachSlideUpDesktop {
           from { opacity: 0; transform: translateY(16px) scale(0.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
@@ -280,30 +369,33 @@ export default function CoachChat() {
         <div
           style={{
             position: 'fixed',
-            bottom: '88px',
-            right: '24px',
-            width: '360px',
-            height: '520px',
             background: 'var(--gray-900)',
-            border: '1px solid var(--gray-700)',
-            borderRadius: '16px',
+            border: isMobile ? 'none' : '1px solid var(--gray-700)',
             display: 'flex',
             flexDirection: 'column',
             zIndex: 1000,
-            boxShadow: '0 24px 48px rgba(0,0,0,0.5)',
-            animation: 'coachSlideUp 0.2s ease-out',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
             overflow: 'hidden',
+            ...panelStyle,
           }}
         >
+          {/* Handle bar en móvil */}
+          {isMobile && (
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 4px' }}>
+              <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--gray-700)' }} />
+            </div>
+          )}
+
           {/* Header */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '16px 20px',
+              padding: isMobile ? '10px 20px 14px' : '16px 20px',
               borderBottom: '1px solid var(--gray-800)',
               background: 'var(--gray-900)',
+              flexShrink: 0,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -332,15 +424,7 @@ export default function CoachChat() {
                   FITCOACH
                 </div>
                 <div style={{ fontSize: '11px', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span
-                    style={{
-                      width: '6px',
-                      height: '6px',
-                      borderRadius: '50%',
-                      background: 'var(--green)',
-                      display: 'inline-block',
-                    }}
-                  />
+                  <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} />
                   IA activa
                 </div>
               </div>
@@ -348,16 +432,21 @@ export default function CoachChat() {
             <button
               onClick={() => setOpen(false)}
               style={{
-                background: 'none',
+                background: 'var(--gray-800)',
                 border: 'none',
-                color: 'var(--gray-400)',
+                color: 'var(--gray-300)',
                 cursor: 'pointer',
                 display: 'flex',
-                padding: '4px',
-                borderRadius: '6px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '8px',
+                borderRadius: '10px',
+                transition: 'background 0.15s',
               }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-700)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
             >
-              <ChevronDown size={18} />
+              {isMobile ? <ChevronDown size={20} /> : <X size={16} />}
             </button>
           </div>
 
@@ -372,66 +461,54 @@ export default function CoachChat() {
             }}
           >
             {messages.map((msg, i) => (
-              <MessageBubble key={i} msg={msg} />
+              <div key={i}>
+                {(msg.content || (!msg.content && !msg.actions?.length)) && (
+                  <MessageBubble msg={msg} />
+                )}
+                {msg.actions?.map((action, j) =>
+                  action.type === 'routine_created' ? (
+                    <RoutineCreatedCard
+                      key={j}
+                      action={action}
+                      onNavigate={() => {
+                        setOpen(false)
+                        navigateTo?.('routines')
+                      }}
+                    />
+                  ) : null
+                )}
+              </div>
             ))}
 
-            {/* Botón de análisis adaptativo + chips (solo cuando no hay más mensajes) */}
             {messages.length === 1 && !loading && !insightLoading && (
-              <div style={{ marginBottom: '12px' }}>
-                <button
-                  onClick={fetchInsight}
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '12px',
-                    border: '1px solid var(--gold)',
-                    background: 'rgba(212,175,55,0.08)',
-                    color: 'var(--gold)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    marginBottom: '10px',
-                    transition: 'background 0.2s',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.15)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
-                >
-                  <Sparkles size={14} />
-                  Analizar mi semana
-                </button>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  {QUICK_CHIPS.map((chip) => (
-                    <button
-                      key={chip}
-                      onClick={() => sendChip(chip)}
-                      style={{
-                        padding: '8px 12px',
-                        borderRadius: '10px',
-                        border: '1px solid var(--gray-700)',
-                        background: 'var(--gray-800)',
-                        color: 'var(--gray-300)',
-                        fontSize: '12px',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        transition: 'border-color 0.2s, color 0.2s',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--gray-500)'
-                        e.currentTarget.style.color = 'var(--white)'
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--gray-700)'
-                        e.currentTarget.style.color = 'var(--gray-300)'
-                      }}
-                    >
-                      {chip}
-                    </button>
-                  ))}
-                </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                {QUICK_ACTIONS.map(({ label, icon: Icon, type }) => (
+                  <button
+                    key={label}
+                    onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
+                    style={{
+                      width: '100%',
+                      padding: '12px 16px',
+                      borderRadius: '12px',
+                      border: '1px solid var(--gold)',
+                      background: 'rgba(212,175,55,0.08)',
+                      color: 'var(--gold)',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      transition: 'background 0.2s',
+                      textAlign: 'left',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                  >
+                    <Icon size={15} style={{ flexShrink: 0 }} />
+                    {label}
+                  </button>
+                ))}
               </div>
             )}
 
@@ -457,11 +534,13 @@ export default function CoachChat() {
           {/* Input */}
           <div
             style={{
-              padding: '12px 16px',
+              padding: isMobile ? '12px 16px calc(12px + env(safe-area-inset-bottom))' : '12px 16px',
               borderTop: '1px solid var(--gray-800)',
               display: 'flex',
               gap: '8px',
               alignItems: 'flex-end',
+              flexShrink: 0,
+              background: 'var(--gray-900)',
             }}
           >
             <textarea
@@ -476,14 +555,14 @@ export default function CoachChat() {
                 flex: 1,
                 background: 'var(--gray-800)',
                 border: '1px solid var(--gray-700)',
-                borderRadius: '12px',
-                padding: '10px 14px',
+                borderRadius: '14px',
+                padding: '12px 16px',
                 color: 'var(--white)',
-                fontSize: '13px',
+                fontSize: '14px',
                 resize: 'none',
                 fontFamily: 'var(--font-body)',
                 lineHeight: '1.4',
-                maxHeight: '100px',
+                maxHeight: '120px',
                 outline: 'none',
                 transition: 'border-color 0.2s',
               }}
@@ -491,16 +570,16 @@ export default function CoachChat() {
               onBlur={(e) => (e.target.style.borderColor = 'var(--gray-700)')}
               onInput={(e) => {
                 e.target.style.height = 'auto'
-                e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px'
+                e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
               }}
             />
             <button
               onClick={send}
               disabled={loading || !input.trim()}
               style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '12px',
+                width: '44px',
+                height: '44px',
+                borderRadius: '14px',
                 border: 'none',
                 background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
                 color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
@@ -512,40 +591,41 @@ export default function CoachChat() {
                 transition: 'all 0.2s',
               }}
             >
-              {loading ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={16} />}
+              {loading ? <Loader2 size={17} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={17} />}
             </button>
           </div>
         </div>
       )}
 
-      {/* Botón flotante */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        title="Coach IA"
-        style={{
-          position: 'fixed',
-          bottom: '24px',
-          right: '24px',
-          width: '56px',
-          height: '56px',
-          borderRadius: '50%',
-          border: 'none',
-          background: open ? 'var(--gray-700)' : 'var(--gold)',
-          color: open ? 'var(--gray-300)' : 'var(--black)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1001,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-          transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
-          transform: open ? 'scale(0.9)' : 'scale(1)',
-        }}
-        onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
-        onMouseLeave={(e) => (e.currentTarget.style.transform = open ? 'scale(0.9)' : 'scale(1)')}
-      >
-        {open ? <X size={22} /> : <MessageCircle size={22} />}
-      </button>
+      {/* Botón flotante — se oculta en móvil cuando el chat está abierto */}
+      {(!open || !isMobile) && (
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title="Coach IA"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            width: '56px',
+            height: '56px',
+            borderRadius: '50%',
+            border: 'none',
+            background: open ? 'var(--gray-700)' : 'var(--gold)',
+            color: open ? 'var(--gray-300)' : 'var(--black)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1001,
+            boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+            transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
+          }}
+          onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
+          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+        >
+          {open ? <X size={22} /> : <MessageCircle size={22} />}
+        </button>
+      )}
     </>
   )
 }

@@ -1,6 +1,8 @@
 import asyncio
+import json
 import logging
 import os
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 
@@ -22,7 +24,9 @@ from openai import (
 from app.domain.user import User
 from app.domain.workout import Workout, WorkoutExercise
 from app.domain.routine import Routine
+from app.domain.exercise import Exercise
 from app.domain.nutrition import Meal, MealFood, BodyWeight, NutritionGoals
+from app.application.services.exercise_service import ExerciseService
 
 
 SYSTEM_PROMPT = """Eres FitCoach, coach adaptativo experto en fitness y nutrición. Tienes acceso a los datos reales del usuario.
@@ -41,11 +45,33 @@ COMO COACH ADAPTATIVO:
 - Si hoy es día de entrenamiento planificado: hazlo notar y motiva con el detalle del entrenamiento.
 """
 
-_DAY_MAP = {
-    "lunes": 0, "martes": 1, "miércoles": 2, "miercoles": 2,
-    "jueves": 3, "viernes": 4, "sábado": 5, "sabado": 5, "domingo": 6,
+_TOOLS_PROMPT = """
+CAPACIDAD: CREAR RUTINAS EN LA APP
+
+Cuando el usuario pida crear o guardar una rutina, añade AL FINAL de tu respuesta un bloque ---ACTIONS--- con UN SOLO objeto que tenga un "schedule" con los ejercicios de CADA DÍA.
+
+EJEMPLO — rutina de tren superior 4 días:
+---ACTIONS---
+[{"type":"create_routine","name":"Tren Superior","description":"Hipertrofia tren superior","schedule":{"Lunes":["Press de banca plano","Aperturas en polea alta","Press con mancuernas plano"],"Martes":["Dominadas","Remo con barra","Curl con barra"],"Jueves":["Press militar con barra","Elevaciones laterales","Fondos en paralelas"],"Viernes":["Jalón al pecho agarre cerrado","Remo en polea alta","Curl martillo"]}}]
+
+REGLAS OBLIGATORIAS:
+1. Siempre UN SOLO objeto en el array → una rutina con todos los días dentro.
+2. "schedule": objeto donde cada clave es un día en español y el valor es un array de ejercicios para ese día.
+3. Días válidos: Lunes | Martes | Miércoles | Jueves | Viernes | Sábado | Domingo
+4. Máximo 4 ejercicios por día. Nombres EXACTOS del catálogo. Sé breve en el texto.
+5. Omite ---ACTIONS--- si NO vas a crear rutinas.
+"""
+
+# Mapeo español → clave inglesa que usa el frontend en el schedule JSON
+_DAY_TO_EN = {
+    "lunes": "monday", "martes": "tuesday",
+    "miércoles": "wednesday", "miercoles": "wednesday",
+    "jueves": "thursday", "viernes": "friday",
+    "sábado": "saturday", "sabado": "saturday",
+    "domingo": "sunday",
 }
-_DAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+_ALL_DAYS_EN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+_EN_TO_WEEKDAY = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "friday": 4, "saturday": 5, "sunday": 6}
 
 
 class CoachService:
@@ -56,6 +82,12 @@ class CoachService:
             api_key=self._api_key or "no-key",
             base_url="https://openrouter.ai/api/v1",
         ) if self._api_key else None
+
+        groq_key = os.getenv("GROQ_API_KEY")
+        self._groq_client = AsyncOpenAI(
+            api_key=groq_key or "no-key",
+            base_url="https://api.groq.com/openai/v1",
+        ) if groq_key else None
 
     async def _build_user_context(self, user: User) -> str:
         today = date.today()
@@ -189,9 +221,11 @@ class CoachService:
         if routines:
             planned_weekdays = set()
             for r in routines:
-                day_lower = r.day_of_week.lower().strip()
-                if day_lower in _DAY_MAP:
-                    planned_weekdays.add(_DAY_MAP[day_lower])
+                for part in r.day_of_week.split(","):
+                    day_lower = part.strip().lower()
+                    en_day = _DAY_TO_EN.get(day_lower)
+                    if en_day:
+                        planned_weekdays.add(_EN_TO_WEEKDAY[en_day])
 
             if planned_weekdays:
                 # Normalizar fechas de los workouts (DateTime → date)
@@ -228,10 +262,13 @@ class CoachService:
                 # ¿Hoy es día de entrenamiento?
                 if today.weekday() in planned_weekdays:
                     today_routine = next(
-                        (r for r in routines if _DAY_MAP.get(r.day_of_week.lower().strip()) == today.weekday()),
+                        (r for r in routines if any(
+                            _EN_TO_WEEKDAY.get(_DAY_TO_EN.get(p.strip().lower())) == today.weekday()
+                            for p in r.day_of_week.split(",")
+                        )),
                         None,
                     )
-                    today_name = _DAY_NAMES[today.weekday()]
+                    today_name = _ALL_DAYS_EN[today.weekday()].capitalize()
                     if today_routine:
                         ex_list = ", ".join(e.name for e in today_routine.exercises[:4]) or "sin ejercicios"
                         lines.append(f"HOY ({today_name}) ES DÍA DE ENTRENAMIENTO: {today_routine.name} → {ex_list}")
@@ -314,13 +351,282 @@ class CoachService:
 
         return "\n".join(lines)
 
+    # Palabras que indican intención de crear/guardar una rutina
+    _ROUTINE_CREATE_KEYWORDS = frozenset([
+        'rutina', 'plan', 'crea', 'crear', 'diseña', 'diseñar',
+        'planifica', 'planificar', 'programa', 'programar',
+        'arma', 'armar', 'quiero empezar', 'quiero entrenar',
+    ])
+    # Palabras de confirmación que deben buscar contexto de rutina en el historial
+    _ROUTINE_CONFIRM_KEYWORDS = frozenset([
+        'agrégala', 'agrega', 'agregar', 'guárdala', 'guarda', 'guardar',
+        'añade', 'añadir', 'sí agrégala', 'sí', 'si', 'dale', 'hazlo',
+        'perfecto', 'ok', 'listo', 'genial', 'adelante',
+    ])
+
+    def _is_routine_request(self, message: str, history: list[dict]) -> bool:
+        msg_lower = message.lower().strip()
+
+        # Coincidencia directa en el mensaje actual
+        if any(k in msg_lower for k in self._ROUTINE_CREATE_KEYWORDS):
+            return True
+
+        # Confirmación + contexto de rutina en TODO el historial
+        if any(k in msg_lower for k in self._ROUTINE_CONFIRM_KEYWORDS):
+            full_history = " ".join(
+                m.get("content", "").lower() for m in history
+            )
+            return any(k in full_history for k in self._ROUTINE_CREATE_KEYWORDS)
+
+        return False
+
+    def _build_exercises_catalog(self, exercises: list) -> str:
+        by_group: dict[str, list] = defaultdict(list)
+        for ex in exercises:
+            by_group[ex.muscle_group].append(ex.name)
+        lines = ["EJERCICIOS DISPONIBLES (copia el nombre exacto):"]
+        for group, names in sorted(by_group.items()):
+            lines.append(f"{group}: {' | '.join(names)}")
+        return "\n".join(lines)
+
+    def _extract_actions(self, raw: str) -> list[dict]:
+        """Parsea el bloque ---ACTIONS--- tolerando múltiples arrays, JSON truncado o mal formado."""
+        raw = re.sub(r"^```\w*\n?", "", raw).strip()
+        raw = re.sub(r"\n?```$", "", raw).strip()
+
+        def try_parse(s: str) -> list[dict] | None:
+            try:
+                parsed = json.loads(s)
+                if isinstance(parsed, list):
+                    return parsed
+                if isinstance(parsed, dict):
+                    return [parsed]
+            except json.JSONDecodeError:
+                return None
+
+        # Intento 1: JSON bien formado
+        result = try_parse(raw)
+        if result is not None:
+            return result
+
+        # Intento 2: múltiples arrays, uno por línea
+        actions: list[dict] = []
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            r = try_parse(line)
+            if r:
+                actions.extend(r)
+        if actions:
+            return actions
+
+        # Intento 3: JSON truncado — recuperar objetos completos
+        # Busca el último '}' que cierra un objeto completo dentro del array
+        last_close = raw.rfind('}')
+        if last_close > 0:
+            candidate = raw[:last_close + 1]
+            # Asegurarse de que el array esté cerrado
+            if not candidate.strip().startswith('['):
+                candidate = '[' + candidate.lstrip('[')
+            if not candidate.strip().endswith(']'):
+                candidate = candidate + ']'
+            result = try_parse(candidate)
+            if result:
+                logger.warning("JSON truncado reparado: recuperados %d objetos", len(result))
+                return result
+
+        logger.warning("No se pudo parsear acciones: %s", raw[:400])
+        return []
+
+    def _make_exercise_entry(self, ex_id: int) -> dict:
+        return {"exercise_id": ex_id, "sets": 3, "reps": 10, "rest_seconds": 60, "notes": "", "duration_minutes": 30}
+
+    def _build_schedule_blob(
+        self, day_of_week: str, exercise_ids: list[int], description: str
+    ) -> str:
+        """Mismo ejercicio en todos los días especificados (formato legacy)."""
+        day_keys: list[str] = []
+        for part in day_of_week.split(","):
+            key = _DAY_TO_EN.get(part.strip().lower())
+            if key:
+                day_keys.append(key)
+        if not day_keys:
+            day_keys = ["monday"]
+
+        entries = [self._make_exercise_entry(eid) for eid in exercise_ids]
+        schedule = {day: [] for day in _ALL_DAYS_EN}
+        for dk in day_keys:
+            schedule[dk] = [dict(e) for e in entries]
+
+        return json.dumps({
+            "description": description or "",
+            "schedule": schedule,
+            "day_descriptions": {day: "" for day in _ALL_DAYS_EN},
+        }, ensure_ascii=False)
+
+    def _build_schedule_blob_per_day(
+        self, day_exercises: dict[str, list[int]], description: str
+    ) -> tuple[str, str]:
+        """Distintos ejercicios por día. Devuelve (blob_json, day_of_week_str)."""
+        schedule = {day: [] for day in _ALL_DAYS_EN}
+        days_es_used: list[str] = []
+
+        for day_es, ex_ids in day_exercises.items():
+            en_key = _DAY_TO_EN.get(day_es.strip().lower())
+            if not en_key:
+                continue
+            days_es_used.append(day_es)
+            schedule[en_key] = [self._make_exercise_entry(eid) for eid in ex_ids]
+
+        if not days_es_used:
+            days_es_used = ["Lunes"]
+
+        blob = json.dumps({
+            "description": description or "",
+            "schedule": schedule,
+            "day_descriptions": {day: "" for day in _ALL_DAYS_EN},
+        }, ensure_ascii=False)
+
+        return blob, ", ".join(days_es_used)
+
+    async def _parse_and_execute_actions(
+        self, text: str, user: User
+    ) -> tuple[str, list[dict]]:
+        if "---ACTIONS---" not in text:
+            return text, []
+
+        parts = text.split("---ACTIONS---", 1)
+        clean_text = parts[0].strip()
+        actions = self._extract_actions(parts[1])
+
+        if not actions:
+            return clean_text, []
+
+        from app.application.services.routine_service import RoutineService
+        from app.application.dto.routine_dto import RoutineCreate
+
+        user_id = user.id
+        results: list[dict] = []
+
+        async def resolve_names(names: list[str]) -> list[int]:
+            """Resuelve nombres de ejercicios a IDs (exacto → ilike fallback)."""
+            if not names:
+                return []
+            res = await self.db.execute(select(Exercise).where(Exercise.name.in_(names)))
+            found = list(res.scalars().all())
+            found_names = {e.name for e in found}
+            ids = [e.id for e in found]
+            for name in names:
+                if name not in found_names:
+                    r2 = await self.db.execute(select(Exercise).where(Exercise.name.ilike(name)))
+                    ex = r2.scalar_one_or_none()
+                    if ex:
+                        ids.append(ex.id)
+                        found_names.add(ex.name)
+                    else:
+                        logger.warning("Coach: ejercicio no encontrado '%s'", name)
+            return ids
+
+        for action in actions:
+            if action.get("type") != "create_routine":
+                continue
+            try:
+                description_text = action.get("description", "")
+
+                if "schedule" in action:
+                    # Nuevo formato: ejercicios distintos por día
+                    day_exercises: dict[str, list[int]] = {}
+                    total_found = 0
+                    for day_es, ex_names in action["schedule"].items():
+                        ids = await resolve_names(list(ex_names)[:4])
+                        day_exercises[day_es] = ids
+                        total_found += len(ids)
+
+                    description_blob, day_of_week = self._build_schedule_blob_per_day(
+                        day_exercises, description_text
+                    )
+                    logger.warning(
+                        "Coach: creando '%s' (schedule) — días=%s ejercicios_total=%d",
+                        action.get("name"), day_of_week, total_found,
+                    )
+                else:
+                    # Formato legacy: mismos ejercicios en todos los días
+                    exercise_names: list[str] = action.get("exercises", [])[:4]
+                    matched_ids = await resolve_names(exercise_names)
+                    day_of_week = action.get("day_of_week", "Lunes")
+                    description_blob = self._build_schedule_blob(day_of_week, matched_ids, description_text)
+                    total_found = len(matched_ids)
+                    logger.warning(
+                        "Coach: creando '%s' (legacy) — días=%s ejercicios=%s ids=%s",
+                        action.get("name"), day_of_week, exercise_names, matched_ids,
+                    )
+
+                routine_data = RoutineCreate(
+                    user_id=user_id,
+                    name=action["name"],
+                    day_of_week=day_of_week,
+                    description=description_blob,
+                    exercise_ids=[],
+                )
+                saved = await RoutineService(self.db).create_routine(routine_data)
+
+                logger.warning(
+                    "Coach: rutina guardada id=%s '%s' con %d ejercicios en '%s'",
+                    saved.id, saved.name, total_found, day_of_week,
+                )
+                results.append({
+                    "type": "routine_created",
+                    "id": saved.id,
+                    "name": saved.name,
+                    "day_of_week": day_of_week,
+                    "exercise_count": total_found,
+                })
+            except Exception:
+                logger.warning("Coach: error creando rutina %s", action, exc_info=True)
+                await self.db.rollback()
+
+        if results and len(clean_text) < 10:
+            names = " y ".join(f'**{r["name"]}**' for r in results)
+            clean_text = f"✅ ¡Listo! Creé {names} en tu plan semanal."
+
+        return clean_text, results
+
+    _GROQ_MODEL = "llama-3.3-70b-versatile"
+
     _MODELS = [
         "openrouter/free",
         "moonshotai/kimi-k2.6:free",
         "meta-llama/llama-3.3-70b-instruct:free",
     ]
 
+    async def _call_groq(self, messages: list[dict], max_tokens: int = 512, temperature: float = 0.7) -> str | None:
+        if not self._groq_client:
+            return None
+        try:
+            response = await self._groq_client.chat.completions.create(
+                model=self._GROQ_MODEL,
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                timeout=30,
+            )
+            content = (response.choices[0].message.content or "").strip()
+            return content if content else None
+        except AuthenticationError:
+            logger.warning("Groq: API key inválida")
+            return None
+        except APIConnectionError:
+            logger.warning("Groq: sin conexión")
+            return None
+        except Exception:
+            logger.warning("Groq: error inesperado", exc_info=True)
+            return None
+
     async def _call_llm(self, messages: list[dict], max_tokens: int = 512, temperature: float = 0.7) -> str:
+        if not self._client:
+            return "⚠️ OPENROUTER_API_KEY no configurada."
+
         no_internet = False
 
         for model in self._MODELS:
@@ -386,15 +692,36 @@ class CoachService:
         ]
         return await self._call_llm(messages, max_tokens=256, temperature=0.6)
 
-    async def chat(self, user: User, message: str, history: list[dict]) -> str:
-        if not self._client:
-            return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY al archivo .env."
+    async def chat(self, user: User, message: str, history: list[dict]) -> tuple[str, list]:
+        if not self._client and not self._groq_client:
+            return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.", []
 
         user_context = await self._build_user_context(user)
+        wants_routine = self._is_routine_request(message, history)
 
-        messages = [{"role": "system", "content": SYSTEM_PROMPT + f"\n\n{user_context}"}]
+        if wants_routine:
+            exercises = await ExerciseService(self.db).get_all_exercises(user.id)
+            exercises_catalog = self._build_exercises_catalog(exercises)
+            system_content = (
+                SYSTEM_PROMPT
+                + f"\n\n{_TOOLS_PROMPT}"
+                + f"\n\n{exercises_catalog}"
+                + f"\n\n{user_context}"
+            )
+        else:
+            system_content = SYSTEM_PROMPT + f"\n\n{user_context}"
+
+        llm_messages = [{"role": "system", "content": system_content}]
         for msg in history:
-            messages.append({"role": msg["role"], "content": msg["content"]})
-        messages.append({"role": "user", "content": message})
+            llm_messages.append({"role": msg["role"], "content": msg["content"]})
+        llm_messages.append({"role": "user", "content": message})
 
-        return await self._call_llm(messages, max_tokens=512, temperature=0.7)
+        max_tok = 2500 if wants_routine else 800
+        raw = await self._call_groq(llm_messages, max_tokens=max_tok, temperature=0.7)
+        if not raw:
+            raw = await self._call_llm(llm_messages, max_tokens=max_tok, temperature=0.7)
+
+        logger.warning("Coach raw (routine=%s):\n%s", wants_routine, raw[:2000])
+
+        clean_text, actions = await self._parse_and_execute_actions(raw, user)
+        return clean_text, actions

@@ -19,6 +19,7 @@ import {
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
+import { cacheSet, cacheGet } from '../services/dataCache'
 
 export default function Nutrition({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -104,8 +105,8 @@ export default function Nutrition({ navigateTo, onLogout }) {
 
   const loadData = async () => {
     setLoading(true)
+    const dateStr = formatDate(selectedDate)
     try {
-      const dateStr = formatDate(selectedDate)
       const [mealsData, statsData, foodsData, goalsData, progressData] = await Promise.all([
         mealService.getByDate(dateStr),
         nutritionStatsService.getDailyStats(dateStr),
@@ -118,8 +119,23 @@ export default function Nutrition({ navigateTo, onLogout }) {
       setFoods(foodsData)
       setGoals(goalsData)
       setGoalsProgress(progressData)
+      cacheSet('meals_' + dateStr, mealsData)
+      cacheSet('nutrition_stats_' + dateStr, statsData)
+      cacheSet('foods', foodsData)
+      cacheSet('nutrition_goals', goalsData)
+      cacheSet('nutrition_progress_' + dateStr, progressData)
     } catch (error) {
-      console.error('Error loading nutrition data:', error)
+      const cm = cacheGet('meals_' + dateStr)
+      const cs = cacheGet('nutrition_stats_' + dateStr)
+      const cf = cacheGet('foods')
+      const cg = cacheGet('nutrition_goals')
+      const cp = cacheGet('nutrition_progress_' + dateStr)
+      if (cm) setMeals(cm)
+      if (cs) setDailyStats(cs)
+      if (cf) setFoods(cf)
+      if (cg) setGoals(cg)
+      if (cp) setGoalsProgress(cp)
+      if (!cm && !cf) console.error('Error loading nutrition data:', error)
     } finally {
       setLoading(false)
     }

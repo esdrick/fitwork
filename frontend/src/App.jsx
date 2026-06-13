@@ -291,7 +291,7 @@ function App() {
   return (
     <>
       {page}
-      <CoachChat />
+      <CoachChat navigateTo={navigateTo} />
       <OfflineBanner />
     </>
   )

@@ -24,6 +24,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     response: str
+    actions: list = []
 
 
 @router.post("/insight", response_model=ChatResponse)
@@ -43,9 +44,9 @@ async def chat(
     db: AsyncSession = Depends(get_db),
 ):
     service = CoachService(db)
-    response = await service.chat(
+    response, actions = await service.chat(
         user=current_user,
         message=request.message,
         history=[m.model_dump() for m in request.history],
     )
-    return ChatResponse(response=response)
+    return ChatResponse(response=response, actions=actions)

@@ -6,6 +6,7 @@ import { workoutService } from '../services/workouts'
 import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
+import { cacheSet, cacheGet } from '../services/dataCache'
 
 const EMPTY_DAY_DESCRIPTIONS = { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' }
 const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS }, schedule: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] } }
@@ -94,12 +95,20 @@ export default function Routines({ navigateTo, onLogout }) {
   }
 
   const loadData = async () => {
+    setLoading(true)
     try {
-      setLoading(true)
       const [routinesData, exercisesData] = await Promise.all([routineService.getAll(), exerciseService.getAll()])
       setRoutines(routinesData.map(parseRoutine))
       setExercises(exercisesData)
-    } catch (err) { setError('Error al cargar datos') } finally { setLoading(false) }
+      cacheSet('routines_raw', routinesData)
+      cacheSet('exercises', exercisesData)
+    } catch (err) {
+      const cr = cacheGet('routines_raw')
+      const ce = cacheGet('exercises')
+      if (cr) setRoutines(cr.map(parseRoutine))
+      if (ce) setExercises(ce)
+      if (!cr) setError('Error al cargar datos')
+    } finally { setLoading(false) }
   }
 
   const loadPublicRoutines = async () => {

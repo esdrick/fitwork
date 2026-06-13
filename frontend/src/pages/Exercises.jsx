@@ -6,6 +6,7 @@ import {
   Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import { cacheSet, cacheGet } from '../services/dataCache'
 
 export default function Exercises({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -22,12 +23,15 @@ export default function Exercises({ navigateTo, onLogout }) {
   useEffect(() => { loadExercises() }, [])
 
   const loadExercises = async () => {
+    setLoading(true)
     try {
-      setLoading(true)
       const data = await exerciseService.getAll()
       setExercises(data)
+      cacheSet('exercises', data)
     } catch (err) {
-      setError('Error al cargar ejercicios')
+      const cached = cacheGet('exercises')
+      if (cached) setExercises(cached)
+      else setError('Error al cargar ejercicios')
     } finally {
       setLoading(false)
     }

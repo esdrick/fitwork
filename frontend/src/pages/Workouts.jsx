@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
 import { exerciseService } from '../services/exercises'
+import { cacheSet, cacheGet } from '../services/dataCache'
 import {
   Dumbbell,
   Plus,
@@ -153,9 +154,17 @@ export default function Workouts({ navigateTo, onLogout }) {
     localStorage.setItem('workoutInProgress', JSON.stringify(all))
   }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
 
-  const loadData = async () => {
+  const parseRoutines = (routinesData) => routinesData.map(r => {
     try {
-      setLoading(true)
+      const s = JSON.parse(r.description)
+      if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '' }
+    } catch {}
+    return { ...r, schedule: {} }
+  })
+
+  const loadData = async () => {
+    setLoading(true)
+    try {
       const weekRange = getWeekRange(new Date())
       weekRange.startDate.setDate(weekRange.startDate.getDate() + weekOffset * 7)
       weekRange.endDate.setDate(weekRange.endDate.getDate() + weekOffset * 7)
@@ -165,17 +174,20 @@ export default function Workouts({ navigateTo, onLogout }) {
         exerciseService.getAll()
       ])
       setWorkouts(workoutsData)
-      const parsed = routinesData.map(r => {
-        try {
-          const s = JSON.parse(r.description)
-          if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '' }
-        } catch {}
-        return { ...r, schedule: {} }
-      })
-      setRoutines(parsed)
+      setRoutines(parseRoutines(routinesData))
       setExercises(exercisesData)
-    } catch { setError('Error al cargar datos') }
-    finally { setLoading(false) }
+      cacheSet('workouts_w' + weekOffset, workoutsData)
+      cacheSet('routines_raw', routinesData)
+      cacheSet('exercises', exercisesData)
+    } catch {
+      const cw = cacheGet('workouts_w' + weekOffset)
+      const cr = cacheGet('routines_raw')
+      const ce = cacheGet('exercises')
+      if (cw) setWorkouts(cw)
+      if (cr) setRoutines(parseRoutines(cr))
+      if (ce) setExercises(ce)
+      if (!cw && !cr) setError('Error al cargar datos')
+    } finally { setLoading(false) }
   }
 
   const getExerciseName = id => exercises.find(e => e.id === parseInt(id))?.name || 'Ejercicio'
