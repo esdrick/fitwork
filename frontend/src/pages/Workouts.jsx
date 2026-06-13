@@ -489,40 +489,54 @@ export default function Workouts({ navigateTo, onLogout }) {
             ? Math.floor((Date.now() - new Date(todayProgress.startTime)) / 60000)
             : null
           return (
-            <div className="alert" style={{borderColor:'var(--gold)',padding:'14px 16px'}}>
-              <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+            <div className="alert" style={{borderColor:'var(--gold)',padding:'14px 16px',position:'relative'}}>
+              {/* X para descartar — esquina superior derecha */}
+              <button
+                onClick={() => discardProgress(todayProgress)}
+                className="icon-btn"
+                style={{position:'absolute',top:10,right:10,color:'var(--gray-500)',width:24,height:24}}
+                title="Descartar progreso"
+              >
+                <X size={15} />
+              </button>
+
+              <div style={{display:'flex',alignItems:'center',gap:12,paddingRight:28}}>
+                {/* Botón continuar — icono Play */}
+                <button
+                  onClick={() => restoreProgress(todayProgress)}
+                  className="play-btn"
+                  style={{flexShrink:0,width:44,height:44}}
+                  title="Continuar entrenamiento"
+                >
+                  <Play size={20} />
+                </button>
+
                 <div style={{flex:1,minWidth:0}}>
-                  <div className="alert-title" style={{color:'var(--gold)',marginBottom:6}}>
-                    <Play size={14} style={{display:'inline',marginRight:6}} />
+                  <div className="alert-title" style={{color:'var(--gold)',marginBottom:4}}>
                     Entrenamiento en progreso
                   </div>
-                  <div className="routine-name" style={{fontSize:18,marginBottom:4}}>
+                  <div className="routine-name" style={{fontSize:16,marginBottom:4}}>
                     {pausedRoutine.name}
                   </div>
-                  <div className="routine-meta" style={{display:'flex',flexWrap:'wrap',gap:'4px 14px',marginBottom:6}}>
+                  <div className="routine-meta" style={{display:'flex',flexWrap:'wrap',gap:'2px 12px',marginBottom:pausedMuscles.length > 0 ? 6 : 0}}>
                     <span>{getDayLabel(pausedDay)}</span>
-                    <span>{pausedExList.length} ejercicios</span>
+                    <span>{pausedExList.length} ejerc.</span>
                     <span>
-                      <strong style={{color:'var(--gold)'}}>{completedSets}</strong>
-                      {' / '}{totalSets} series
+                      <strong style={{color:'var(--gold)'}}>{completedSets}</strong>/{totalSets} series
                     </span>
                     {elapsed !== null && (
-                      <span><Clock size={11} style={{display:'inline',marginRight:3}} />{elapsed} min</span>
+                      <span><Clock size={10} style={{display:'inline',marginRight:2}} />{elapsed}min</span>
                     )}
                   </div>
                   {pausedMuscles.length > 0 && (
-                    <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:3}}>
                       {pausedMuscles.map(mg => (
-                        <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
+                        <span key={mg} style={{fontSize:10,padding:'1px 6px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
                           {mg}
                         </span>
                       ))}
                     </div>
                   )}
-                </div>
-                <div style={{display:'flex',gap:8,flexShrink:0}}>
-                  <button onClick={() => restoreProgress(todayProgress)} className="btn" style={{padding:'6px 14px',fontSize:12}}>Continuar</button>
-                  <button onClick={() => discardProgress(todayProgress)} className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12}}>Descartar</button>
                 </div>
               </div>
             </div>
@@ -706,7 +720,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                                   </div>
                                 )}
                               </div>
-                              <div style={{display:'flex',gap:6,flexShrink:0,marginRight:8}}>
+                              <div style={{display:'flex',flexDirection:'column',gap:4,flexShrink:0,marginRight:8}}>
                                 <button
                                   className="btn"
                                   style={{padding:'4px 12px',fontSize:11}}
