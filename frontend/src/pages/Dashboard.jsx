@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { exerciseService } from '../services/exercises'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
+import { wellnessMetricsService, INTENSITY_COLORS } from '../services/wellness'
 import {
   Dumbbell,
   User,
@@ -25,12 +26,41 @@ import {
   ArrowUpRight,
   Apple,
   CheckCircle2,
-  RefreshCw
+  RefreshCw,
+  Heart,
+  Zap,
 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
 import { Sun, Moon } from 'lucide-react'
 import PullToRefresh from '../components/PullToRefresh'
+
+function ScoreRing({ value, size = 80, color = 'var(--gold)' }) {
+  const r = (size - 10) / 2
+  const circ = 2 * Math.PI * r
+  const offset = circ - (value / 100) * circ
+  return (
+    <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--gray-800)" strokeWidth={6} />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={6}
+        strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+        style={{ transition: 'stroke-dashoffset 0.6s ease' }} />
+    </svg>
+  )
+}
+
+function MiniBar({ label, value }) {
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--gray-400)', marginBottom: 4 }}>
+        <span>{label}</span><span style={{ color: 'var(--white)' }}>{Math.round(value)}%</span>
+      </div>
+      <div style={{ height: 4, background: 'var(--gray-800)', borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${value}%`, background: 'var(--gold)', borderRadius: 2, transition: 'width 0.6s ease' }} />
+      </div>
+    </div>
+  )
+}
 
 const DASHBOARD_CACHE_KEY = 'fitwork_dashboard_cache'
 
@@ -56,6 +86,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [error, setError] = useState('')
   const refreshingRef = useRef(false)
+
+  const [consistency, setConsistency] = useState(null)
+  const [muscleMap, setMuscleMap] = useState([])
+  const [muscleMapDays, setMuscleMapDays] = useState(7)
+  const [loadingMuscle, setLoadingMuscle] = useState(false)
 
   const [activeRoutineId, setActiveRoutineId] = useState(() => {
     const stored = localStorage.getItem('activeRoutineId')
@@ -93,10 +128,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        const [exercisesData, routinesData, workoutsData] = await Promise.all([
+        const [exercisesData, routinesData, workoutsData, consistencyData, muscleMapData] = await Promise.all([
           exerciseService.getAll(),
           routineService.getAll(),
-          workoutService.getAll()
+          workoutService.getAll(),
+          wellnessMetricsService.getConsistency().catch(() => null),
+          wellnessMetricsService.getMuscleMap(muscleMapDays).catch(() => []),
         ])
 
         const parsedRoutines = routinesData.map(r => {
@@ -112,6 +149,8 @@ export default function Dashboard({ navigateTo, onLogout }) {
         setExercises(exercisesData)
         setRoutines(parsedRoutines)
         setWorkouts(workoutsData)
+        setConsistency(consistencyData)
+        setMuscleMap(muscleMapData || [])
         writeDashboardCache({ exercises: exercisesData, routines: parsedRoutines, workouts: workoutsData })
 
         if (silent) setIsRefreshing(false)
@@ -172,6 +211,16 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const getLastWorkout = () => {
     if (!workouts || workouts.length === 0) return null
     return workouts[0]
+  }
+
+  const handleMuscleMapPeriod = async (days) => {
+    setMuscleMapDays(days)
+    setLoadingMuscle(true)
+    try {
+      const data = await wellnessMetricsService.getMuscleMap(days)
+      setMuscleMap(data || [])
+    } catch (e) {}
+    setLoadingMuscle(false)
   }
 
   const getWeekCalendar = () => {
@@ -304,6 +353,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('nutrition')} className="icon-btn hide-mobile" title="Nutricion">
             <Apple className="w-5 h-5" />
           </button>
+          <button onClick={() => navigateTo('wellness')} className="icon-btn hide-mobile" title="Bienestar">
+            <Heart className="w-5 h-5" />
+          </button>
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
@@ -398,6 +450,17 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div>
                     <div className="btn-title">NUTRICION</div>
                     <p className="btn-sub">Objetivos diarios</p>
+                  </div>
+                </div>
+                <ChevronRight className="btn-arrow w-6 h-6" />
+              </button>
+
+              <button onClick={() => navigateTo('wellness')} className="btn btn-full">
+                <div className="btn-content">
+                  <div className="btn-icon"><Heart className="w-6 h-6" /></div>
+                  <div>
+                    <div className="btn-title">BIENESTAR</div>
+                    <p className="btn-sub">Sueño y recuperación</p>
                   </div>
                 </div>
                 <ChevronRight className="btn-arrow w-6 h-6" />
@@ -700,8 +763,99 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     )
                   })()}
                 </div>
+
               </>
             )}
+
+            {/* Consistencia semanal */}
+            {consistency && (
+              <div className="card">
+                <div className="card-title">
+                  <BarChart3 className="w-5 h-5" />
+                  CONSISTENCIA SEMANAL
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
+                  <div style={{ position: 'relative', width: 80, height: 80 }}>
+                    <ScoreRing value={consistency.score} />
+                    <div style={{
+                      position: 'absolute', inset: 0, display: 'flex', alignItems: 'center',
+                      justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--gold)',
+                    }}>
+                      {Math.round(consistency.score)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 14, color: 'var(--white)' }}>
+                      {consistency.workouts_this_week} entreno{consistency.workouts_this_week !== 1 ? 's' : ''} esta semana
+                    </div>
+                    {consistency.avg_rpe && (
+                      <div style={{ fontSize: 13, color: 'var(--gray-400)', marginTop: 2 }}>RPE promedio: {consistency.avg_rpe}</div>
+                    )}
+                    <div style={{ fontSize: 13, color: 'var(--gray-400)', marginTop: 2 }}>
+                      {consistency.unique_muscle_groups} grupo{consistency.unique_muscle_groups !== 1 ? 's' : ''} musculares
+                    </div>
+                  </div>
+                </div>
+                <MiniBar label="Frecuencia" value={consistency.breakdown.frequency} />
+                <MiniBar label="Intensidad" value={consistency.breakdown.intensity} />
+                <MiniBar label="Variedad" value={consistency.breakdown.variety} />
+              </div>
+            )}
+
+            {/* Mapa muscular */}
+            <div className="card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <div className="card-title" style={{ margin: 0 }}>
+                  <Zap className="w-5 h-5" />
+                  MAPA MUSCULAR
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {[7, 14, 30].map(d => (
+                    <button key={d} onClick={() => handleMuscleMapPeriod(d)} style={{
+                      padding: '4px 10px', fontSize: 11, borderRadius: 'var(--radius-sm)',
+                      border: muscleMapDays === d ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+                      background: muscleMapDays === d ? 'rgba(200,169,110,0.12)' : 'transparent',
+                      color: muscleMapDays === d ? 'var(--gold)' : 'var(--gray-400)',
+                      cursor: 'pointer', transition: 'all var(--transition)',
+                    }}>
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {loadingMuscle ? (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
+                  <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)' }} />
+                </div>
+              ) : muscleMap.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {muscleMap.map(entry => {
+                    const maxVol = muscleMap[0].volume_kg || 1
+                    const pct = Math.round((entry.volume_kg / maxVol) * 100)
+                    const color = INTENSITY_COLORS[entry.intensity]
+                    return (
+                      <div key={entry.muscle_group}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                          <span style={{ color: 'var(--white)', textTransform: 'capitalize' }}>{entry.muscle_group}</span>
+                          <span style={{ color: 'var(--gray-400)' }}>
+                            {entry.sets_count} series · {entry.volume_kg.toLocaleString()} kg
+                            <span style={{
+                              marginLeft: 8, padding: '1px 6px', borderRadius: 10, fontSize: 10,
+                              background: `${color}22`, color, border: `1px solid ${color}`,
+                            }}>{entry.intensity}</span>
+                          </span>
+                        </div>
+                        <div style={{ height: 6, background: 'var(--gray-800)', borderRadius: 3, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 3, transition: 'width 0.6s ease' }} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="empty">No hay entrenamientos en los últimos {muscleMapDays} días</p>
+              )}
+            </div>
 
           </div>
         )}

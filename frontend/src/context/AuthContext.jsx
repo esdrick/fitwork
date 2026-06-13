@@ -270,10 +270,20 @@ export function AuthProvider({ children }) {
   }
 
   const updateUser = async (data) => {
-    const updated = await authService.updateMe(data)
-    writeUserCache(updated)
-    setUser(updated)
-    return updated
+    try {
+      const updated = await authService.updateMe(data)
+      writeUserCache(updated)
+      setUser(updated)
+      return updated
+    } catch (err) {
+      if (err.queued) {
+        const optimistic = { ...user, ...data }
+        writeUserCache(optimistic)
+        setUser(optimistic)
+        return optimistic
+      }
+      throw err
+    }
   }
 
   const deleteAccount = async () => {

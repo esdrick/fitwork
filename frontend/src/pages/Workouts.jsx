@@ -109,33 +109,48 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [workoutStartTime, setWorkoutStartTime] = useState(null)
   const [saving, setSaving] = useState(false)
   const [weekOffset, setWeekOffset] = useState(0)
-  const [savedProgress, setSavedProgress] = useState(null)
+  // Map of dateString → progress object (supports multiple simultaneous in-progress workouts)
+  const [savedProgressMap, setSavedProgressMap] = useState({})
   const [workoutTargetDate, setWorkoutTargetDate] = useState(null)
+  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => { loadData() }, [weekOffset])
 
-  // Check localStorage for in-progress workout after routines load
+  // Load all in-progress workouts from localStorage after routines are ready
   useEffect(() => {
     if (routines.length === 0) return
     const raw = localStorage.getItem('workoutInProgress')
     if (!raw) return
     try {
-      const p = JSON.parse(raw)
-      if (routines.find(r => r.id === p.routineId)) setSavedProgress(p)
-      else localStorage.removeItem('workoutInProgress')
+      let all = JSON.parse(raw)
+      // Migrate old single-object format to keyed-by-date format
+      if (all && 'routineId' in all) {
+        const dateKey = all.targetDate ? new Date(all.targetDate).toDateString() : new Date().toDateString()
+        all = { [dateKey]: all }
+        localStorage.setItem('workoutInProgress', JSON.stringify(all))
+      }
+      const valid = {}
+      Object.entries(all).forEach(([key, p]) => {
+        if (routines.find(r => r.id === p.routineId)) valid[key] = p
+      })
+      setSavedProgressMap(valid)
+      localStorage.setItem('workoutInProgress', JSON.stringify(valid))
     } catch { localStorage.removeItem('workoutInProgress') }
   }, [routines])
 
-  // Auto-save exercise state to localStorage during active workout
+  // Auto-save active workout state keyed by its target date
   useEffect(() => {
     if (view !== 'active' || !selectedRoutine || Object.keys(exerciseSets).length === 0) return
-    localStorage.setItem('workoutInProgress', JSON.stringify({
+    const dateKey = (workoutTargetDate || new Date()).toDateString()
+    const all = JSON.parse(localStorage.getItem('workoutInProgress') || '{}')
+    all[dateKey] = {
       routineId: selectedRoutine.id,
       startTime: workoutStartTime?.toISOString() ?? null,
       exerciseSets,
       activeWorkoutId: activeWorkout?.id ?? null,
       targetDate: workoutTargetDate?.toISOString() ?? null
-    }))
+    }
+    localStorage.setItem('workoutInProgress', JSON.stringify(all))
   }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
 
   const loadData = async () => {
@@ -226,28 +241,35 @@ export default function Workouts({ navigateTo, onLogout }) {
     setView('active')
   }
 
-  const restoreProgress = () => {
-    if (!savedProgress) return
-    const routine = routines.find(r => r.id === savedProgress.routineId)
-    if (!routine) { discardProgress(); return }
+  const restoreProgress = (progress) => {
+    if (!progress) return
+    const routine = routines.find(r => r.id === progress.routineId)
+    if (!routine) { discardProgress(progress); return }
     setSelectedRoutine(routine)
-    setExerciseSets(savedProgress.exerciseSets)
-    setWorkoutStartTime(savedProgress.startTime ? new Date(savedProgress.startTime) : null)
-    setWorkoutTargetDate(savedProgress.targetDate ? new Date(savedProgress.targetDate) : null)
-    setActiveWorkout(savedProgress.activeWorkoutId
-      ? { id: savedProgress.activeWorkoutId, routine_id: routine.id }
+    setExerciseSets(progress.exerciseSets)
+    setWorkoutStartTime(progress.startTime ? new Date(progress.startTime) : null)
+    setWorkoutTargetDate(progress.targetDate ? new Date(progress.targetDate) : null)
+    setActiveWorkout(progress.activeWorkoutId
+      ? { id: progress.activeWorkoutId, routine_id: routine.id }
       : { routine_id: routine.id, exercises: [] })
-    setSavedProgress(null)
     setView('active')
   }
 
-  const discardProgress = () => {
-    localStorage.removeItem('workoutInProgress')
-    setSavedProgress(null)
+  const discardProgress = (progress) => {
+    const dateKey = progress?.targetDate
+      ? new Date(progress.targetDate).toDateString()
+      : new Date().toDateString()
+    setSavedProgressMap(prev => {
+      const next = { ...prev }
+      delete next[dateKey]
+      localStorage.setItem('workoutInProgress', JSON.stringify(next))
+      return next
+    })
   }
 
   const pauseWorkout = () => {
     if (selectedRoutine && Object.keys(exerciseSets).length > 0) {
+      const dateKey = (workoutTargetDate || new Date()).toDateString()
       const saved = {
         routineId: selectedRoutine.id,
         startTime: workoutStartTime?.toISOString() ?? null,
@@ -255,8 +277,11 @@ export default function Workouts({ navigateTo, onLogout }) {
         activeWorkoutId: activeWorkout?.id ?? null,
         targetDate: workoutTargetDate?.toISOString() ?? null
       }
-      localStorage.setItem('workoutInProgress', JSON.stringify(saved))
-      setSavedProgress(saved)
+      setSavedProgressMap(prev => {
+        const next = { ...prev, [dateKey]: saved }
+        localStorage.setItem('workoutInProgress', JSON.stringify(next))
+        return next
+      })
     }
     setView('list')
     setActiveWorkout(null)
@@ -264,6 +289,7 @@ export default function Workouts({ navigateTo, onLogout }) {
 
   const deleteWorkout = async (id) => {
     if (!confirm('¿Eliminar este entrenamiento?')) return
+    if (!navigator.onLine) { setError('Sin conexión — no se puede eliminar ahora'); return }
     try { await workoutService.delete(id); await loadData(); setView('list'); setWorkoutDetail(null); setSelectedWorkout(null) }
     catch { setError('Error al eliminar') }
   }
@@ -287,6 +313,13 @@ export default function Workouts({ navigateTo, onLogout }) {
     }
   }
   const removeSet = (ei, si) => setExerciseSets(p => ({ ...p, [ei]: p[ei].filter((_,i) => i !== si) }))
+
+  // Converts a Date to a local datetime string without timezone offset
+  // so PostgreSQL TIMESTAMP WITHOUT TIME ZONE stores the correct local day.
+  const toLocalISOString = (date) => {
+    const pad = n => String(n).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  }
 
   const saveWorkout = async () => {
     const targetDate = workoutTargetDate || new Date()
@@ -316,12 +349,35 @@ export default function Workouts({ navigateTo, onLogout }) {
         routine_id: selectedRoutine.id,
         duration_minutes: duration,
         exercises: wkExercises,
-        ...(workoutTargetDate && { date: workoutTargetDate.toISOString() })
+        ...(workoutTargetDate && { date: toLocalISOString(workoutTargetDate) })
       })
-      localStorage.removeItem('workoutInProgress')
-      setSavedProgress(null)
-      await loadData(); setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
-    } catch (err) { setError(err.response?.data?.detail || 'Error al guardar') }
+      const dateKey = (workoutTargetDate || new Date()).toDateString()
+      setSavedProgressMap(prev => {
+        const next = { ...prev }
+        delete next[dateKey]
+        localStorage.setItem('workoutInProgress', JSON.stringify(next))
+        return next
+      })
+      await loadData()
+      setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
+      const newCount = (workouts.length || 0) + (isEditing ? 0 : 1)
+      const msg = getCompletionMsg(newCount)
+      setSuccessMessage(msg)
+      setTimeout(() => setSuccessMessage(''), 5000)
+    } catch (err) {
+      if (err.queued) {
+        const dateKey = (workoutTargetDate || new Date()).toDateString()
+        setSavedProgressMap(prev => {
+          const next = { ...prev }
+          delete next[dateKey]
+          localStorage.setItem('workoutInProgress', JSON.stringify(next))
+          return next
+        })
+        setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
+      } else {
+        setError(err.response?.data?.detail || 'Error al guardar')
+      }
+    }
     finally { setSaving(false) }
   }
 
@@ -370,28 +426,108 @@ export default function Workouts({ navigateTo, onLogout }) {
     return missed
   }
 
+  // ── MENSAJES PERSONALIZADOS ───────────────────────────────────────────────────
+  const getMuscleGroups = (exList) => {
+    if (!exList?.length) return []
+    const seen = new Set()
+    exList.forEach(ex => {
+      const mg = getExerciseMuscleGroup(ex.exercise_id)
+      if (mg) seen.add(mg)
+    })
+    return [...seen]
+  }
+
+  const getDayMotivation = (weekCount, isRestDay) => {
+    if (isRestDay) return 'Día de descanso — tus músculos se reparan y crecen hoy'
+    if (weekCount === 0) return '¡Primera sesión de la semana! Arranca fuerte'
+    if (weekCount === 1) return '¡Buen inicio! Un entreno en la semana'
+    if (weekCount === 2) return '¡Buen ritmo! Dos sesiones y contando'
+    if (weekCount === 3) return '¡Consistencia total! Tres entrenamientos esta semana'
+    if (weekCount >= 4) return `¡Semana brutal! ${weekCount} sesiones — eres imparable`
+    return '¡Vamos a entrenar!'
+  }
+
+  const getCompletionMsg = (weekCount) => {
+    if (weekCount === 1) return '¡Primera sesión de la semana lista!'
+    if (weekCount === 2) return '¡Dos seguidos! El ritmo está tomando forma'
+    if (weekCount === 3) return '¡Tres esta semana! La consistencia es tu superpoder'
+    if (weekCount >= 4) return `¡${weekCount} sesiones esta semana! Rendimiento de élite`
+    return '¡Entrenamiento guardado!'
+  }
+
   // ── RENDER LIST ──────────────────────────────────────────────────────────────
   const renderListView = () => {
     const stats = getWeeklyStats()
+    const todayKey = new Date().toDateString()
+    const todayProgress = savedProgressMap[todayKey]
+
     return (
       <div style={{display:'flex',flexDirection:'column',gap:'20px'}}>
 
-        {/* Entrenamiento en progreso */}
-        {savedProgress && routines.find(r => r.id === savedProgress.routineId) && (
-          <div className="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'12px',flexWrap:'wrap',borderColor:'var(--gold)'}}>
-            <div>
-              <div className="alert-title" style={{color:'var(--gold)'}}>
-                <Play size={14} style={{display:'inline',marginRight:6}} />
-                Entrenamiento en progreso
-              </div>
-              <p className="alert-text">{routines.find(r => r.id === savedProgress.routineId)?.name}</p>
+        {/* Banner de éxito tras guardar */}
+        {successMessage && (
+          <div className="alert" style={{borderColor:'var(--green,#4caf50)',background:'rgba(76,175,80,0.08)'}}>
+            <div className="alert-title" style={{color:'var(--green,#4caf50)'}}>
+              <CheckCircle2 size={14} style={{display:'inline',marginRight:6}} />
+              ¡Listo!
             </div>
-            <div style={{display:'flex',gap:8,flexShrink:0}}>
-              <button onClick={restoreProgress} className="btn" style={{padding:'6px 14px',fontSize:12}}>Continuar</button>
-              <button onClick={discardProgress} className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12}}>Descartar</button>
-            </div>
+            <p className="alert-text">{successMessage}</p>
           </div>
         )}
+
+        {/* Banner de pausa solo si es el entrenamiento de HOY */}
+        {todayProgress && (() => {
+          const pausedRoutine = routines.find(r => r.id === todayProgress.routineId)
+          if (!pausedRoutine) return null
+          const pausedDay = getDayOfWeek(new Date())
+          const pausedExList = pausedRoutine.schedule?.[pausedDay] || []
+          const pausedMuscles = getMuscleGroups(pausedExList)
+          const setsMap = todayProgress.exerciseSets || {}
+          const completedSets = Object.values(setsMap).reduce((acc, sets) => acc + sets.filter(s => s.completed).length, 0)
+          const totalSets = Object.values(setsMap).reduce((acc, sets) => acc + sets.length, 0)
+          const elapsed = todayProgress.startTime
+            ? Math.floor((Date.now() - new Date(todayProgress.startTime)) / 60000)
+            : null
+          return (
+            <div className="alert" style={{borderColor:'var(--gold)',padding:'14px 16px'}}>
+              <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+                <div style={{flex:1,minWidth:0}}>
+                  <div className="alert-title" style={{color:'var(--gold)',marginBottom:6}}>
+                    <Play size={14} style={{display:'inline',marginRight:6}} />
+                    Entrenamiento en progreso
+                  </div>
+                  <div className="routine-name" style={{fontSize:18,marginBottom:4}}>
+                    {pausedRoutine.name}
+                  </div>
+                  <div className="routine-meta" style={{display:'flex',flexWrap:'wrap',gap:'4px 14px',marginBottom:6}}>
+                    <span>{getDayLabel(pausedDay)}</span>
+                    <span>{pausedExList.length} ejercicios</span>
+                    <span>
+                      <strong style={{color:'var(--gold)'}}>{completedSets}</strong>
+                      {' / '}{totalSets} series
+                    </span>
+                    {elapsed !== null && (
+                      <span><Clock size={11} style={{display:'inline',marginRight:3}} />{elapsed} min</span>
+                    )}
+                  </div>
+                  {pausedMuscles.length > 0 && (
+                    <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+                      {pausedMuscles.map(mg => (
+                        <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
+                          {mg}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div style={{display:'flex',gap:8,flexShrink:0}}>
+                  <button onClick={() => restoreProgress(todayProgress)} className="btn" style={{padding:'6px 14px',fontSize:12}}>Continuar</button>
+                  <button onClick={() => discardProgress(todayProgress)} className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12}}>Descartar</button>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
         {/* Stats */}
         <div className="grid-4">
@@ -429,9 +565,13 @@ export default function Workouts({ navigateTo, onLogout }) {
             const routine = routines.find(r => r.id === parseInt(activeRoutineId))
             if (!routine) return <div className="empty"><p>Rutina activa no encontrada</p></div>
             const today = getDayOfWeek(new Date())
-            const cnt = routine.schedule?.[today]?.length || 0
+            const todayExList = routine.schedule?.[today] || []
+            const cnt = todayExList.length
             const todayWorkout = getTodayWorkout()
             const done = !!todayWorkout
+            const isRestDay = cnt === 0
+            const muscleGroups = getMuscleGroups(todayExList)
+            const motivation = getDayMotivation(workouts.length, isRestDay)
 
             // When done, show the routine that was actually completed (may differ from active)
             const completedRoutine = done ? routines.find(r => r.id === todayWorkout.routine_id) : null
@@ -450,7 +590,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                         ? <span className="badge done">✓ COMPLETADO HOY</span>
                         : <>
                             <span className="badge active">ACTIVA</span>
-                            {cnt === 0 && <span className="badge rest">DESCANSO</span>}
+                            {isRestDay && <span className="badge rest">DESCANSO</span>}
                           </>
                       }
                     </div>
@@ -462,6 +602,32 @@ export default function Workouts({ navigateTo, onLogout }) {
                         : cnt > 0 ? <><strong>{cnt}</strong> ejercicios programados para hoy</> : 'Sin ejercicios — día de descanso'
                       }
                     </div>
+                    {/* Grupos musculares del día */}
+                    {!done && muscleGroups.length > 0 && (
+                      <div style={{display:'flex',flexWrap:'wrap',gap:4,marginTop:8}}>
+                        {muscleGroups.map(mg => (
+                          <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'var(--gray-800)',color:'var(--gray-300)',border:'1px solid var(--gray-700)',fontWeight:600,letterSpacing:'0.5px'}}>
+                            {mg}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {/* Mensaje motivacional */}
+                    {!done && (
+                      <div style={{
+                        marginTop:12,
+                        padding:'8px 12px',
+                        borderRadius:6,
+                        background:'var(--gray-800)',
+                        borderLeft:'3px solid var(--gold)',
+                        fontSize:12,
+                        color:'var(--gray-200)',
+                        lineHeight:1.5,
+                        fontWeight:500
+                      }}>
+                        {motivation}
+                      </div>
+                    )}
                   </div>
                   <button
                     className={`play-btn${done ? ' done' : ''}`}
@@ -514,22 +680,53 @@ export default function Workouts({ navigateTo, onLogout }) {
                             DÍAS SIN REGISTRAR
                           </div>
                         )}
-                        {missedDays.map((missed, i) => (
-                          <div key={i} className="workout-row" style={{opacity:0.75}}>
-                            <div className="workout-icon" style={{color:'var(--gray-600)'}}><Calendar /></div>
-                            <div className="workout-info">
-                              <div className="exercise-row-name" style={{color:'var(--gray-400)'}}>{getDayLabel(missed.dayName)}</div>
-                              <div className="workout-meta">{formatDate(missed.date.toISOString())} · {missed.count} ejerc. programados</div>
+                        {missedDays.map((missed, i) => {
+                          const missedDateKey = missed.date.toDateString()
+                          const missedProgress = savedProgressMap[missedDateKey]
+                          const hasSavedForDay = !!missedProgress
+                          const missedMuscles = getMuscleGroups(missed.routine.schedule?.[missed.dayName] || [])
+                          return (
+                            <div key={i} className="workout-row" style={{opacity: hasSavedForDay ? 1 : 0.75, alignItems:'flex-start', paddingTop:10, paddingBottom:10}}>
+                              <div className="workout-icon" style={{color: hasSavedForDay ? 'var(--gold)' : 'var(--gray-600)', marginTop:2}}>
+                                {hasSavedForDay ? <Play /> : <Calendar />}
+                              </div>
+                              <div className="workout-info">
+                                <div className="exercise-row-name" style={{color: hasSavedForDay ? 'var(--gray-200)' : 'var(--gray-400)'}}>
+                                  {getDayLabel(missed.dayName)}
+                                  {hasSavedForDay && <span style={{fontSize:10,color:'var(--gold)',marginLeft:6,fontWeight:700}}>EN PROCESO</span>}
+                                </div>
+                                <div className="workout-meta">{formatDate(missed.date.toISOString())} · {missed.count} ejerc. programados</div>
+                                {missedMuscles.length > 0 && (
+                                  <div style={{display:'flex',flexWrap:'wrap',gap:3,marginTop:4}}>
+                                    {missedMuscles.map(mg => (
+                                      <span key={mg} style={{fontSize:9,padding:'1px 5px',borderRadius:3,background:'var(--gray-800)',color:'var(--gray-500)',border:'1px solid var(--gray-700)',fontWeight:600}}>
+                                        {mg}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <div style={{display:'flex',gap:6,flexShrink:0,marginRight:8}}>
+                                <button
+                                  className="btn"
+                                  style={{padding:'4px 12px',fontSize:11}}
+                                  onClick={() => hasSavedForDay ? restoreProgress(missedProgress) : startWorkout(missed.routine, missed.date)}
+                                >
+                                  {hasSavedForDay ? 'Continuar' : 'Registrar'}
+                                </button>
+                                {hasSavedForDay && (
+                                  <button
+                                    className="btn btn-secondary"
+                                    style={{padding:'4px 10px',fontSize:11}}
+                                    onClick={() => discardProgress(missedProgress)}
+                                  >
+                                    Descartar
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                            <button
-                              className="btn btn-secondary"
-                              style={{padding:'4px 12px',fontSize:11,flexShrink:0,marginRight:8}}
-                              onClick={() => startWorkout(missed.routine, missed.date)}
-                            >
-                              Registrar
-                            </button>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </>
                     )}
                   </div>

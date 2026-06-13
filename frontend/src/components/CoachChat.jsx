@@ -1,12 +1,19 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
-import { MessageCircle, X, Send, Loader2, Bot, User, ChevronDown } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, ChevronDown, Sparkles } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
   content:
     '¡Hola! Soy FitCoach 💪\n\nTengo acceso a tus entrenamientos, nutrición y rutinas. ¿En qué te puedo ayudar?',
 }
+
+const QUICK_CHIPS = [
+  '¿Debo ajustar mi plan esta semana?',
+  '¿Hay señales de fatiga en mi historial?',
+  '¿Qué me recomiendas para hoy?',
+  '¿Cómo va mi progresión?',
+]
 
 // Parsea markdown básico: **negrita**, *itálica*, listas con - o •
 function renderMarkdown(text) {
@@ -176,6 +183,7 @@ export default function CoachChat() {
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [insightLoading, setInsightLoading] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
@@ -186,6 +194,39 @@ export default function CoachChat() {
       inputRef.current?.focus()
     }
   }, [open, messages])
+
+  const fetchInsight = async () => {
+    if (insightLoading || loading) return
+    setInsightLoading(true)
+    setError('')
+    try {
+      const reply = await coachService.getInsight()
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
+    } catch {
+      setError('No se pudo obtener el análisis. Intenta de nuevo.')
+    } finally {
+      setInsightLoading(false)
+    }
+  }
+
+  const sendChip = (text) => {
+    setInput(text)
+    // pequeño delay para que se vea el chip seleccionado antes de enviar
+    setTimeout(() => {
+      setInput('')
+      const userMsg = { role: 'user', content: text }
+      const newMessages = [...messages, userMsg]
+      setMessages(newMessages)
+      setLoading(true)
+      setError('')
+      const history = newMessages.slice(1).slice(0, -1).map((m) => ({ role: m.role, content: m.content }))
+      coachService
+        .chat(text, history)
+        .then((reply) => setMessages((prev) => [...prev, { role: 'assistant', content: reply }]))
+        .catch(() => setError('Error al conectar con el coach. Intenta de nuevo.'))
+        .finally(() => setLoading(false))
+    }, 50)
+  }
 
   const send = async () => {
     const text = input.trim()
@@ -333,7 +374,68 @@ export default function CoachChat() {
             {messages.map((msg, i) => (
               <MessageBubble key={i} msg={msg} />
             ))}
-            {loading && <TypingIndicator />}
+
+            {/* Botón de análisis adaptativo + chips (solo cuando no hay más mensajes) */}
+            {messages.length === 1 && !loading && !insightLoading && (
+              <div style={{ marginBottom: '12px' }}>
+                <button
+                  onClick={fetchInsight}
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: '12px',
+                    border: '1px solid var(--gold)',
+                    background: 'rgba(212,175,55,0.08)',
+                    color: 'var(--gold)',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    marginBottom: '10px',
+                    transition: 'background 0.2s',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.15)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                >
+                  <Sparkles size={14} />
+                  Analizar mi semana
+                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {QUICK_CHIPS.map((chip) => (
+                    <button
+                      key={chip}
+                      onClick={() => sendChip(chip)}
+                      style={{
+                        padding: '8px 12px',
+                        borderRadius: '10px',
+                        border: '1px solid var(--gray-700)',
+                        background: 'var(--gray-800)',
+                        color: 'var(--gray-300)',
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        transition: 'border-color 0.2s, color 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = 'var(--gray-500)'
+                        e.currentTarget.style.color = 'var(--white)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = 'var(--gray-700)'
+                        e.currentTarget.style.color = 'var(--gray-300)'
+                      }}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(loading || insightLoading) && <TypingIndicator />}
             {error && (
               <div
                 style={{

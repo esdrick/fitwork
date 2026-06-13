@@ -75,7 +75,8 @@ export default function Exercises({ navigateTo, onLogout }) {
       await loadExercises()
       closeModal()
     } catch (err) {
-      setError(err.response?.data?.detail || 'Error al guardar ejercicio')
+      if (err.queued) { closeModal() }
+      else { setError(err.response?.data?.detail || 'Error al guardar ejercicio') }
     } finally {
       setSaving(false)
     }
@@ -83,6 +84,7 @@ export default function Exercises({ navigateTo, onLogout }) {
 
   const handleDelete = async (id) => {
     if (!confirm('¿Estás seguro de eliminar este ejercicio?')) return
+    if (!navigator.onLine) { setError('Sin conexión — no se puede eliminar ahora'); return }
     try {
       await exerciseService.delete(id)
       await loadExercises()

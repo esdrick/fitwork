@@ -1,4 +1,5 @@
 import api from './api'
+import { syncQueue, OfflineQueuedError } from './syncQueue'
 
 // Días de la semana disponibles
 export const DAYS_OF_WEEK = [
@@ -23,19 +24,23 @@ export const routineService = {
   },
 
   async create(routine) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('POST', '/routines/', routine, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.post('/routines/', routine, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },
 
   async update(id, routine) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('PUT', `/routines/${id}`, routine, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.put(`/routines/${id}`, routine, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },

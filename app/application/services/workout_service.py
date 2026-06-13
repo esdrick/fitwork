@@ -13,13 +13,17 @@ class WorkoutService:
         self.db = db
 
     async def create_workout(self, workout_data: WorkoutCreate) -> Workout:
+        # Resolve date: strip tz info so asyncpg accepts TIMESTAMP WITHOUT TIME ZONE
+        raw_date = workout_data.date if workout_data.date else datetime.now(timezone.utc)
+        naive_date = raw_date.replace(tzinfo=None) if raw_date.tzinfo else raw_date
+
         # Crear workout base
         workout = Workout(
             user_id=workout_data.user_id,
             routine_id=workout_data.routine_id,
             notes=workout_data.notes,
             duration_minutes=workout_data.duration_minutes,
-            date=workout_data.date if workout_data.date else datetime.now(timezone.utc)
+            date=naive_date
         )
         self.db.add(workout)
         await self.db.flush()  # Para obtener el ID

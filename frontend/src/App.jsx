@@ -8,7 +8,9 @@ import Routines from './pages/Routines'
 import Workouts from './pages/Workouts'
 import Nutrition from './pages/Nutrition'
 import Profile from './pages/Profile'
+import Wellness from './pages/Wellness'
 import CoachChat from './components/CoachChat'
+import { OfflineBanner } from './components/OfflineBanner'
 import { Dumbbell } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
 
@@ -275,6 +277,9 @@ function App() {
     case 'nutrition':
       page = <Nutrition navigateTo={navigateTo} onLogout={logout} />
       break
+    case 'wellness':
+      page = <Wellness navigateTo={navigateTo} onLogout={logout} />
+      break
     case 'profile':
       page = <Profile navigateTo={navigateTo} onLogout={logout} />
       break
@@ -287,6 +292,7 @@ function App() {
     <>
       {page}
       <CoachChat />
+      <OfflineBanner />
     </>
   )
 }

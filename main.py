@@ -5,7 +5,7 @@ import logging
 
 from app.infrastructure.database import create_tables, AsyncSessionLocal
 from app.infrastructure.seed import seed_system_exercises, seed_system_routine
-from app.interfaces.api import exercises, routines, workouts, auth, nutrition, coach
+from app.interfaces.api import exercises, routines, workouts, auth, nutrition, coach, wellness
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,7 @@ app.include_router(workouts.router)
 app.include_router(auth.router)
 app.include_router(nutrition.router)
 app.include_router(coach.router)
+app.include_router(wellness.router)
 
 
 @app.get("/")

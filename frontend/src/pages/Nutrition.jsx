@@ -80,6 +80,7 @@ export default function Nutrition({ navigateTo, onLogout }) {
 
   const deleteWeight = async (id) => {
     if (!confirm('¿Eliminar este registro de peso?')) return
+    if (!navigator.onLine) { alert('Sin conexión — no se puede eliminar ahora'); return }
     try {
       await bodyWeightService.delete(id)
       await loadWeightHistory()
@@ -149,7 +150,8 @@ export default function Nutrition({ navigateTo, onLogout }) {
       const progress = await nutritionGoalsService.getGoalsProgress(formatDate(selectedDate))
       setGoalsProgress(progress)
     } catch (error) {
-      console.error('Error saving goals:', error)
+      if (error.queued) { setEditingGoals(false) }
+      else { console.error('Error saving goals:', error) }
     } finally {
       setGoalsLoading(false)
     }
@@ -204,7 +206,13 @@ export default function Nutrition({ navigateTo, onLogout }) {
       setShowAddModal(false)
       setSearchTerm('')
     } catch (error) {
-      alert('Error al guardar la comida')
+      if (error.queued) {
+        setSelectedFoods([])
+        setShowAddModal(false)
+        setSearchTerm('')
+      } else {
+        alert('Error al guardar la comida')
+      }
     } finally {
       setSaving(false)
     }
@@ -212,6 +220,7 @@ export default function Nutrition({ navigateTo, onLogout }) {
 
   const deleteMeal = async (mealId) => {
     if (!confirm('¿Eliminar esta comida?')) return
+    if (!navigator.onLine) { alert('Sin conexión — no se puede eliminar ahora'); return }
     try {
       await mealService.delete(mealId)
       await loadData()
@@ -228,7 +237,12 @@ export default function Nutrition({ navigateTo, onLogout }) {
       setNewWeight('')
       await loadWeightHistory()
     } catch (error) {
-      console.error('Error saving weight:', error)
+      if (error.queued) {
+        setShowWeightModal(false)
+        setNewWeight('')
+      } else {
+        console.error('Error saving weight:', error)
+      }
     }
   }
 

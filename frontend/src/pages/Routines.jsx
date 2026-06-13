@@ -176,10 +176,13 @@ export default function Routines({ navigateTo, onLogout }) {
       const dataToSave = { name: formData.name, description: JSON.stringify({ description: formData.description, schedule: formData.schedule, day_descriptions: formData.day_descriptions }), day_of_week: 'monday', exercise_ids: [], is_public: formData.is_public }
       if (formData.id) await routineService.update(formData.id, dataToSave); else await routineService.create(dataToSave)
       await loadData(); goToList()
-    } catch (err) { setError(err.response?.data?.detail || 'Error al guardar rutina') } finally { setSaving(false) }
+    } catch (err) {
+      if (err.queued) { goToList() }
+      else { setError(err.response?.data?.detail || 'Error al guardar rutina') }
+    } finally { setSaving(false) }
   }
 
-  const handleDelete = async (id) => { if (!confirm('Estas seguro de eliminar esta rutina?')) return; try { await routineService.delete(id); await loadData() } catch (err) { setError('Error al eliminar rutina') } }
+  const handleDelete = async (id) => { if (!confirm('Estas seguro de eliminar esta rutina?')) return; if (!navigator.onLine) { setError('Sin conexión — no se puede eliminar ahora'); return } try { await routineService.delete(id); await loadData() } catch (err) { setError('Error al eliminar rutina') } }
 
   const DAY_ABBR = { monday:'L', tuesday:'M', wednesday:'X', thursday:'J', friday:'V', saturday:'S', sunday:'D' }
   const getActiveDays  = (schedule) => DAYS_OF_WEEK.filter(d => (schedule?.[d.value]||[]).length > 0).length

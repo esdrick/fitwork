@@ -1,4 +1,5 @@
 import api from './api'
+import { syncQueue, OfflineQueuedError } from './syncQueue'
 
 // ============ FOOD SERVICES ============
 export const foodService = {
@@ -42,10 +43,12 @@ export const foodService = {
 // ============ MEAL SERVICES ============
 export const mealService = {
   async create(meal) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('POST', '/nutrition/meals', meal, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.post('/nutrition/meals', meal, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },
@@ -80,10 +83,12 @@ export const mealService = {
 // ============ BODY WEIGHT SERVICES ============
 export const bodyWeightService = {
   async create(weightData) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('POST', '/nutrition/weight', weightData, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.post('/nutrition/weight', weightData, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },
@@ -127,6 +132,10 @@ export const nutritionGoalsService = {
   },
 
   async updateGoals(goals) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('PUT', '/nutrition/goals', goals, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.put('/nutrition/goals', goals)
     return response.data
   },

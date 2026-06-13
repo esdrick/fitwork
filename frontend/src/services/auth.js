@@ -1,4 +1,5 @@
 import api from './api'
+import { syncQueue, OfflineQueuedError } from './syncQueue'
 
 export const authService = {
   async getMe(config = {}) {
@@ -7,6 +8,10 @@ export const authService = {
   },
 
   async updateMe(data) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('PUT', '/auth/me', data, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.put('/auth/me', data)
     return response.data
   },

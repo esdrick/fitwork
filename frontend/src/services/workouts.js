@@ -1,4 +1,5 @@
 import api from './api'
+import { syncQueue, OfflineQueuedError } from './syncQueue'
 
 export const workoutService = {
   async getAll() {
@@ -19,19 +20,23 @@ export const workoutService = {
   },
 
   async create(workout) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('POST', '/workouts/', workout, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.post('/workouts/', workout, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },
 
   async update(id, workout) {
+    if (!navigator.onLine) {
+      await syncQueue.enqueue('PUT', `/workouts/${id}`, workout, { 'Content-Type': 'application/json' })
+      throw new OfflineQueuedError()
+    }
     const response = await api.put(`/workouts/${id}`, workout, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
     })
     return response.data
   },

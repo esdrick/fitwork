@@ -5,4 +5,9 @@ export const coachService = {
     const response = await api.post('/coach/chat', { message, history })
     return response.data.response
   },
+
+  async getInsight() {
+    const response = await api.post('/coach/insight')
+    return response.data.response
+  },
 }
