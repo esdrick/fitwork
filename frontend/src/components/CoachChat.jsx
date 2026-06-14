@@ -243,7 +243,7 @@ export default function CoachChat({ navigateTo }) {
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 640)
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const [vp, setVp] = useState({ top: 0, height: window.innerHeight })
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -253,25 +253,21 @@ export default function CoachChat({ navigateTo }) {
     return () => window.removeEventListener('resize', handler)
   }, [])
 
-  // Ajusta el panel cuando el teclado virtual aparece en móvil
+  // Ancla el panel al visual viewport real (corrige el teclado en iOS Safari)
   useEffect(() => {
-    if (!isMobile || !open) {
-      setKeyboardOffset(0)
+    const vv = window.visualViewport
+    if (!isMobile || !open || !vv) {
+      setVp({ top: 0, height: window.innerHeight })
       return
     }
-    const vv = window.visualViewport
-    if (!vv) return
-    const update = () => {
-      const offset = window.innerHeight - vv.height - vv.offsetTop
-      setKeyboardOffset(Math.max(0, offset))
-    }
+    const update = () => setVp({ top: Math.max(0, vv.offsetTop), height: vv.height })
     vv.addEventListener('resize', update)
     vv.addEventListener('scroll', update)
     update()
     return () => {
       vv.removeEventListener('resize', update)
       vv.removeEventListener('scroll', update)
-      setKeyboardOffset(0)
+      setVp({ top: 0, height: window.innerHeight })
     }
   }, [isMobile, open])
 
@@ -354,10 +350,10 @@ export default function CoachChat({ navigateTo }) {
   const panelStyle = isMobile
     ? {
         position: 'fixed',
-        top: 0,
+        top: vp.top,
         left: 0,
         right: 0,
-        bottom: keyboardOffset,
+        height: vp.height,
         width: '100%',
         borderRadius: 0,
         animation: 'coachSlideUpMobile 0.28s cubic-bezier(0.32,0.72,0,1)',
@@ -545,7 +541,7 @@ export default function CoachChat({ navigateTo }) {
           {/* Input */}
           <div
             style={{
-              padding: isMobile && keyboardOffset === 0
+              padding: isMobile && vp.top === 0
                 ? '12px 16px calc(12px + env(safe-area-inset-bottom))'
                 : '12px 16px',
               borderTop: '1px solid var(--gray-800)',
