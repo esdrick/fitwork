@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
-import { MessageCircle, X, Send, Loader2, Bot, User, ChevronDown, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
@@ -28,7 +28,6 @@ function renderMarkdown(text) {
       continue
     }
 
-    // Detectar línea de lista (- texto o • texto)
     const listMatch = line.match(/^[\s]*[-•]\s+(.+)/)
     if (listMatch) {
       elements.push(
@@ -47,7 +46,6 @@ function renderMarkdown(text) {
 }
 
 function inlineMarkdown(text) {
-  // Procesa **negrita** y *itálica*
   const parts = []
   const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
   let last = 0
@@ -242,44 +240,15 @@ export default function CoachChat({ navigateTo }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 640)
-  const [vp, setVp] = useState({ top: 0, height: window.innerHeight })
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
-
-  useEffect(() => {
-    const handler = () => setIsMobile(window.innerWidth <= 640)
-    window.addEventListener('resize', handler)
-    return () => window.removeEventListener('resize', handler)
-  }, [])
-
-  // Reduce la altura del panel cuando el teclado aparece en iOS
-  // top: 0 siempre fijo — solo height cambia para que el borde inferior quede sobre el teclado
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!isMobile || !open || !vv) {
-      setVp({ top: 0, height: window.innerHeight })
-      return
-    }
-    const update = () => setVp({ top: 0, height: vv.height })
-    vv.addEventListener('resize', update)
-    update()
-    return () => {
-      vv.removeEventListener('resize', update)
-      setVp({ top: 0, height: window.innerHeight })
-    }
-  }, [isMobile, open])
 
   useEffect(() => {
     if (open) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
       inputRef.current?.focus()
-      if (isMobile) document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
     }
-    return () => { document.body.style.overflow = '' }
-  }, [open, messages, isMobile])
+  }, [open, messages])
 
   const addErrorBubble = (text) =>
     setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
@@ -346,26 +315,6 @@ export default function CoachChat({ navigateTo }) {
     }
   }
 
-  const panelStyle = isMobile
-    ? {
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: vp.height,
-        width: '100%',
-        borderRadius: 0,
-        animation: 'coachSlideUpMobile 0.28s cubic-bezier(0.32,0.72,0,1)',
-      }
-    : {
-        bottom: '88px',
-        right: '24px',
-        width: 'min(520px, calc(100vw - 48px))',
-        height: 'min(720px, calc(100vh - 110px))',
-        borderRadius: '20px',
-        animation: 'coachSlideUpDesktop 0.22s ease-out',
-      }
-
   return (
     <>
       <style>{`
@@ -373,13 +322,12 @@ export default function CoachChat({ navigateTo }) {
           0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
           40% { opacity: 1; transform: scale(1); }
         }
-        @keyframes coachSlideUpMobile {
-          from { transform: translateY(100%); }
-          to { transform: translateY(0); }
-        }
-        @keyframes coachSlideUpDesktop {
+        @keyframes coachSlideUp {
           from { opacity: 0; transform: translateY(16px) scale(0.97); }
           to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
         }
       `}</style>
 
@@ -388,30 +336,28 @@ export default function CoachChat({ navigateTo }) {
         <div
           style={{
             position: 'fixed',
+            bottom: '88px',
+            right: '16px',
+            width: 'min(400px, calc(100vw - 32px))',
+            height: 'min(600px, calc(100svh - 120px))',
+            borderRadius: '20px',
+            animation: 'coachSlideUp 0.22s ease-out',
             background: 'var(--gray-900)',
-            border: isMobile ? 'none' : '1px solid var(--gray-700)',
+            border: '1px solid var(--gray-700)',
             display: 'flex',
             flexDirection: 'column',
             zIndex: 1000,
             boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
             overflow: 'hidden',
-            ...panelStyle,
           }}
         >
-          {/* Handle bar en móvil */}
-          {isMobile && (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: 'calc(10px + env(safe-area-inset-top)) 0 4px' }}>
-              <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--gray-600)' }} />
-            </div>
-          )}
-
           {/* Header */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: isMobile ? '10px 20px 14px' : '16px 20px',
+              padding: '16px 20px',
               borderBottom: '1px solid var(--gray-800)',
               background: 'var(--gray-900)',
               flexShrink: 0,
@@ -466,7 +412,7 @@ export default function CoachChat({ navigateTo }) {
               onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-700)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
             >
-              {isMobile ? <ChevronDown size={20} /> : <X size={16} />}
+              <X size={16} />
             </button>
           </div>
 
@@ -540,9 +486,7 @@ export default function CoachChat({ navigateTo }) {
           {/* Input */}
           <div
             style={{
-              padding: isMobile
-                ? '12px 16px calc(12px + env(safe-area-inset-bottom))'
-                : '12px 16px',
+              padding: '12px 16px',
               borderTop: '1px solid var(--gray-800)',
               display: 'flex',
               gap: '8px',
@@ -575,14 +519,9 @@ export default function CoachChat({ navigateTo }) {
                 maxHeight: '120px',
                 outline: 'none',
                 transition: 'border-color 0.2s',
-                touchAction: 'manipulation',
               }}
               onFocus={(e) => (e.target.style.borderColor = 'var(--gold)')}
               onBlur={(e) => (e.target.style.borderColor = 'var(--gray-700)')}
-              onInput={(e) => {
-                e.target.style.height = 'auto'
-                e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
-              }}
             />
             <button
               onClick={send}
@@ -609,36 +548,34 @@ export default function CoachChat({ navigateTo }) {
         </div>
       )}
 
-      {/* Botón flotante — se oculta en móvil cuando el chat está abierto */}
-      {(!open || !isMobile) && (
-        <button
-          onClick={() => setOpen((v) => !v)}
-          title="Coach IA"
-          style={{
-            position: 'fixed',
-            bottom: 'calc(24px + env(safe-area-inset-bottom))',
-            right: '24px',
-            width: '56px',
-            height: '56px',
-            borderRadius: '50%',
-            border: 'none',
-            background: open ? 'var(--gray-700)' : 'var(--gold)',
-            color: open ? 'var(--gray-300)' : 'var(--black)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1001,
-            boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-            transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
-            touchAction: 'manipulation',
-          }}
-          onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        >
-          {open ? <X size={22} /> : <MessageCircle size={22} />}
-        </button>
-      )}
+      {/* Botón flotante */}
+      <button
+        onClick={() => setOpen((v) => !v)}
+        title="Coach IA"
+        style={{
+          position: 'fixed',
+          bottom: 'calc(24px + env(safe-area-inset-bottom))',
+          right: '16px',
+          width: '56px',
+          height: '56px',
+          borderRadius: '50%',
+          border: 'none',
+          background: open ? 'var(--gray-700)' : 'var(--gold)',
+          color: open ? 'var(--gray-300)' : 'var(--black)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1001,
+          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+          transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
+          touchAction: 'manipulation',
+        }}
+        onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
+        onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+      >
+        {open ? <X size={22} /> : <MessageCircle size={22} />}
+      </button>
     </>
   )
 }
