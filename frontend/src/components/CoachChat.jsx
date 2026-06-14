@@ -240,15 +240,48 @@ export default function CoachChat({ navigateTo }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 480)
+  const [keyboardOffset, setKeyboardOffset] = useState(0)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
+  // Scroll to bottom when messages change or keyboard offset changes
   useEffect(() => {
     if (open) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
       inputRef.current?.focus()
     }
-  }, [open, messages])
+  }, [open, messages, keyboardOffset])
+
+  // Detect mobile breakpoint
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 480)
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [])
+
+  // Track keyboard height via visualViewport (iOS PWA)
+  useEffect(() => {
+    if (!open || !isMobile) {
+      setKeyboardOffset(0)
+      return
+    }
+    const vv = window.visualViewport
+    if (!vv) return
+
+    const onViewportChange = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      setKeyboardOffset(offset)
+    }
+
+    vv.addEventListener('resize', onViewportChange)
+    vv.addEventListener('scroll', onViewportChange)
+    return () => {
+      vv.removeEventListener('resize', onViewportChange)
+      vv.removeEventListener('scroll', onViewportChange)
+      setKeyboardOffset(0)
+    }
+  }, [open, isMobile])
 
   const addErrorBubble = (text) =>
     setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
@@ -315,6 +348,41 @@ export default function CoachChat({ navigateTo }) {
     }
   }
 
+  // Panel styles differ between mobile (full-screen) and desktop (floating)
+  const panelStyle = isMobile
+    ? {
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: keyboardOffset,
+        width: '100vw',
+        borderRadius: 0,
+        animation: 'coachSlideUp 0.22s ease-out',
+        background: 'var(--gray-900)',
+        border: 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        zIndex: 1000,
+        overflow: 'hidden',
+      }
+    : {
+        position: 'fixed',
+        bottom: '88px',
+        right: '16px',
+        width: 'min(400px, calc(100vw - 32px))',
+        height: 'min(600px, calc(100svh - 120px))',
+        borderRadius: '20px',
+        animation: 'coachSlideUp 0.22s ease-out',
+        background: 'var(--gray-900)',
+        border: '1px solid var(--gray-700)',
+        display: 'flex',
+        flexDirection: 'column',
+        zIndex: 1000,
+        boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+        overflow: 'hidden',
+      }
+
   return (
     <>
       <style>{`
@@ -333,31 +401,16 @@ export default function CoachChat({ navigateTo }) {
 
       {/* Panel del chat */}
       {open && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '88px',
-            right: '16px',
-            width: 'min(400px, calc(100vw - 32px))',
-            height: 'min(600px, calc(100svh - 120px))',
-            borderRadius: '20px',
-            animation: 'coachSlideUp 0.22s ease-out',
-            background: 'var(--gray-900)',
-            border: '1px solid var(--gray-700)',
-            display: 'flex',
-            flexDirection: 'column',
-            zIndex: 1000,
-            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
-            overflow: 'hidden',
-          }}
-        >
+        <div style={panelStyle}>
           {/* Header */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '16px 20px',
+              padding: isMobile
+                ? 'calc(16px + env(safe-area-inset-top)) 20px 16px'
+                : '16px 20px',
               borderBottom: '1px solid var(--gray-800)',
               background: 'var(--gray-900)',
               flexShrink: 0,
@@ -424,6 +477,8 @@ export default function CoachChat({ navigateTo }) {
               padding: '16px',
               scrollbarWidth: 'thin',
               scrollbarColor: 'var(--gray-700) transparent',
+              // Evita que el bounce scroll de iOS tape el último mensaje
+              WebkitOverflowScrolling: 'touch',
             }}
           >
             {messages.map((msg, i) => (
@@ -486,7 +541,11 @@ export default function CoachChat({ navigateTo }) {
           {/* Input */}
           <div
             style={{
-              padding: '12px 16px',
+              // env(safe-area-inset-bottom) es 0 cuando el teclado está abierto en iOS,
+              // y equivale al alto del home indicator cuando está cerrado.
+              padding: isMobile
+                ? 'calc(12px + env(safe-area-inset-bottom)) 16px 12px'
+                : '12px 16px',
               borderTop: '1px solid var(--gray-800)',
               display: 'flex',
               gap: '8px',
@@ -548,34 +607,36 @@ export default function CoachChat({ navigateTo }) {
         </div>
       )}
 
-      {/* Botón flotante */}
-      <button
-        onClick={() => setOpen((v) => !v)}
-        title="Coach IA"
-        style={{
-          position: 'fixed',
-          bottom: 'calc(24px + env(safe-area-inset-bottom))',
-          right: '16px',
-          width: '56px',
-          height: '56px',
-          borderRadius: '50%',
-          border: 'none',
-          background: open ? 'var(--gray-700)' : 'var(--gold)',
-          color: open ? 'var(--gray-300)' : 'var(--black)',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1001,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-          transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
-          touchAction: 'manipulation',
-        }}
-        onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
-        onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-      >
-        {open ? <X size={22} /> : <MessageCircle size={22} />}
-      </button>
+      {/* Botón flotante — se oculta en móvil cuando el chat está abierto */}
+      {(!open || !isMobile) && (
+        <button
+          onClick={() => setOpen((v) => !v)}
+          title="Coach IA"
+          style={{
+            position: 'fixed',
+            bottom: 'calc(24px + env(safe-area-inset-bottom))',
+            right: '16px',
+            width: '56px',
+            height: '56px',
+            borderRadius: '50%',
+            border: 'none',
+            background: open ? 'var(--gray-700)' : 'var(--gold)',
+            color: open ? 'var(--gray-300)' : 'var(--black)',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1001,
+            boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+            transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
+            touchAction: 'manipulation',
+          }}
+          onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
+          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+        >
+          {open ? <X size={22} /> : <MessageCircle size={22} />}
+        </button>
+      )}
     </>
   )
 }
