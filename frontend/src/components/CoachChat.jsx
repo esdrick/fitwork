@@ -127,6 +127,7 @@ function RoutineCreatedCard({ action, onNavigate }) {
 
 function MessageBubble({ msg }) {
   const isUser = msg.role === 'user'
+  const isError = !!msg.isError
   return (
     <div
       style={{
@@ -143,7 +144,7 @@ function MessageBubble({ msg }) {
             width: '28px',
             height: '28px',
             borderRadius: '50%',
-            background: 'var(--gold)',
+            background: isError ? 'rgba(192,57,43,0.3)' : 'var(--gold)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -151,7 +152,7 @@ function MessageBubble({ msg }) {
             marginTop: '2px',
           }}
         >
-          <Bot size={14} color="var(--black)" />
+          <Bot size={14} color={isError ? 'var(--red)' : 'var(--black)'} />
         </div>
       )}
       <div
@@ -159,7 +160,8 @@ function MessageBubble({ msg }) {
           maxWidth: '82%',
           padding: '10px 14px',
           borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-          background: isUser ? 'var(--gold)' : 'var(--gray-800)',
+          background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-800)',
+          border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
           color: isUser ? 'var(--black)' : 'var(--white)',
           fontSize: '13px',
           lineHeight: '1.55',
@@ -240,8 +242,8 @@ export default function CoachChat({ navigateTo }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
-  const [error, setError] = useState('')
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 640)
+  const [keyboardOffset, setKeyboardOffset] = useState(0)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -250,6 +252,28 @@ export default function CoachChat({ navigateTo }) {
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [])
+
+  // Ajusta el panel cuando el teclado virtual aparece en móvil
+  useEffect(() => {
+    if (!isMobile || !open) {
+      setKeyboardOffset(0)
+      return
+    }
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => {
+      const offset = window.innerHeight - vv.height - vv.offsetTop
+      setKeyboardOffset(Math.max(0, offset))
+    }
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    update()
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      setKeyboardOffset(0)
+    }
+  }, [isMobile, open])
 
   useEffect(() => {
     if (open) {
@@ -262,36 +286,35 @@ export default function CoachChat({ navigateTo }) {
     return () => { document.body.style.overflow = '' }
   }, [open, messages, isMobile])
 
+  const addErrorBubble = (text) =>
+    setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
+
   const fetchInsight = async () => {
     if (insightLoading || loading) return
     setInsightLoading(true)
-    setError('')
     try {
       const reply = await coachService.getInsight()
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
     } catch {
-      setError('No se pudo obtener el análisis. Intenta de nuevo.')
+      addErrorBubble('❌ No se pudo obtener el análisis. Verifica tu conexión e intenta de nuevo.')
     } finally {
       setInsightLoading(false)
     }
   }
 
   const sendChip = (text) => {
-    setInput(text)
     setTimeout(() => {
-      setInput('')
       const userMsg = { role: 'user', content: text }
       const newMessages = [...messages, userMsg]
       setMessages(newMessages)
       setLoading(true)
-      setError('')
       const history = newMessages.slice(1).slice(0, -1).map((m) => ({ role: m.role, content: m.content }))
       coachService
         .chat(text, history)
         .then(({ response, actions }) =>
           setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
         )
-        .catch(() => setError('Error al conectar con el coach. Intenta de nuevo.'))
+        .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
         .finally(() => setLoading(false))
     }, 50)
   }
@@ -305,7 +328,6 @@ export default function CoachChat({ navigateTo }) {
     setMessages(newMessages)
     setInput('')
     setLoading(true)
-    setError('')
 
     try {
       const history = newMessages
@@ -316,7 +338,7 @@ export default function CoachChat({ navigateTo }) {
       const { response, actions } = await coachService.chat(text, history)
       setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
     } catch {
-      setError('Error al conectar con el coach. Intenta de nuevo.')
+      addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -332,9 +354,11 @@ export default function CoachChat({ navigateTo }) {
   const panelStyle = isMobile
     ? {
         position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: keyboardOffset,
         width: '100%',
-        height: '100%',
         borderRadius: 0,
         animation: 'coachSlideUpMobile 0.28s cubic-bezier(0.32,0.72,0,1)',
       }
@@ -381,8 +405,8 @@ export default function CoachChat({ navigateTo }) {
         >
           {/* Handle bar en móvil */}
           {isMobile && (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 4px' }}>
-              <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--gray-700)' }} />
+            <div style={{ display: 'flex', justifyContent: 'center', padding: 'calc(10px + env(safe-area-inset-top)) 0 4px' }}>
+              <div style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--gray-600)' }} />
             </div>
           )}
 
@@ -439,9 +463,10 @@ export default function CoachChat({ navigateTo }) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: '8px',
+                padding: '10px',
                 borderRadius: '10px',
                 transition: 'background 0.15s',
+                touchAction: 'manipulation',
               }}
               onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-700)')}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
@@ -488,12 +513,12 @@ export default function CoachChat({ navigateTo }) {
                     onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
                     style={{
                       width: '100%',
-                      padding: '12px 16px',
+                      padding: '14px 16px',
                       borderRadius: '12px',
                       border: '1px solid var(--gold)',
                       background: 'rgba(212,175,55,0.08)',
                       color: 'var(--gold)',
-                      fontSize: '13px',
+                      fontSize: '14px',
                       fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
@@ -501,6 +526,7 @@ export default function CoachChat({ navigateTo }) {
                       gap: '8px',
                       transition: 'background 0.2s',
                       textAlign: 'left',
+                      touchAction: 'manipulation',
                     }}
                     onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
@@ -513,28 +539,15 @@ export default function CoachChat({ navigateTo }) {
             )}
 
             {(loading || insightLoading) && <TypingIndicator />}
-            {error && (
-              <div
-                style={{
-                  fontSize: '12px',
-                  color: 'var(--red)',
-                  textAlign: 'center',
-                  padding: '8px',
-                  background: 'rgba(192,57,43,0.08)',
-                  borderRadius: '8px',
-                  marginBottom: '8px',
-                }}
-              >
-                {error}
-              </div>
-            )}
             <div ref={bottomRef} />
           </div>
 
           {/* Input */}
           <div
             style={{
-              padding: isMobile ? '12px 16px calc(12px + env(safe-area-inset-bottom))' : '12px 16px',
+              padding: isMobile && keyboardOffset === 0
+                ? '12px 16px calc(12px + env(safe-area-inset-bottom))'
+                : '12px 16px',
               borderTop: '1px solid var(--gray-800)',
               display: 'flex',
               gap: '8px',
@@ -551,6 +564,8 @@ export default function CoachChat({ navigateTo }) {
               placeholder="Escribe tu pregunta..."
               disabled={loading}
               rows={1}
+              inputMode="text"
+              enterKeyHint="send"
               style={{
                 flex: 1,
                 background: 'var(--gray-800)',
@@ -558,13 +573,14 @@ export default function CoachChat({ navigateTo }) {
                 borderRadius: '14px',
                 padding: '12px 16px',
                 color: 'var(--white)',
-                fontSize: '14px',
+                fontSize: '16px',
                 resize: 'none',
                 fontFamily: 'var(--font-body)',
                 lineHeight: '1.4',
                 maxHeight: '120px',
                 outline: 'none',
                 transition: 'border-color 0.2s',
+                touchAction: 'manipulation',
               }}
               onFocus={(e) => (e.target.style.borderColor = 'var(--gold)')}
               onBlur={(e) => (e.target.style.borderColor = 'var(--gray-700)')}
@@ -577,8 +593,8 @@ export default function CoachChat({ navigateTo }) {
               onClick={send}
               disabled={loading || !input.trim()}
               style={{
-                width: '44px',
-                height: '44px',
+                width: '48px',
+                height: '48px',
                 borderRadius: '14px',
                 border: 'none',
                 background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
@@ -589,9 +605,10 @@ export default function CoachChat({ navigateTo }) {
                 justifyContent: 'center',
                 flexShrink: 0,
                 transition: 'all 0.2s',
+                touchAction: 'manipulation',
               }}
             >
-              {loading ? <Loader2 size={17} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={17} />}
+              {loading ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={18} />}
             </button>
           </div>
         </div>
@@ -604,7 +621,7 @@ export default function CoachChat({ navigateTo }) {
           title="Coach IA"
           style={{
             position: 'fixed',
-            bottom: '24px',
+            bottom: 'calc(24px + env(safe-area-inset-bottom))',
             right: '24px',
             width: '56px',
             height: '56px',
@@ -619,6 +636,7 @@ export default function CoachChat({ navigateTo }) {
             zIndex: 1001,
             boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
             transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
+            touchAction: 'manipulation',
           }}
           onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
           onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}

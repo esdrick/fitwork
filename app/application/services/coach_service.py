@@ -89,11 +89,26 @@ class CoachService:
             base_url="https://api.groq.com/openai/v1",
         ) if groq_key else None
 
-    async def _build_user_context(self, user: User) -> str:
+    # Qué secciones incluir por intent
+    # routine: solo perfil + rutinas actuales (el catálogo se inyecta aparte en chat())
+    # nutrition: perfil + peso + objetivos + frecuencia entreno (1 línea) + tracking nutricional
+    # workout: perfil + peso + rutinas + historial completo + última sesión + análisis adaptativo
+    # adaptive: perfil + peso + rutinas + historial (sin última sesión) + análisis adaptativo
+    # general: todo, pero última sesión y nutrición resumidos
+    _INTENT_FLAGS: dict[str, dict[str, bool]] = {
+        "routine":   {"weight": False, "nutr_goals": False, "routines": True,  "workouts": False, "last_session": False, "adaptive": False, "nutrition": False},
+        "nutrition": {"weight": True,  "nutr_goals": True,  "routines": False, "workouts": False, "last_session": False, "adaptive": False, "nutrition": True },
+        "workout":   {"weight": True,  "nutr_goals": False, "routines": True,  "workouts": True,  "last_session": True,  "adaptive": True,  "nutrition": False},
+        "adaptive":  {"weight": True,  "nutr_goals": False, "routines": True,  "workouts": True,  "last_session": False, "adaptive": True,  "nutrition": False},
+        "general":   {"weight": True,  "nutr_goals": True,  "routines": True,  "workouts": True,  "last_session": False, "adaptive": True,  "nutrition": True },
+    }
+
+    async def _build_user_context(self, user: User, intent: str = "general") -> str:
         today = date.today()
+        f = self._INTENT_FLAGS.get(intent, self._INTENT_FLAGS["general"])
         lines = []
 
-        # ── Perfil ──────────────────────────────────────────────────────────
+        # ── Perfil (siempre) ─────────────────────────────────────────────────
         parts = []
         if user.full_name:
             parts.append(user.full_name)
@@ -104,140 +119,149 @@ class CoachService:
         lines.append("PERFIL: " + " | ".join(parts) if parts else "PERFIL: sin datos")
 
         # ── Peso corporal ────────────────────────────────────────────────────
-        weights_result = await self.db.execute(
-            select(BodyWeight)
-            .where(BodyWeight.user_id == user.id)
-            .order_by(BodyWeight.date.desc())
-            .limit(8)
-        )
-        weights = weights_result.scalars().all()
-        if weights:
-            latest = weights[0]
-            w_line = f"PESO ACTUAL: {latest.weight_kg} kg"
-            if len(weights) >= 2:
-                diff = latest.weight_kg - weights[-1].weight_kg
-                weeks = max((latest.date - weights[-1].date).days / 7, 1)
-                rate = diff / weeks
-                sign = "+" if rate >= 0 else ""
-                w_line += f" | Tendencia: {sign}{rate:.2f} kg/semana ({len(weights)} registros)"
-            lines.append(w_line)
+        if f["weight"]:
+            weights_result = await self.db.execute(
+                select(BodyWeight)
+                .where(BodyWeight.user_id == user.id)
+                .order_by(BodyWeight.date.desc())
+                .limit(8)
+            )
+            weights = weights_result.scalars().all()
+            if weights:
+                latest = weights[0]
+                w_line = f"PESO ACTUAL: {latest.weight_kg} kg"
+                if len(weights) >= 2:
+                    diff = latest.weight_kg - weights[-1].weight_kg
+                    weeks = max((latest.date - weights[-1].date).days / 7, 1)
+                    rate = diff / weeks
+                    sign = "+" if rate >= 0 else ""
+                    w_line += f" | Tendencia: {sign}{rate:.2f} kg/semana ({len(weights)} registros)"
+                lines.append(w_line)
 
         # ── Objetivos nutricionales ──────────────────────────────────────────
-        goals_result = await self.db.execute(
-            select(NutritionGoals).where(NutritionGoals.user_id == user.id)
-        )
-        goals = goals_result.scalar_one_or_none()
-        if goals:
-            lines.append(
-                f"OBJETIVO DIARIO: {goals.calories_goal:.0f} kcal | "
-                f"P {goals.protein_goal:.0f}g | C {goals.carbs_goal:.0f}g | G {goals.fat_goal:.0f}g"
+        goals = None
+        if f["nutr_goals"] or f["nutrition"]:
+            goals_result = await self.db.execute(
+                select(NutritionGoals).where(NutritionGoals.user_id == user.id)
             )
+            goals = goals_result.scalar_one_or_none()
+            if goals and f["nutr_goals"]:
+                lines.append(
+                    f"OBJETIVO DIARIO: {goals.calories_goal:.0f} kcal | "
+                    f"P {goals.protein_goal:.0f}g | C {goals.carbs_goal:.0f}g | G {goals.fat_goal:.0f}g"
+                )
 
         # ── Rutinas planificadas ─────────────────────────────────────────────
-        routines_result = await self.db.execute(
-            select(Routine)
-            .where(Routine.user_id == user.id)
-            .options(selectinload(Routine.exercises))
-        )
-        routines = routines_result.scalars().all()
-        if routines:
-            lines.append("PLAN DE ENTRENAMIENTO:")
-            for r in routines:
-                ex_names = ", ".join(e.name for e in r.exercises) or "sin ejercicios"
-                lines.append(f"  {r.day_of_week} - {r.name}: {ex_names}")
-
-        # ── Insights de entrenamiento (últimos 28 días) ──────────────────────
-        workouts_result = await self.db.execute(
-            select(Workout)
-            .where(
-                Workout.user_id == user.id,
-                Workout.date >= today - timedelta(days=28),
+        routines: list = []
+        if f["routines"]:
+            routines_result = await self.db.execute(
+                select(Routine)
+                .where(Routine.user_id == user.id)
+                .options(selectinload(Routine.exercises))
             )
-            .order_by(Workout.date.asc())
-            .options(
-                selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
-                selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+            routines = routines_result.scalars().all()
+            if routines:
+                lines.append("PLAN DE ENTRENAMIENTO:")
+                for r in routines:
+                    ex_names = ", ".join(e.name for e in r.exercises) or "sin ejercicios"
+                    lines.append(f"  {r.day_of_week} - {r.name}: {ex_names}")
+
+        # ── Historial de entrenamiento (últimos 28 días) ─────────────────────
+        workouts: list = []
+        if f["workouts"]:
+            workouts_result = await self.db.execute(
+                select(Workout)
+                .where(
+                    Workout.user_id == user.id,
+                    Workout.date >= today - timedelta(days=28),
+                )
+                .order_by(Workout.date.asc())
+                .options(
+                    selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
+                    selectinload(Workout.exercises).selectinload(WorkoutExercise.sets),
+                )
             )
-        )
-        workouts = workouts_result.scalars().all()
+            workouts = workouts_result.scalars().all()
 
-        if workouts:
-            # Frecuencia y duración
-            freq = len(workouts) / 4
-            durations = [w.duration_minutes for w in workouts if w.duration_minutes]
-            avg_dur = sum(durations) / len(durations) if durations else None
+            if workouts:
+                freq = len(workouts) / 4
+                durations = [w.duration_minutes for w in workouts if w.duration_minutes]
+                avg_dur = sum(durations) / len(durations) if durations else None
+                summary = f"ENTRENAMIENTO (4 semanas): {len(workouts)} sesiones ({freq:.1f}/sem)"
+                if avg_dur:
+                    summary += f" | ~{avg_dur:.0f} min/sesión"
+                lines.append(summary)
 
-            summary = f"ENTRENAMIENTO (últimas 4 semanas): {len(workouts)} sesiones ({freq:.1f}/semana)"
-            if avg_dur:
-                summary += f" | Duración promedio: {avg_dur:.0f} min"
-            lines.append(summary)
+                muscle_count: dict[str, int] = defaultdict(int)
+                ex_progression: dict[str, list] = defaultdict(list)
+                for w in workouts:
+                    for we in w.exercises:
+                        if not we.exercise:
+                            continue
+                        muscle_count[we.exercise.muscle_group] += 1
+                        ws = [s.weight for s in we.sets if s.weight]
+                        if ws:
+                            ex_progression[we.exercise.name].append((w.date, max(ws)))
 
-            # Grupos musculares más trabajados
-            muscle_count: dict[str, int] = defaultdict(int)
-            # Progresión por ejercicio: {nombre: [(fecha, max_peso)]}
-            ex_progression: dict[str, list] = defaultdict(list)
+                top_muscles = sorted(muscle_count.items(), key=lambda x: x[1], reverse=True)[:3]
+                lines.append("  Músculos: " + ", ".join(f"{m}({c}x)" for m, c in top_muscles))
 
-            for w in workouts:
-                for we in w.exercises:
-                    if not we.exercise:
-                        continue
-                    muscle_count[we.exercise.muscle_group] += 1
-                    weights_in_sets = [s.weight for s in we.sets if s.weight]
-                    if weights_in_sets:
-                        ex_progression[we.exercise.name].append(
-                            (w.date, max(weights_in_sets))
-                        )
+                progressions = []
+                for ex_name, records in ex_progression.items():
+                    if len(records) >= 2:
+                        records.sort(key=lambda x: x[0])
+                        fw, lw = records[0][1], records[-1][1]
+                        if fw > 0:
+                            pct = (lw - fw) / fw * 100
+                            sign = "+" if pct >= 0 else ""
+                            progressions.append(f"{ex_name}:{fw}→{lw}kg({sign}{pct:.0f}%)")
+                if progressions:
+                    lines.append("  Progresión: " + " | ".join(progressions[:4]))
 
-            top_muscles = sorted(muscle_count.items(), key=lambda x: x[1], reverse=True)[:3]
-            lines.append("  Grupos más trabajados: " + ", ".join(f"{m} ({c}x)" for m, c in top_muscles))
+                # Última sesión — solo si el intent la necesita
+                if f["last_session"]:
+                    last = workouts[-1]
+                    last_date = last.date.strftime("%d/%m") if last.date else "?"
+                    lines.append(f"ÚLTIMA SESIÓN ({last_date}):")
+                    for we in sorted(last.exercises, key=lambda x: x.order):
+                        ex_name = we.exercise.name if we.exercise else f"Ej#{we.exercise_id}"
+                        best = max((s.weight for s in we.sets if s.weight), default=None)
+                        reps = max((s.reps for s in we.sets if s.reps), default=None)
+                        if best and reps:
+                            lines.append(f"  {ex_name}: {reps}r×{best}kg")
+            else:
+                lines.append("ENTRENAMIENTO: Sin sesiones en los últimos 28 días")
 
-            # Progresión de ejercicios (mínimo 2 apariciones)
-            progressions = []
-            for ex_name, records in ex_progression.items():
-                if len(records) >= 2:
-                    records.sort(key=lambda x: x[0])
-                    first_w, last_w = records[0][1], records[-1][1]
-                    if first_w > 0:
-                        pct = (last_w - first_w) / first_w * 100
-                        sign = "+" if pct >= 0 else ""
-                        progressions.append(f"{ex_name}: {first_w}→{last_w}kg ({sign}{pct:.0f}%)")
-            if progressions:
-                lines.append("  Progresión: " + " | ".join(progressions[:5]))
-
-            # Última sesión (raw para preguntas específicas)
-            last = workouts[-1]
-            last_date = last.date.strftime("%d/%m") if last.date else "?"
-            lines.append(f"ÚLTIMA SESIÓN ({last_date}):")
-            for we in sorted(last.exercises, key=lambda x: x.order):
-                ex_name = we.exercise.name if we.exercise else f"Ejercicio #{we.exercise_id}"
-                best = max((s.weight for s in we.sets if s.weight), default=None)
-                reps = max((s.reps for s in we.sets if s.reps), default=None)
-                if best and reps:
-                    lines.append(f"  {ex_name}: mejor set {reps}r×{best}kg")
-        else:
-            lines.append("ENTRENAMIENTO: Sin sesiones en los últimos 28 días")
+            # Frecuencia de entrenamiento para contexto nutricional (1 línea, si nutrición necesita saber)
+        elif intent == "nutrition" and not f["workouts"]:
+            count_result = await self.db.execute(
+                select(Workout)
+                .where(
+                    Workout.user_id == user.id,
+                    Workout.date >= today - timedelta(days=28),
+                )
+            )
+            wcount = len(count_result.scalars().all())
+            if wcount:
+                lines.append(f"FRECUENCIA: {wcount} sesiones en las últimas 4 semanas ({wcount/4:.1f}/sem)")
 
         # ── Análisis adaptativo ──────────────────────────────────────────────
-        if routines:
-            planned_weekdays = set()
+        if f["adaptive"] and routines and workouts:
+            planned_weekdays: set[int] = set()
             for r in routines:
                 for part in r.day_of_week.split(","):
-                    day_lower = part.strip().lower()
-                    en_day = _DAY_TO_EN.get(day_lower)
+                    en_day = _DAY_TO_EN.get(part.strip().lower())
                     if en_day:
                         planned_weekdays.add(_EN_TO_WEEKDAY[en_day])
 
             if planned_weekdays:
-                # Normalizar fechas de los workouts (DateTime → date)
                 workout_dates_set: set = set()
                 for w in workouts:
                     if w.date:
                         wd = w.date.date() if hasattr(w.date, "date") else w.date
                         workout_dates_set.add(wd)
 
-                # Contar días planificados vs realizados en los últimos 28 días
-                planned_count = 0
-                missed_dates = []
+                planned_count, missed_dates = 0, []
                 for i in range(28):
                     d = today - timedelta(days=i)
                     if d.weekday() in planned_weekdays:
@@ -249,17 +273,12 @@ class CoachService:
                     adherence = (planned_count - len(missed_dates)) / planned_count * 100
                     lines.append(
                         f"ADHERENCIA: {adherence:.0f}% "
-                        f"({planned_count - len(missed_dates)}/{planned_count} días completados en 4 semanas)"
+                        f"({planned_count - len(missed_dates)}/{planned_count} días)"
                     )
-
-                    # Alertar si hay días perdidos recientes (últimas 2 semanas)
                     recent_missed = [d for d in missed_dates if (today - d).days <= 14]
                     if len(recent_missed) >= 2:
-                        lines.append(
-                            f"  ⚠️ ALERTA: {len(recent_missed)} días planificados sin completar en los últimos 14 días"
-                        )
+                        lines.append(f"  ⚠️ {len(recent_missed)} días sin completar en 14 días")
 
-                # ¿Hoy es día de entrenamiento?
                 if today.weekday() in planned_weekdays:
                     today_routine = next(
                         (r for r in routines if any(
@@ -268,116 +287,127 @@ class CoachService:
                         )),
                         None,
                     )
-                    today_name = _ALL_DAYS_EN[today.weekday()].capitalize()
                     if today_routine:
                         ex_list = ", ".join(e.name for e in today_routine.exercises[:4]) or "sin ejercicios"
-                        lines.append(f"HOY ({today_name}) ES DÍA DE ENTRENAMIENTO: {today_routine.name} → {ex_list}")
+                        day_name = _ALL_DAYS_EN[today.weekday()].capitalize()
+                        lines.append(f"HOY ({day_name}): {today_routine.name} → {ex_list}")
 
-                # Tendencia de volumen semana a semana
-                if workouts:
-                    week_vol: dict[int, float] = defaultdict(float)
-                    for w in workouts:
-                        if not w.date:
-                            continue
-                        wd = w.date.date() if hasattr(w.date, "date") else w.date
-                        week_num = (today - wd).days // 7
-                        for we in w.exercises:
-                            for s in we.sets:
-                                if s.weight and s.reps:
-                                    week_vol[week_num] += s.weight * s.reps
+                week_vol: dict[int, float] = defaultdict(float)
+                for w in workouts:
+                    if not w.date:
+                        continue
+                    wd = w.date.date() if hasattr(w.date, "date") else w.date
+                    wk = (today - wd).days // 7
+                    for we in w.exercises:
+                        for s in we.sets:
+                            if s.weight and s.reps:
+                                week_vol[wk] += s.weight * s.reps
+                vol_last, vol_prev = week_vol.get(1, 0), week_vol.get(2, 0)
+                if vol_last > 0 and vol_prev > 0:
+                    vol_change = (vol_last - vol_prev) / vol_prev * 100
+                    sign = "+" if vol_change >= 0 else ""
+                    trend = "↑" if vol_change >= 5 else ("↓" if vol_change <= -5 else "→")
+                    lines.append(
+                        f"VOLUMEN: {trend}{sign}{vol_change:.0f}% vs sem. anterior"
+                        + (" ⚠️ posible deload" if vol_change <= -20 else "")
+                    )
 
-                    vol_last = week_vol.get(1, 0)
-                    vol_prev = week_vol.get(2, 0)
-                    if vol_last > 0 and vol_prev > 0:
-                        vol_change = (vol_last - vol_prev) / vol_prev * 100
-                        sign = "+" if vol_change >= 0 else ""
-                        trend = "↑" if vol_change >= 5 else ("↓" if vol_change <= -5 else "→")
-                        lines.append(
-                            f"TENDENCIA DE VOLUMEN: {trend} {sign}{vol_change:.0f}% vs semana anterior"
-                            + (" ⚠️ posible fatiga o deload necesario" if vol_change <= -20 else "")
-                        )
-
-        # ── Insights de nutrición (últimos 7 días) ───────────────────────────
-        meals_result = await self.db.execute(
-            select(Meal)
-            .where(
-                Meal.user_id == user.id,
-                Meal.date >= today - timedelta(days=7),
-            )
-            .options(selectinload(Meal.foods).selectinload(MealFood.food))
-        )
-        meals = meals_result.scalars().all()
-
-        if meals:
-            daily: dict[str, list] = defaultdict(list)
-            for m in meals:
-                daily[str(m.date)].append(m)
-
-            days_tracked = len(daily)
-            daily_cals = [sum(m.total_calories or 0 for m in ms) for ms in daily.values()]
-            daily_prot = [sum(m.total_protein or 0 for m in ms) for ms in daily.values()]
-            daily_carb = [sum(m.total_carbs or 0 for m in ms) for ms in daily.values()]
-            daily_fat  = [sum(m.total_fat or 0 for m in ms) for ms in daily.values()]
-
-            avg_cal  = sum(daily_cals) / days_tracked
-            avg_prot = sum(daily_prot) / days_tracked
-            avg_carb = sum(daily_carb) / days_tracked
-            avg_fat  = sum(daily_fat) / days_tracked
-
-            lines.append(
-                f"NUTRICIÓN (últimos 7 días, {days_tracked}/7 días registrados): "
-                f"Promedio {avg_cal:.0f} kcal | P {avg_prot:.0f}g | C {avg_carb:.0f}g | G {avg_fat:.0f}g"
-            )
-
-            # Cumplimiento vs objetivos
-            if goals:
-                cal_pct  = avg_cal  / goals.calories_goal  * 100 if goals.calories_goal  else 0
-                prot_pct = avg_prot / goals.protein_goal   * 100 if goals.protein_goal   else 0
-                lines.append(
-                    f"  Cumplimiento: calorías {cal_pct:.0f}% | proteína {prot_pct:.0f}%"
+        # ── Tracking nutricional (últimos 7 días) ────────────────────────────
+        if f["nutrition"]:
+            meals_result = await self.db.execute(
+                select(Meal)
+                .where(
+                    Meal.user_id == user.id,
+                    Meal.date >= today - timedelta(days=7),
                 )
+                .options(selectinload(Meal.foods).selectinload(MealFood.food))
+            )
+            meals = meals_result.scalars().all()
 
-            # Alimentos más frecuentes
-            food_freq: dict[str, int] = defaultdict(int)
-            for m in meals:
-                for mf in m.foods:
-                    if mf.food:
-                        food_freq[mf.food.name] += 1
-            top_foods = sorted(food_freq.items(), key=lambda x: x[1], reverse=True)[:5]
-            if top_foods:
-                lines.append("  Alimentos frecuentes: " + ", ".join(f[0] for f in top_foods))
-        else:
-            lines.append("NUTRICIÓN: Sin registros en los últimos 7 días")
+            if meals:
+                daily: dict[str, list] = defaultdict(list)
+                for m in meals:
+                    daily[str(m.date)].append(m)
+                days_tracked = len(daily)
+                daily_cals = [sum(m.total_calories or 0 for m in ms) for ms in daily.values()]
+                daily_prot = [sum(m.total_protein or 0 for m in ms) for ms in daily.values()]
+                daily_carb = [sum(m.total_carbs or 0 for m in ms) for ms in daily.values()]
+                daily_fat  = [sum(m.total_fat  or 0 for m in ms) for ms in daily.values()]
+                avg_cal  = sum(daily_cals) / days_tracked
+                avg_prot = sum(daily_prot) / days_tracked
+                avg_carb = sum(daily_carb) / days_tracked
+                avg_fat  = sum(daily_fat)  / days_tracked
+                lines.append(
+                    f"NUTRICIÓN 7d ({days_tracked}/7 días): "
+                    f"{avg_cal:.0f}kcal | P{avg_prot:.0f}g | C{avg_carb:.0f}g | G{avg_fat:.0f}g"
+                )
+                if goals:
+                    cal_pct  = avg_cal  / goals.calories_goal * 100 if goals.calories_goal else 0
+                    prot_pct = avg_prot / goals.protein_goal  * 100 if goals.protein_goal  else 0
+                    lines.append(f"  Cumplimiento: kcal {cal_pct:.0f}% | proteína {prot_pct:.0f}%")
+                food_freq: dict[str, int] = defaultdict(int)
+                for m in meals:
+                    for mf in m.foods:
+                        if mf.food:
+                            food_freq[mf.food.name] += 1
+                top_foods = sorted(food_freq.items(), key=lambda x: x[1], reverse=True)[:4]
+                if top_foods:
+                    lines.append("  Frecuentes: " + ", ".join(f[0] for f in top_foods))
+            else:
+                lines.append("NUTRICIÓN: Sin registros en los últimos 7 días")
 
         return "\n".join(lines)
 
-    # Palabras que indican intención de crear/guardar una rutina
     _ROUTINE_CREATE_KEYWORDS = frozenset([
-        'rutina', 'plan', 'crea', 'crear', 'diseña', 'diseñar',
+        'rutina', 'crea', 'crear', 'diseña', 'diseñar',
         'planifica', 'planificar', 'programa', 'programar',
         'arma', 'armar', 'quiero empezar', 'quiero entrenar',
     ])
-    # Palabras de confirmación que deben buscar contexto de rutina en el historial
     _ROUTINE_CONFIRM_KEYWORDS = frozenset([
         'agrégala', 'agrega', 'agregar', 'guárdala', 'guarda', 'guardar',
         'añade', 'añadir', 'sí agrégala', 'sí', 'si', 'dale', 'hazlo',
         'perfecto', 'ok', 'listo', 'genial', 'adelante',
     ])
+    _NUTRITION_KEYWORDS = frozenset([
+        'comer', 'dieta', 'calorías', 'calorias', 'proteína', 'proteinas',
+        'carbohidrato', 'grasa', 'comida', 'alimento', 'nutrición', 'nutricion',
+        'macros', 'déficit', 'deficit', 'superávit', 'superavit', 'kcal',
+        'bulking', 'cutting', 'qué como', 'qué comer', 'desayuno', 'almuerzo', 'cena',
+    ])
+    _ADAPTIVE_KEYWORDS = frozenset([
+        'fatiga', 'cansado', 'descanso', 'recuperar', 'recuperacion', 'recuperación',
+        'perdí', 'perdi', 'ajustar', 'ajusta', 'adherencia',
+        'falté', 'falte', 'no pude', 'días perdidos', 'dias perdidos',
+        'semana pasada', 'esta semana', 'deload',
+    ])
+    _WORKOUT_KEYWORDS = frozenset([
+        'ejercicio', 'entrené', 'entrenamiento', 'serie', 'repeticion', 'repetición',
+        'progresión', 'progresion', 'fuerza', 'hipertrofia', 'músculo', 'musculo',
+        'banca', 'sentadilla', 'dominada', 'volumen', 'gym', 'gimnasio',
+        'última sesión', 'ultima sesion', 'cuánto levanto',
+    ])
+
+    def _detect_intent(self, message: str, history: list[dict]) -> str:
+        """Clasifica la intención del mensaje para construir contexto mínimo."""
+        msg = message.lower()
+
+        if self._is_routine_request(message, history):
+            return "routine"
+        if any(k in msg for k in self._NUTRITION_KEYWORDS):
+            return "nutrition"
+        if any(k in msg for k in self._ADAPTIVE_KEYWORDS):
+            return "adaptive"
+        if any(k in msg for k in self._WORKOUT_KEYWORDS):
+            return "workout"
+        return "general"
 
     def _is_routine_request(self, message: str, history: list[dict]) -> bool:
         msg_lower = message.lower().strip()
-
-        # Coincidencia directa en el mensaje actual
         if any(k in msg_lower for k in self._ROUTINE_CREATE_KEYWORDS):
             return True
-
-        # Confirmación + contexto de rutina en TODO el historial
         if any(k in msg_lower for k in self._ROUTINE_CONFIRM_KEYWORDS):
-            full_history = " ".join(
-                m.get("content", "").lower() for m in history
-            )
+            full_history = " ".join(m.get("content", "").lower() for m in history)
             return any(k in full_history for k in self._ROUTINE_CREATE_KEYWORDS)
-
         return False
 
     def _build_exercises_catalog(self, exercises: list) -> str:
@@ -674,16 +704,20 @@ class CoachService:
         if not self._client:
             return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY al archivo .env."
 
-        user_context = await self._build_user_context(user)
+        try:
+            user_context = await self._build_user_context(user, intent="adaptive")
+        except Exception:
+            logger.warning("Error building context for proactive insight", exc_info=True)
+            user_context = "CONTEXTO: Error temporal al cargar datos del usuario."
 
         prompt = (
             "Analiza los datos del usuario y genera UNA recomendación adaptativa concreta. "
-            "Prioridad: (1) días de entrenamiento perdidos recientemente → cómo retomar, "
-            "(2) volumen bajando o fatiga → deload o descanso, "
+            "Prioridad: (1) días perdidos recientemente → cómo retomar, "
+            "(2) volumen bajo o fatiga → deload o descanso, "
             "(3) buena progresión → qué sigue, "
-            "(4) hoy es día de entrenamiento planificado → motiva con detalle. "
-            "Si no hay datos de entrenamiento → pide que registre su primera sesión. "
-            "Máximo 3-4 líneas. Sin saludos. Comienza directo con la observación."
+            "(4) hoy es día de entrenamiento → motiva con detalle. "
+            "Sin datos → pide registrar la primera sesión. "
+            "Máximo 3-4 líneas. Sin saludos. Directo a la observación."
         )
 
         messages = [
@@ -696,11 +730,20 @@ class CoachService:
         if not self._client and not self._groq_client:
             return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.", []
 
-        user_context = await self._build_user_context(user)
-        wants_routine = self._is_routine_request(message, history)
+        intent = self._detect_intent(message, history)
 
-        if wants_routine:
+        # Fix 2: capturar errores de DB al construir contexto
+        try:
+            user_context = await self._build_user_context(user, intent=intent)
+        except Exception:
+            logger.warning("Error building user context for intent=%s", intent, exc_info=True)
+            user_context = "CONTEXTO: Error temporal al cargar datos. Responde con la información disponible."
+
+        if intent == "routine":
+            # Fix 1: validar que el catálogo no esté vacío
             exercises = await ExerciseService(self.db).get_all_exercises(user.id)
+            if not exercises:
+                return "No hay ejercicios disponibles en el catálogo todavía. Contacta al administrador para que ejecute el seed de ejercicios.", []
             exercises_catalog = self._build_exercises_catalog(exercises)
             system_content = (
                 SYSTEM_PROMPT
@@ -716,12 +759,24 @@ class CoachService:
             llm_messages.append({"role": msg["role"], "content": msg["content"]})
         llm_messages.append({"role": "user", "content": message})
 
-        max_tok = 2500 if wants_routine else 800
-        raw = await self._call_groq(llm_messages, max_tokens=max_tok, temperature=0.7)
-        if not raw:
-            raw = await self._call_llm(llm_messages, max_tokens=max_tok, temperature=0.7)
+        max_tok = 2500 if intent == "routine" else 512
 
-        logger.warning("Coach raw (routine=%s):\n%s", wants_routine, raw[:2000])
+        # Fix 3: si Groq falla por conexión, no reintentar con OpenRouter (ya sabes que no hay red)
+        groq_no_internet = False
+        raw = None
+        if self._groq_client:
+            try:
+                raw = await self._call_groq(llm_messages, max_tokens=max_tok, temperature=0.7)
+            except APIConnectionError:
+                groq_no_internet = True
+                logger.warning("Groq: sin conexión, omitiendo OpenRouter")
+
+        if not raw and not groq_no_internet:
+            raw = await self._call_llm(llm_messages, max_tokens=max_tok, temperature=0.7)
+        elif not raw and groq_no_internet:
+            raw = "📶 Sin conexión a internet. Verifica tu red e intenta de nuevo."
+
+        logger.warning("Coach raw (intent=%s):\n%s", intent, raw[:2000])
 
         clean_text, actions = await self._parse_and_execute_actions(raw, user)
         return clean_text, actions
