@@ -253,20 +253,19 @@ export default function CoachChat({ navigateTo }) {
     return () => window.removeEventListener('resize', handler)
   }, [])
 
-  // Ancla el panel al visual viewport real (corrige el teclado en iOS Safari)
+  // Reduce la altura del panel cuando el teclado aparece en iOS
+  // top: 0 siempre fijo — solo height cambia para que el borde inferior quede sobre el teclado
   useEffect(() => {
     const vv = window.visualViewport
     if (!isMobile || !open || !vv) {
       setVp({ top: 0, height: window.innerHeight })
       return
     }
-    const update = () => setVp({ top: Math.max(0, vv.offsetTop), height: vv.height })
+    const update = () => setVp({ top: 0, height: vv.height })
     vv.addEventListener('resize', update)
-    vv.addEventListener('scroll', update)
     update()
     return () => {
       vv.removeEventListener('resize', update)
-      vv.removeEventListener('scroll', update)
       setVp({ top: 0, height: window.innerHeight })
     }
   }, [isMobile, open])
@@ -350,7 +349,7 @@ export default function CoachChat({ navigateTo }) {
   const panelStyle = isMobile
     ? {
         position: 'fixed',
-        top: vp.top,
+        top: 0,
         left: 0,
         right: 0,
         height: vp.height,
@@ -541,7 +540,7 @@ export default function CoachChat({ navigateTo }) {
           {/* Input */}
           <div
             style={{
-              padding: isMobile && vp.top === 0
+              padding: isMobile
                 ? '12px 16px calc(12px + env(safe-area-inset-bottom))'
                 : '12px 16px',
               borderTop: '1px solid var(--gray-800)',
