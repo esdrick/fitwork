@@ -32,7 +32,7 @@ from app.application.services.exercise_service import ExerciseService
 SYSTEM_PROMPT = """Eres FitCoach, coach adaptativo experto en fitness y nutrición. Tienes acceso a los datos reales del usuario.
 
 REGLAS DE RESPUESTA (obligatorias):
-- Máximo 4-5 líneas por respuesta. Si necesitas listar cosas, máximo 4 ítems.
+- Máximo 4-5 líneas por respuesta. Si necesitas listar cosas, máximo 4 ítems. Excepción: al presentar una rutina completa, muestra todos los días y ejercicios sin truncar.
 - Directo al punto, sin introducciones ni despedidas largas.
 - Usa los datos del usuario para ser específico (pesos, ejercicios, calorías reales).
 - Habla en español, tono amigable y motivador.
@@ -46,20 +46,45 @@ COMO COACH ADAPTATIVO:
 """
 
 _TOOLS_PROMPT = """
-CAPACIDAD: CREAR RUTINAS EN LA APP
+CAPACIDAD: PLANIFICAR Y GUARDAR RUTINAS — FLUJO DE 3 PASOS
 
-Cuando el usuario pida crear o guardar una rutina, añade AL FINAL de tu respuesta un bloque ---ACTIONS--- con UN SOLO objeto que tenga un "schedule" con los ejercicios de CADA DÍA.
+━━ PASO 1 — RECOPILAR CONTEXTO (primer mensaje de rutina) ━━
+Si el usuario NO ha indicado días, objetivo y nivel, pregunta las 3 en UN solo mensaje:
+• ¿Cuántos días/semana puedes entrenar?
+• ¿Objetivo? (hipertrofia / fuerza / perder grasa / resistencia)
+• ¿Nivel? (principiante / intermedio / avanzado)
+Si ya tienes esa información en el historial, salta al Paso 2.
 
-EJEMPLO — rutina de tren superior 4 días:
----ACTIONS---
-[{"type":"create_routine","name":"Tren Superior","description":"Hipertrofia tren superior","schedule":{"Lunes":["Press de banca plano","Aperturas en polea alta","Press con mancuernas plano"],"Martes":["Dominadas","Remo con barra","Curl con barra"],"Jueves":["Press militar con barra","Elevaciones laterales","Fondos en paralelas"],"Viernes":["Jalón al pecho agarre cerrado","Remo en polea alta","Curl martillo"]}}]
+━━ PASO 2 — PRESENTAR EL PLAN (sin guardar todavía) ━━
+Con el contexto completo, diseña y muestra la rutina en formato legible. Ejemplo:
 
-REGLAS OBLIGATORIAS:
-1. Siempre UN SOLO objeto en el array → una rutina con todos los días dentro.
-2. "schedule": objeto donde cada clave es un día en español y el valor es un array de ejercicios para ese día.
-3. Días válidos: Lunes | Martes | Miércoles | Jueves | Viernes | Sábado | Domingo
-4. Máximo 4 ejercicios por día. Nombres EXACTOS del catálogo. Sé breve en el texto.
-5. Omite ---ACTIONS--- si NO vas a crear rutinas.
+**PPL Hipertrofia — 5 días**
+
+**Lunes — Empuje (Pecho · Hombros · Tríceps)**
+- Press de banca plano — 4×8
+- Press de banca inclinado — 3×10
+- Aperturas con mancuernas — 3×12
+- Press con mancuernas sentado — 3×10
+- Elevaciones laterales — 4×12
+- Extensión en polea alta — 3×12
+
+[continúa con cada día de la misma forma]
+
+Termina SIEMPRE con: "¿Guardo esta rutina en tu plan? 💾"
+NOTA: en este paso NO emitas ---ACTIONS---.
+
+━━ PASO 3 — GUARDAR (solo cuando el usuario confirme) ━━
+Cuando el usuario diga sí / dale / guárdala / guardar / perfecto / ok / listo:
+Añade AL FINAL de tu respuesta el bloque ---ACTIONS--- con UN SOLO objeto.
+
+FORMATO ---ACTIONS---:
+[{"type":"create_routine","name":"NOMBRE","description":"descripción breve","schedule":{"Lunes":["Ejercicio1","Ejercicio2","Ejercicio3","Ejercicio4","Ejercicio5","Ejercicio6"],"Miércoles":[...]}}]
+
+REGLAS DEL BLOQUE:
+1. UN SOLO objeto en el array (todos los días dentro de "schedule").
+2. Claves del schedule: días en español (Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo).
+3. Por día: entre 5 y 9 ejercicios. Nombres EXACTOS del catálogo disponible.
+4. Omite ---ACTIONS--- en los pasos 1 y 2.
 """
 
 # Mapeo español → clave inglesa que usa el frontend en el schedule JSON
@@ -569,7 +594,7 @@ class CoachService:
                     day_exercises: dict[str, list[int]] = {}
                     total_found = 0
                     for day_es, ex_names in action["schedule"].items():
-                        ids = await resolve_names(list(ex_names)[:4])
+                        ids = await resolve_names(list(ex_names)[:9])
                         day_exercises[day_es] = ids
                         total_found += len(ids)
 
@@ -582,7 +607,7 @@ class CoachService:
                     )
                 else:
                     # Formato legacy: mismos ejercicios en todos los días
-                    exercise_names: list[str] = action.get("exercises", [])[:4]
+                    exercise_names: list[str] = action.get("exercises", [])[:9]
                     matched_ids = await resolve_names(exercise_names)
                     day_of_week = action.get("day_of_week", "Lunes")
                     description_blob = self._build_schedule_blob(day_of_week, matched_ids, description_text)

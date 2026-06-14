@@ -29,6 +29,8 @@ import {
   RefreshCw,
   Heart,
   Zap,
+  Bot,
+  Gem,
 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
@@ -356,6 +358,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('wellness')} className="icon-btn hide-mobile" title="Bienestar">
             <Heart className="w-5 h-5" />
           </button>
+          <button onClick={() => navigateTo('coach')} className="icon-btn hide-mobile" title="FitCoach IA" style={{ color: 'var(--gold)' }}>
+            <Bot className="w-5 h-5" />
+          </button>
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
@@ -464,6 +469,59 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   </div>
                 </div>
                 <ChevronRight className="btn-arrow w-6 h-6" />
+              </button>
+
+              <button
+                onClick={() => navigateTo('coach')}
+                className="btn btn-full"
+                style={{
+                  border: '1px solid var(--gold)',
+                  background: 'linear-gradient(135deg, rgba(212,175,55,0.14) 0%, rgba(212,175,55,0.04) 100%)',
+                  boxShadow: '0 0 16px rgba(212,175,55,0.12), inset 0 1px 0 rgba(212,175,55,0.2)',
+                }}
+              >
+                <div className="btn-content">
+                  <div style={{ position: 'relative', flexShrink: 0 }}>
+                    <div className="btn-icon" style={{
+                      background: 'linear-gradient(135deg, #d4af37 0%, #f5d87a 50%, #b8960c 100%)',
+                      color: '#1a1400',
+                    }}>
+                      <Bot className="w-6 h-6" />
+                    </div>
+                    <div style={{
+                      position: 'absolute',
+                      bottom: '-3px',
+                      right: '-3px',
+                      width: '16px',
+                      height: '16px',
+                      borderRadius: '50%',
+                      background: 'var(--gray-900)',
+                      border: '1px solid var(--gold)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                      <Gem size={9} color="var(--gold)" />
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="btn-title" style={{ color: 'var(--gold)' }}>FITCOACH</div>
+                      <span style={{
+                        fontSize: '9px',
+                        fontWeight: 700,
+                        letterSpacing: '0.8px',
+                        color: '#1a1400',
+                        background: 'linear-gradient(135deg, #d4af37, #f5d87a)',
+                        padding: '2px 5px',
+                        borderRadius: '4px',
+                        lineHeight: 1,
+                      }}>IA</span>
+                    </div>
+                    <p className="btn-sub">Análisis y rutinas con IA</p>
+                  </div>
+                </div>
+                <ChevronRight className="btn-arrow w-6 h-6" style={{ color: 'var(--gold)' }} />
               </button>
             </div>
 

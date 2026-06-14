@@ -1,0 +1,433 @@
+import { useState, useRef, useEffect } from 'react'
+import { coachService } from '../services/coach'
+import {
+  ArrowLeft, Send, Loader2, Bot, User,
+  Sparkles, Dumbbell, Zap, TrendingUp,
+  CheckCircle, ArrowRight,
+} from 'lucide-react'
+
+const WELCOME_MESSAGE = {
+  role: 'assistant',
+  content: '¡Hola! Soy FitCoach 💪\n\n¿Qué deseas hacer hoy?',
+}
+
+const QUICK_ACTIONS = [
+  { label: 'Analizar mi semana',           icon: Sparkles,   type: 'insight' },
+  { label: 'Planifica una rutina para mí', icon: Dumbbell,   type: 'chat'    },
+  { label: '¿Hay señales de fatiga?',      icon: Zap,        type: 'chat'    },
+  { label: '¿Cómo va mi progresión?',      icon: TrendingUp, type: 'chat'    },
+]
+
+function inlineMarkdown(text) {
+  const parts = []
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
+  let last = 0
+  let match
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) parts.push(text.slice(last, match.index))
+    if (match[0].startsWith('**')) {
+      parts.push(<strong key={match.index} style={{ fontWeight: 600 }}>{match[2]}</strong>)
+    } else {
+      parts.push(<em key={match.index}>{match[3]}</em>)
+    }
+    last = match.index + match[0].length
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
+}
+
+function renderMarkdown(text) {
+  const lines = text.split('\n')
+  const elements = []
+  let key = 0
+  for (const line of lines) {
+    if (line.trim() === '') { elements.push(<br key={key++} />); continue }
+    const listMatch = line.match(/^[\s]*[-•]\s+(.+)/)
+    if (listMatch) {
+      elements.push(
+        <div key={key++} style={{ display: 'flex', gap: '6px', alignItems: 'baseline', marginBottom: '2px' }}>
+          <span style={{ color: 'var(--gold)', flexShrink: 0, fontSize: '10px' }}>▸</span>
+          <span>{inlineMarkdown(listMatch[1])}</span>
+        </div>
+      )
+      continue
+    }
+    elements.push(<div key={key++}>{inlineMarkdown(line)}</div>)
+  }
+  return elements
+}
+
+function MessageBubble({ msg }) {
+  const isUser = msg.role === 'user'
+  const isError = !!msg.isError
+  return (
+    <div style={{
+      display: 'flex',
+      justifyContent: isUser ? 'flex-end' : 'flex-start',
+      gap: '8px',
+      alignItems: 'flex-start',
+      marginBottom: '14px',
+    }}>
+      {!isUser && (
+        <div style={{
+          width: '30px', height: '30px', borderRadius: '50%',
+          background: isError ? 'rgba(192,57,43,0.3)' : 'var(--gold)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0, marginTop: '2px',
+        }}>
+          <Bot size={15} color={isError ? 'var(--red)' : 'var(--black)'} />
+        </div>
+      )}
+      <div style={{
+        maxWidth: '78%',
+        padding: '11px 15px',
+        borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+        background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-800)',
+        border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
+        color: isUser ? 'var(--black)' : 'var(--white)',
+        fontSize: '14px',
+        lineHeight: '1.6',
+        wordBreak: 'break-word',
+      }}>
+        {isUser ? msg.content : renderMarkdown(msg.content)}
+      </div>
+      {isUser && (
+        <div style={{
+          width: '30px', height: '30px', borderRadius: '50%',
+          background: 'var(--gray-700)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0, marginTop: '2px',
+        }}>
+          <User size={15} color="var(--gray-300)" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function RoutineCreatedCard({ action, onNavigate }) {
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid var(--green)', background: 'rgba(39,174,96,0.08)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <CheckCircle size={14} color="var(--green)" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--green)' }}>Rutina creada</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {action.name} · {action.day_of_week} · {action.exercise_count} ejercicios
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: 'var(--green)',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function TypingIndicator() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '14px' }}>
+      <div style={{
+        width: '30px', height: '30px', borderRadius: '50%', background: 'var(--gold)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+      }}>
+        <Bot size={15} color="var(--black)" />
+      </div>
+      <div style={{
+        padding: '13px 16px', borderRadius: '18px 18px 18px 4px',
+        background: 'var(--gray-800)', display: 'flex', gap: '5px', alignItems: 'center',
+      }}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} style={{
+            width: '7px', height: '7px', borderRadius: '50%',
+            background: 'var(--gray-400)', display: 'inline-block',
+            animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+          }} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function CoachChatPage({ navigateTo }) {
+  const [messages, setMessages] = useState([WELCOME_MESSAGE])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [insightLoading, setInsightLoading] = useState(false)
+  const bottomRef = useRef(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading, insightLoading])
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  const addErrorBubble = (text) =>
+    setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
+
+  const fetchInsight = async () => {
+    if (insightLoading || loading) return
+    setInsightLoading(true)
+    try {
+      const reply = await coachService.getInsight()
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }])
+    } catch {
+      addErrorBubble('❌ No se pudo obtener el análisis. Verifica tu conexión e intenta de nuevo.')
+    } finally {
+      setInsightLoading(false)
+    }
+  }
+
+  const sendChip = (text) => {
+    const userMsg = { role: 'user', content: text }
+    const newMessages = [...messages, userMsg]
+    setMessages(newMessages)
+    setLoading(true)
+    const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+    coachService
+      .chat(text, history)
+      .then(({ response, actions }) =>
+        setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+      )
+      .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
+      .finally(() => setLoading(false))
+  }
+
+  const send = async () => {
+    const text = input.trim()
+    if (!text || loading) return
+    const userMsg = { role: 'user', content: text }
+    const newMessages = [...messages, userMsg]
+    setMessages(newMessages)
+    setInput('')
+    setLoading(true)
+    try {
+      const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+      const { response, actions } = await coachService.chat(text, history)
+      setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+    } catch {
+      addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      send()
+    }
+  }
+
+  return (
+    <>
+      <style>{`
+        @keyframes coachPulse {
+          0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+          40%            { opacity: 1;   transform: scale(1);   }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to   { transform: rotate(360deg); }
+        }
+      `}</style>
+
+      {/* 100dvh se encoge solo cuando el teclado aparece en móvil */}
+      <div style={{
+        height: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        background: 'var(--gray-900)',
+        overflow: 'hidden',
+      }}>
+
+        {/* ── Header ── */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: 'calc(14px + env(safe-area-inset-top)) 16px 14px',
+          borderBottom: '1px solid var(--gray-800)',
+          background: 'var(--gray-900)',
+          flexShrink: 0,
+        }}>
+          <button
+            onClick={() => navigateTo('dashboard')}
+            style={{
+              background: 'var(--gray-800)',
+              border: 'none', color: 'var(--gray-300)',
+              cursor: 'pointer', display: 'flex',
+              alignItems: 'center', justifyContent: 'center',
+              padding: '10px', borderRadius: '12px',
+              touchAction: 'manipulation', flexShrink: 0,
+            }}
+          >
+            <ArrowLeft size={20} />
+          </button>
+
+          <div style={{
+            width: '38px', height: '38px', borderRadius: '50%',
+            background: 'var(--gold)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            <Bot size={19} color="var(--black)" />
+          </div>
+
+          <div>
+            <div style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '16px', letterSpacing: '1.5px', color: 'var(--white)',
+            }}>
+              FITCOACH
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{
+                width: '6px', height: '6px', borderRadius: '50%',
+                background: 'var(--green)', display: 'inline-block',
+              }} />
+              IA activa
+            </div>
+          </div>
+        </div>
+
+        {/* ── Mensajes ── */}
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '16px 16px 8px',
+          scrollbarWidth: 'thin',
+          scrollbarColor: 'var(--gray-700) transparent',
+          WebkitOverflowScrolling: 'touch',
+        }}>
+          {messages.map((msg, i) => (
+            <div key={i}>
+              {(msg.content || (!msg.content && !msg.actions?.length)) && (
+                <MessageBubble msg={msg} />
+              )}
+              {msg.actions?.map((action, j) =>
+                action.type === 'routine_created' ? (
+                  <RoutineCreatedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('routines')}
+                  />
+                ) : null
+              )}
+            </div>
+          ))}
+
+          {messages.length === 1 && !loading && !insightLoading && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
+              {QUICK_ACTIONS.map(({ label, icon: Icon, type }) => (
+                <button
+                  key={label}
+                  onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
+                  style={{
+                    width: '100%', padding: '15px 16px',
+                    borderRadius: '14px',
+                    border: '1px solid var(--gold)',
+                    background: 'rgba(212,175,55,0.08)',
+                    color: 'var(--gold)',
+                    fontSize: '14px', fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '10px',
+                    textAlign: 'left',
+                    touchAction: 'manipulation',
+                    transition: 'background 0.2s',
+                  }}
+                  onTouchStart={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.18)')}
+                  onTouchEnd={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                >
+                  <Icon size={16} style={{ flexShrink: 0 }} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(loading || insightLoading) && <TypingIndicator />}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* ── Input ── */}
+        <div style={{
+          padding: '10px 12px calc(10px + env(safe-area-inset-bottom))',
+          borderTop: '1px solid var(--gray-800)',
+          display: 'flex', gap: '8px', alignItems: 'flex-end',
+          flexShrink: 0, background: 'var(--gray-900)',
+        }}>
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKey}
+            placeholder="Escribe tu pregunta..."
+            disabled={loading || insightLoading}
+            rows={1}
+            inputMode="text"
+            enterKeyHint="send"
+            style={{
+              flex: 1,
+              background: 'var(--gray-800)',
+              border: '1px solid var(--gray-700)',
+              borderRadius: '16px',
+              padding: '13px 16px',
+              color: 'var(--white)',
+              fontSize: '16px',
+              resize: 'none',
+              fontFamily: 'var(--font-body)',
+              lineHeight: '1.4',
+              maxHeight: '120px',
+              outline: 'none',
+              transition: 'border-color 0.2s',
+              touchAction: 'manipulation',
+            }}
+            onFocus={(e) => (e.target.style.borderColor = 'var(--gold)')}
+            onBlur={(e) => (e.target.style.borderColor = 'var(--gray-700)')}
+            onInput={(e) => {
+              e.target.style.height = 'auto'
+              e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
+            }}
+          />
+          <button
+            onClick={send}
+            disabled={loading || insightLoading || !input.trim()}
+            style={{
+              width: '50px', height: '50px',
+              borderRadius: '16px', border: 'none',
+              background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
+              color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
+              cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
+            }}
+          >
+            {loading
+              ? <Loader2 size={19} style={{ animation: 'spin 1s linear infinite' }} />
+              : <Send size={19} />
+            }
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

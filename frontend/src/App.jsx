@@ -9,7 +9,7 @@ import Workouts from './pages/Workouts'
 import Nutrition from './pages/Nutrition'
 import Profile from './pages/Profile'
 import Wellness from './pages/Wellness'
-import CoachChat from './components/CoachChat'
+import CoachChatPage from './pages/CoachChatPage'
 import { OfflineBanner } from './components/OfflineBanner'
 import { Dumbbell } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
@@ -283,6 +283,9 @@ function App() {
     case 'profile':
       page = <Profile navigateTo={navigateTo} onLogout={logout} />
       break
+    case 'coach':
+      page = <CoachChatPage navigateTo={navigateTo} />
+      break
     case 'dashboard':
     default:
       page = <Dashboard navigateTo={navigateTo} onLogout={logout} />
@@ -291,7 +294,6 @@ function App() {
   return (
     <>
       {page}
-      <CoachChat navigateTo={navigateTo} />
       <OfflineBanner />
     </>
   )
