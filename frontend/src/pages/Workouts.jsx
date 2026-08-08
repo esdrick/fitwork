@@ -977,8 +977,112 @@ export default function Workouts({ navigateTo, onLogout }) {
                     {sets.map((set, si) => (
                       <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
                         <div className="exercise-row-num">{si+1}</div>
-                        <input className="input-small" type="number" placeholder="—" value={set.weight} onChange={e => updateSet(ei,si,'weight',e.target.value)} disabled={set.completed} />
-                        <input className="input-small" type="number" placeholder="—" value={set.reps} onChange={e => updateSet(ei,si,'reps',e.target.value)} disabled={set.completed} />
+                        {/* Stepper KG */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flex: 1, minWidth: 0 }}>
+                          <button
+                            type="button"
+                            disabled={set.completed}
+                            onClick={() => {
+                              const val = parseFloat(set.weight) || 0
+                              const newVal = Math.max(0, Math.round((val - 2.5) * 10) / 10)
+                              updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
+                            }}
+                            style={{
+                              width: '22px', height: '36px', flexShrink: 0,
+                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
+                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              userSelect: 'none', padding: 0
+                            }}
+                            title="Restar 2.5 kg"
+                          >
+                            −
+                          </button>
+                          <input
+                            className="input-small"
+                            type="number"
+                            step="0.5"
+                            placeholder="—"
+                            value={set.weight}
+                            onChange={e => updateSet(ei, si, 'weight', e.target.value)}
+                            disabled={set.completed}
+                            style={{ textAlign: 'center', padding: '4px 2px', minWidth: 0, flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            disabled={set.completed}
+                            onClick={() => {
+                              const val = parseFloat(set.weight) || 0
+                              const newVal = Math.round((val + 2.5) * 10) / 10
+                              updateSet(ei, si, 'weight', String(newVal))
+                            }}
+                            style={{
+                              width: '22px', height: '36px', flexShrink: 0,
+                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
+                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              userSelect: 'none', padding: 0
+                            }}
+                            title="Sumar 2.5 kg"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        {/* Stepper REPS */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flex: 1, minWidth: 0 }}>
+                          <button
+                            type="button"
+                            disabled={set.completed}
+                            onClick={() => {
+                              const val = parseInt(set.reps) || 0
+                              const newVal = Math.max(1, val - 1)
+                              updateSet(ei, si, 'reps', String(newVal))
+                            }}
+                            style={{
+                              width: '22px', height: '36px', flexShrink: 0,
+                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
+                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              userSelect: 'none', padding: 0
+                            }}
+                            title="Restar 1 rep"
+                          >
+                            −
+                          </button>
+                          <input
+                            className="input-small"
+                            type="number"
+                            placeholder="—"
+                            value={set.reps}
+                            onChange={e => updateSet(ei, si, 'reps', e.target.value)}
+                            disabled={set.completed}
+                            style={{ textAlign: 'center', padding: '4px 2px', minWidth: 0, flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            disabled={set.completed}
+                            onClick={() => {
+                              const val = parseInt(set.reps) || 0
+                              const newVal = val + 1
+                              updateSet(ei, si, 'reps', String(newVal))
+                            }}
+                            style={{
+                              width: '22px', height: '36px', flexShrink: 0,
+                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
+                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              userSelect: 'none', padding: 0
+                            }}
+                            title="Sumar 1 rep"
+                          >
+                            +
+                          </button>
+                        </div>
                         <input className="input-small" type="number" placeholder="—" min="1" max="10" value={set.rpe} onChange={e => updateSet(ei,si,'rpe',e.target.value)} disabled={set.completed} />
                         <button className={`exercise-row-check-btn${set.completed ? ' done' : ''}`} onClick={() => toggleSetComplete(ei,si)}>
                           {set.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
