@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -18,7 +18,7 @@
         document.documentElement.setAttribute('data-theme', t);
         document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0a0a0a' : '#f5f3ee';
       } catch(e) {
-        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-theme', 'dark');
       }
     </script>
   </head>

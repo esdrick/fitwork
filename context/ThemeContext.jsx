@@ -7,14 +7,9 @@ const ThemeContext = createContext()
 const THEME_COLORS = { light: '#f5f3ee', dark: '#0a0a0a' }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState('dark')
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('theme') || 'dark'
-      setTheme(saved)
-    } catch {}
-  }, [])
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('theme') || 'dark' } catch { return 'dark' }
+  })
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)

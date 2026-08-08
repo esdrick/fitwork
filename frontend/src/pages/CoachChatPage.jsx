@@ -305,7 +305,7 @@ export default function CoachChatPage({ navigateTo }) {
         width: '100vw',
         display: 'flex',
         flexDirection: 'column',
-        background: 'var(--gray-900)',
+        background: 'var(--black)',
         overflow: 'hidden',
         zIndex: 9999,
         overscrollBehavior: 'none',
@@ -317,8 +317,8 @@ export default function CoachChatPage({ navigateTo }) {
           alignItems: 'center',
           gap: '12px',
           padding: 'calc(12px + env(safe-area-inset-top, 0px)) 16px 12px',
-          borderBottom: '1px solid var(--gray-800)',
-          background: 'rgba(17, 17, 17, 0.92)',
+          borderBottom: '1px solid var(--gray-700)',
+          background: 'var(--header-bg)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           flexShrink: 0,
@@ -328,7 +328,7 @@ export default function CoachChatPage({ navigateTo }) {
             onClick={() => navigateTo('dashboard')}
             style={{
               background: 'var(--gray-800)',
-              border: 'none', color: 'var(--gray-300)',
+              border: 'none', color: 'var(--white)',
               cursor: 'pointer', display: 'flex',
               alignItems: 'center', justifyContent: 'center',
               padding: '10px', borderRadius: '12px',
@@ -344,7 +344,7 @@ export default function CoachChatPage({ navigateTo }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <Bot size={19} color="var(--black)" />
+            <Bot size={19} color="#0a0a0a" />
           </div>
 
           <div>
@@ -429,10 +429,12 @@ export default function CoachChatPage({ navigateTo }) {
         {/* ── Input Bar Flotante ── */}
         <div style={{
           padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))',
-          borderTop: '1px solid var(--gray-800)',
+          borderTop: '1px solid var(--gray-700)',
           display: 'flex', gap: '10px', alignItems: 'flex-end',
-          flexShrink: 0, background: 'var(--gray-900)',
-          boxShadow: '0 -4px 20px rgba(0,0,0,0.3)',
+          flexShrink: 0, background: 'var(--header-bg)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
         }}>
           <textarea
             ref={inputRef}

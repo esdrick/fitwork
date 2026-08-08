@@ -980,7 +980,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                       <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
                         <div className="exercise-row-num">{si+1}</div>
                         {/* Stepper KG */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'stretch', height: '38px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                           <button
                             type="button"
                             disabled={set.completed}
@@ -990,9 +990,10 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
                             }}
                             style={{
-                              width: '22px', height: '36px', flexShrink: 0,
-                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              width: '28px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              border: 'none', borderRight: '1px solid var(--gray-700)',
+                              cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
@@ -1002,14 +1003,13 @@ export default function Workouts({ navigateTo, onLogout }) {
                             −
                           </button>
                           <input
-                            className="input-small"
                             type="number"
                             step="0.5"
                             placeholder="—"
                             value={set.weight}
                             onChange={e => updateSet(ei, si, 'weight', e.target.value)}
                             disabled={set.completed}
-                            style={{ textAlign: 'center', padding: '4px 2px', minWidth: 0, flex: 1 }}
+                            style={{ textAlign: 'center', flex: 1, width: '100%', background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '16px', fontWeight: 600, padding: 0, outline: 'none' }}
                           />
                           <button
                             type="button"
@@ -1020,9 +1020,10 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'weight', String(newVal))
                             }}
                             style={{
-                              width: '22px', height: '36px', flexShrink: 0,
-                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              width: '28px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              border: 'none', borderLeft: '1px solid var(--gray-700)',
+                              cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
@@ -1034,7 +1035,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                         </div>
 
                         {/* Stepper REPS */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'stretch', height: '38px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                           <button
                             type="button"
                             disabled={set.completed}
@@ -1044,9 +1045,10 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '22px', height: '36px', flexShrink: 0,
-                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              width: '28px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              border: 'none', borderRight: '1px solid var(--gray-700)',
+                              cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
@@ -1056,13 +1058,12 @@ export default function Workouts({ navigateTo, onLogout }) {
                             −
                           </button>
                           <input
-                            className="input-small"
                             type="number"
                             placeholder="—"
                             value={set.reps}
                             onChange={e => updateSet(ei, si, 'reps', e.target.value)}
                             disabled={set.completed}
-                            style={{ textAlign: 'center', padding: '4px 2px', minWidth: 0, flex: 1 }}
+                            style={{ textAlign: 'center', flex: 1, width: '100%', background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '16px', fontWeight: 600, padding: 0, outline: 'none' }}
                           />
                           <button
                             type="button"
@@ -1073,9 +1074,10 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '22px', height: '36px', flexShrink: 0,
-                              background: 'var(--gray-800)', border: '1px solid var(--gray-700)',
-                              borderRadius: 'var(--radius-sm)', cursor: set.completed ? 'not-allowed' : 'pointer',
+                              width: '28px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              border: 'none', borderLeft: '1px solid var(--gray-700)',
+                              cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
