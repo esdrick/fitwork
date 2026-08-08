@@ -35,13 +35,11 @@ export default function GlobalError({ error, reset }) {
         </div>
 
         <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', letterSpacing: '2px', color: 'var(--white)', marginBottom: '8px' }}>
-          CONEXIÓN NO DISPONIBLE
+          {error?.message?.toLowerCase().includes('fetch') || error?.message?.toLowerCase().includes('network') ? 'CONEXIÓN NO DISPONIBLE' : 'ERROR EN LA APLICACIÓN'}
         </div>
 
         <p style={{ fontSize: '13px', color: 'var(--gray-400)', lineHeight: '1.6', marginBottom: '20px' }}>
-          No pudimos conectar con el servidor o la base de datos de Supabase.
-          <br />
-          Es posible que la base de datos esté **pausada** o no haya conexión a Internet.
+          Ocurrió un error inesperado al procesar la aplicación.
         </p>
 
         {error?.message && (

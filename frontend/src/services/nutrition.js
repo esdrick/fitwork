@@ -1,7 +1,6 @@
 import api from './api'
 import { syncQueue, OfflineQueuedError } from './syncQueue'
 
-// ============ FOOD SERVICES ============
 export const foodService = {
   async getAll(category = null, search = null) {
     const params = {}
@@ -18,7 +17,6 @@ export const foodService = {
   },
 
   async searchHybrid(query, includeUsda = true) {
-    // Búsqueda híbrida: local + USDA
     const response = await api.get('/nutrition/foods/search', {
       params: { query, include_usda: includeUsda, page_size: 10 }
     })
@@ -26,7 +24,6 @@ export const foodService = {
   },
 
   async searchUSDA(query) {
-    // Búsqueda exclusiva en USDA
     const response = await api.get('/nutrition/foods/usda/search', {
       params: { query, page_size: 10 }
     })
@@ -34,22 +31,30 @@ export const foodService = {
   },
 
   async importFromUSDA(usdaFood) {
-    // Importa un alimento de USDA a nuestra base local
     const response = await api.post('/nutrition/foods/usda/import', usdaFood)
     return response.data
   }
 }
 
-// ============ MEAL SERVICES ============
 export const mealService = {
   async create(meal) {
-    if (!navigator.onLine) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
       await syncQueue.enqueue('POST', '/nutrition/meals', meal, { 'Content-Type': 'application/json' })
       throw new OfflineQueuedError()
     }
     const response = await api.post('/nutrition/meals', meal, {
       headers: { 'Content-Type': 'application/json' },
     })
+    return response.data
+  },
+
+  async getMyMeals(date = null, startDate = null, endDate = null) {
+    const params = {}
+    if (date) params.date = date
+    if (startDate) params.start_date = startDate
+    if (endDate) params.end_date = endDate
+
+    const response = await api.get('/nutrition/meals', { params })
     return response.data
   },
 
@@ -71,23 +76,22 @@ export const mealService = {
     const end = new Date()
     const start = new Date()
     start.setDate(end.getDate() - days)
-    
     return await this.getByDateRange(start.toISOString().split('T')[0], end.toISOString().split('T')[0])
   },
 
-  async delete(id) {
-    await api.delete(`/nutrition/meals/${id}`)
+  async delete(mealId) {
+    await api.delete(`/nutrition/meals/${mealId}`)
   }
 }
 
-// ============ BODY WEIGHT SERVICES ============
 export const bodyWeightService = {
   async create(weightData) {
-    if (!navigator.onLine) {
-      await syncQueue.enqueue('POST', '/nutrition/weight', weightData, { 'Content-Type': 'application/json' })
+    const payload = typeof weightData === 'number' ? { weight_kg: weightData } : weightData
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await syncQueue.enqueue('POST', '/nutrition/weight', payload, { 'Content-Type': 'application/json' })
       throw new OfflineQueuedError()
     }
-    const response = await api.post('/nutrition/weight', weightData, {
+    const response = await api.post('/nutrition/weight', payload, {
       headers: { 'Content-Type': 'application/json' },
     })
     return response.data
@@ -102,15 +106,24 @@ export const bodyWeightService = {
 
   async delete(id) {
     await api.delete(`/nutrition/weight/${id}`)
+  },
+
+  async log(weightKg, date = null, notes = '') {
+    return this.create({ weight_kg: weightKg, date, notes })
+  },
+
+  async getHistory(days = 30) {
+    return this.getAll(days)
   }
 }
 
-// ============ STATS SERVICES ============
+export const weightService = bodyWeightService
+
 export const nutritionStatsService = {
-  async getDailyStats(date = null) {
+  async getDailyStats(targetDate = null) {
     const params = {}
-    if (date) params.target_date = date
-    
+    if (targetDate) params.target_date = targetDate
+
     const response = await api.get('/nutrition/stats/daily', { params })
     return response.data
   },
@@ -118,13 +131,12 @@ export const nutritionStatsService = {
   async getWeeklyStats(weekStart = null) {
     const params = {}
     if (weekStart) params.week_start = weekStart
-    
+
     const response = await api.get('/nutrition/stats/weekly', { params })
     return response.data
   }
 }
 
-// ============ GOALS SERVICES ============
 export const nutritionGoalsService = {
   async getGoals() {
     const response = await api.get('/nutrition/goals')
@@ -132,11 +144,9 @@ export const nutritionGoalsService = {
   },
 
   async updateGoals(goals) {
-    if (!navigator.onLine) {
-      await syncQueue.enqueue('PUT', '/nutrition/goals', goals, { 'Content-Type': 'application/json' })
-      throw new OfflineQueuedError()
-    }
-    const response = await api.put('/nutrition/goals', goals)
+    const response = await api.put('/nutrition/goals', goals, {
+      headers: { 'Content-Type': 'application/json' },
+    })
     return response.data
   },
 
@@ -149,7 +159,6 @@ export const nutritionGoalsService = {
   }
 }
 
-// ============ UTILS ============
 export function formatDate(date) {
   return date.toISOString().split('T')[0]
 }
@@ -164,7 +173,6 @@ export function calculateMacros(food, quantityGrams) {
   }
 }
 
-// Categorías de alimentos predefinidas
 export const FOOD_CATEGORIES = [
   { id: 'carnes', name: 'Carnes y proteínas', color: 'bg-red-100 text-red-700' },
   { id: 'lacteos', name: 'Lácteos', color: 'bg-blue-100 text-blue-700' },
@@ -177,7 +185,6 @@ export const FOOD_CATEGORIES = [
   { id: 'otros', name: 'Otros', color: 'bg-purple-100 text-purple-700' },
 ]
 
-// Tipos de comida
 export const MEAL_TYPES = [
   { id: 'desayuno', name: 'Desayuno', icon: '☕' },
   { id: 'almuerzo', name: 'Almuerzo', icon: '🍽️' },

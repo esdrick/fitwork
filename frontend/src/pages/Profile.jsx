@@ -377,8 +377,8 @@ export default function Profile({ navigateTo, onLogout }) {
 
   useEffect(() => {
     bodyWeightService.getAll(90)
-      .then(data => setWeightHistory(data))
-      .catch(() => {})
+      .then(data => setWeightHistory(Array.isArray(data) ? data : []))
+      .catch(() => setWeightHistory([]))
       .finally(() => setWeightLoading(false))
   }, [])
 
@@ -390,7 +390,9 @@ export default function Profile({ navigateTo, onLogout }) {
     }
   }
 
-  const latestWeight = !weightLoading && weightHistory.length > 0 ? weightHistory[0].weight_kg : null
+  const latestWeight = !weightLoading && Array.isArray(weightHistory) && weightHistory.length > 0
+    ? (weightHistory[weightHistory.length - 1]?.weight_kg || weightHistory[0]?.weight_kg)
+    : null
 
   return (
     <div className="app-container">

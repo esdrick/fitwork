@@ -58,16 +58,35 @@ export const mealService = {
     return response.data
   },
 
+  async getByDate(date) {
+    const response = await api.get('/nutrition/meals', {
+      params: { date }
+    })
+    return response.data
+  },
+
+  async getByDateRange(startDate, endDate) {
+    const response = await api.get('/nutrition/meals', {
+      params: { start_date: startDate, end_date: endDate }
+    })
+    return response.data
+  },
+
+  async getRecent(days = 7) {
+    const end = new Date()
+    const start = new Date()
+    start.setDate(end.getDate() - days)
+    return await this.getByDateRange(start.toISOString().split('T')[0], end.toISOString().split('T')[0])
+  },
+
   async delete(mealId) {
     await api.delete(`/nutrition/meals/${mealId}`)
   }
 }
 
-export const weightService = {
-  async log(weightKg, date = null, notes = '') {
-    const payload = { weight_kg: weightKg, notes }
-    if (date) payload.date = date
-    
+export const bodyWeightService = {
+  async create(weightData) {
+    const payload = typeof weightData === 'number' ? { weight_kg: weightData } : weightData
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       await syncQueue.enqueue('POST', '/nutrition/weight', payload, { 'Content-Type': 'application/json' })
       throw new OfflineQueuedError()
@@ -78,14 +97,27 @@ export const weightService = {
     return response.data
   },
 
-  async getHistory(days = 30) {
-    const response = await api.get('/nutrition/weight', { params: { days } })
+  async getAll(days = 30) {
+    const response = await api.get('/nutrition/weight', {
+      params: { days }
+    })
     return response.data
+  },
+
+  async delete(id) {
+    await api.delete(`/nutrition/weight/${id}`)
+  },
+
+  async log(weightKg, date = null, notes = '') {
+    return this.create({ weight_kg: weightKg, date, notes })
+  },
+
+  async getHistory(days = 30) {
+    return this.getAll(days)
   }
 }
 
-export const bodyWeightService = weightService
-
+export const weightService = bodyWeightService
 
 export const nutritionStatsService = {
   async getDailyStats(targetDate = null) {

@@ -169,6 +169,7 @@ export default function CoachChatPage({ navigateTo }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
+  const [viewportHeight, setViewportHeight] = useState(null)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -179,6 +180,51 @@ export default function CoachChatPage({ navigateTo }) {
   useEffect(() => {
     inputRef.current?.focus()
   }, [])
+
+  // Soporte para visualViewport en iOS / Móvil
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const updateViewport = () => {
+      const vv = window.visualViewport
+      const h = vv ? vv.height : window.innerHeight
+      setViewportHeight(h)
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0)
+      }
+    }
+
+    updateViewport()
+
+    const vv = window.visualViewport
+    if (vv) {
+      vv.addEventListener('resize', updateViewport)
+      vv.addEventListener('scroll', updateViewport)
+    } else {
+      window.addEventListener('resize', updateViewport)
+    }
+
+    // Prevenir el desplazamiento del body entero en iOS (overscroll bounce)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      if (vv) {
+        vv.removeEventListener('resize', updateViewport)
+        vv.removeEventListener('scroll', updateViewport)
+      } else {
+        window.removeEventListener('resize', updateViewport)
+      }
+      document.body.style.overflow = prevOverflow
+    }
+  }, [])
+
+  const handleInputFocus = () => {
+    setTimeout(() => {
+      window.scrollTo(0, 0)
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }, 150)
+  }
 
   const addErrorBubble = (text) =>
     setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
@@ -250,24 +296,35 @@ export default function CoachChatPage({ navigateTo }) {
         }
       `}</style>
 
-      {/* 100dvh se encoge solo cuando el teclado aparece en móvil */}
+      {/* Contenedor Fijo con Altura Dinámica para Teclado iOS */}
       <div style={{
-        height: '100dvh',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: viewportHeight ? `${viewportHeight}px` : '100dvh',
+        width: '100vw',
         display: 'flex',
         flexDirection: 'column',
         background: 'var(--gray-900)',
         overflow: 'hidden',
+        zIndex: 9999,
+        overscrollBehavior: 'none',
       }}>
 
-        {/* ── Header ── */}
+        {/* ── Header Flotante ── */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
           gap: '12px',
-          padding: 'calc(14px + env(safe-area-inset-top)) 16px 14px',
+          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 16px 12px',
           borderBottom: '1px solid var(--gray-800)',
-          background: 'var(--gray-900)',
+          background: 'rgba(17, 17, 17, 0.92)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           flexShrink: 0,
+          zIndex: 10,
         }}>
           <button
             onClick={() => navigateTo('dashboard')}
@@ -317,6 +374,7 @@ export default function CoachChatPage({ navigateTo }) {
           scrollbarWidth: 'thin',
           scrollbarColor: 'var(--gray-700) transparent',
           WebkitOverflowScrolling: 'touch',
+          overscrollBehaviorY: 'contain',
         }}>
           {messages.map((msg, i) => (
             <div key={i}>
@@ -370,12 +428,13 @@ export default function CoachChatPage({ navigateTo }) {
           <div ref={bottomRef} />
         </div>
 
-        {/* ── Input ── */}
+        {/* ── Input Bar Flotante ── */}
         <div style={{
-          padding: '10px 12px calc(10px + env(safe-area-inset-bottom))',
+          padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))',
           borderTop: '1px solid var(--gray-800)',
-          display: 'flex', gap: '8px', alignItems: 'flex-end',
+          display: 'flex', gap: '10px', alignItems: 'flex-end',
           flexShrink: 0, background: 'var(--gray-900)',
+          boxShadow: '0 -4px 20px rgba(0,0,0,0.3)',
         }}>
           <textarea
             ref={inputRef}
@@ -391,20 +450,28 @@ export default function CoachChatPage({ navigateTo }) {
               flex: 1,
               background: 'var(--gray-800)',
               border: '1px solid var(--gray-700)',
-              borderRadius: '16px',
-              padding: '13px 16px',
+              borderRadius: '20px',
+              padding: '12px 18px',
               color: 'var(--white)',
-              fontSize: '16px',
+              fontSize: '16px', // 16px evita zoom automático de iOS
               resize: 'none',
               fontFamily: 'var(--font-body)',
               lineHeight: '1.4',
               maxHeight: '120px',
               outline: 'none',
-              transition: 'border-color 0.2s',
+              transition: 'border-color 0.2s, box-shadow 0.2s',
               touchAction: 'manipulation',
+              WebkitAppearance: 'none',
             }}
-            onFocus={(e) => (e.target.style.borderColor = 'var(--gold)')}
-            onBlur={(e) => (e.target.style.borderColor = 'var(--gray-700)')}
+            onFocus={(e) => {
+              e.target.style.borderColor = 'var(--gold)'
+              e.target.style.boxShadow = '0 0 12px rgba(200, 169, 110, 0.2)'
+              handleInputFocus()
+            }}
+            onBlur={(e) => {
+              e.target.style.borderColor = 'var(--gray-700)'
+              e.target.style.boxShadow = 'none'
+            }}
             onInput={(e) => {
               e.target.style.height = 'auto'
               e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
@@ -414,13 +481,14 @@ export default function CoachChatPage({ navigateTo }) {
             onClick={send}
             disabled={loading || insightLoading || !input.trim()}
             style={{
-              width: '50px', height: '50px',
-              borderRadius: '16px', border: 'none',
-              background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
+              width: '46px', height: '46px',
+              borderRadius: '50%', border: 'none',
+              background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-800)',
               color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
               cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
+              boxShadow: input.trim() && !loading ? '0 4px 14px rgba(200, 169, 110, 0.3)' : 'none',
             }}
           >
             {loading
@@ -433,3 +501,4 @@ export default function CoachChatPage({ navigateTo }) {
     </>
   )
 }
+

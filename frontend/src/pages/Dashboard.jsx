@@ -854,9 +854,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     </div>
                   </div>
                 </div>
-                <MiniBar label="Frecuencia" value={consistency.breakdown.frequency} />
-                <MiniBar label="Intensidad" value={consistency.breakdown.intensity} />
-                <MiniBar label="Variedad" value={consistency.breakdown.variety} />
+                <MiniBar label="Frecuencia" value={consistency.breakdown?.frequency || 0} />
+                <MiniBar label="Intensidad" value={consistency.breakdown?.intensity || 0} />
+                <MiniBar label="Variedad" value={consistency.breakdown?.variety || 0} />
               </div>
             )}
 

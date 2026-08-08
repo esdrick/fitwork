@@ -23,6 +23,10 @@ env/
 *.sqlite
 *.sqlite3
 
+# Next.js
+.next/
+out/
+
 # Node / Frontend
 node_modules/
 frontend/node_modules/
