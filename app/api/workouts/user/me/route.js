@@ -1,0 +1,17 @@
+import { NextResponse } from 'next/server'
+import { getCurrentUser } from '@/lib/supabase/server'
+import { getWorkoutsByUser } from '@/lib/services/workoutService'
+
+export async function GET(req) {
+  const user = await getCurrentUser(req)
+  if (!user) {
+    return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
+  }
+
+  const { searchParams } = new URL(req.url)
+  const startDate = searchParams.get('start_date')
+  const endDate = searchParams.get('end_date')
+
+  const workouts = await getWorkoutsByUser(user.id, startDate, endDate)
+  return NextResponse.json(workouts)
+}

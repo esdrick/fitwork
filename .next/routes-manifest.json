@@ -1,0 +1,133 @@
+{
+  "version": 3,
+  "pages404": true,
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/exercises/[id]",
+      "regex": "^/api/exercises/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/exercises/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/nutrition/meals/[id]",
+      "regex": "^/api/nutrition/meals/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/nutrition/meals/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/nutrition/weight/[id]",
+      "regex": "^/api/nutrition/weight/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/nutrition/weight/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/routines/[id]",
+      "regex": "^/api/routines/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/routines/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/routines/[id]/exercises/reorder",
+      "regex": "^/api/routines/([^/]+?)/exercises/reorder(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/routines/(?<nxtPid>[^/]+?)/exercises/reorder(?:/)?$"
+    },
+    {
+      "page": "/api/routines/[id]/exercises/[exerciseId]",
+      "regex": "^/api/routines/([^/]+?)/exercises/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid",
+        "nxtPexerciseId": "nxtPexerciseId"
+      },
+      "namedRegex": "^/api/routines/(?<nxtPid>[^/]+?)/exercises/(?<nxtPexerciseId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/routines/[id]/save",
+      "regex": "^/api/routines/([^/]+?)/save(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/routines/(?<nxtPid>[^/]+?)/save(?:/)?$"
+    },
+    {
+      "page": "/api/wellness/logs/[date]",
+      "regex": "^/api/wellness/logs/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPdate": "nxtPdate"
+      },
+      "namedRegex": "^/api/wellness/logs/(?<nxtPdate>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/workouts/[id]",
+      "regex": "^/api/workouts/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/workouts/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/auth/callback",
+      "regex": "^/auth/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/callback(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSuffix": ".prefetch.rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments"
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}
