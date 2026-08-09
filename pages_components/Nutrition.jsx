@@ -8,6 +8,7 @@ import {
   bodyWeightService,
   nutritionStatsService,
   nutritionGoalsService,
+  nutritionPlanService,
   calculateMacros,
   FOOD_CATEGORIES,
   MEAL_TYPES,
@@ -16,7 +17,8 @@ import {
 import {
   Plus, Trash2, ChevronLeft, ChevronRight, Target, Flame,
   Scale, Apple, Search, X, Loader2, LogOut, ArrowLeft,
-  User, Globe, Database, Save, Edit2, Sun, Moon, Calendar
+  User, Globe, Database, Save, Edit2, Sun, Moon, Calendar,
+  Sparkles, CheckCircle2, Copy, Utensils
 } from 'lucide-react'
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
@@ -36,6 +38,13 @@ export default function Nutrition({ navigateTo, onLogout }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [saving, setSaving] = useState(false)
+
+  const [activeMainTab, setActiveMainTab] = useState('diary') // 'diary' | 'plans'
+  const [plans, setPlans] = useState([])
+  const [selectedPlanId, setSelectedPlanId] = useState(null)
+  const [selectedPlanDayKey, setSelectedPlanDayKey] = useState('')
+  const [planActionLoading, setPlanActionLoading] = useState(false)
+  const [planSuccessMsg, setPlanSuccessMsg] = useState('')
 
   const [goals, setGoals] = useState({ calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
   const [goalsProgress, setGoalsProgress] = useState(null)
@@ -109,18 +118,27 @@ export default function Nutrition({ navigateTo, onLogout }) {
     setLoading(true)
     const dateStr = formatDate(selectedDate)
     try {
-      const [mealsData, statsData, foodsData, goalsData, progressData] = await Promise.all([
+      const [mealsData, statsData, foodsData, goalsData, progressData, plansData] = await Promise.all([
         mealService.getByDate(dateStr),
         nutritionStatsService.getDailyStats(dateStr),
         foodService.getAll(),
         nutritionGoalsService.getGoals(),
-        nutritionGoalsService.getGoalsProgress(dateStr)
+        nutritionGoalsService.getGoalsProgress(dateStr),
+        nutritionPlanService.getAll().catch(() => [])
       ])
       setMeals(mealsData)
       setDailyStats(statsData)
       setFoods(foodsData)
       setGoals(goalsData)
       setGoalsProgress(progressData)
+      const validPlans = Array.isArray(plansData) ? plansData : []
+      setPlans(validPlans)
+      if (validPlans.length > 0 && !selectedPlanId) {
+        const active = validPlans.find(p => p.is_active) || validPlans[0]
+        setSelectedPlanId(active.id)
+        const days = Object.keys(active.meals_by_day || {})
+        if (days.length > 0) setSelectedPlanDayKey(days[0])
+      }
       cacheSet('meals_' + dateStr, mealsData)
       cacheSet('nutrition_stats_' + dateStr, statsData)
       cacheSet('foods', foodsData)
@@ -147,6 +165,54 @@ export default function Nutrition({ navigateTo, onLogout }) {
     const d = new Date(selectedDate)
     d.setDate(d.getDate() + days)
     setSelectedDate(d)
+  }
+
+  const handleLogPlanDayToDaily = async () => {
+    const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
+    if (!activePlan || !selectedPlanDayKey) return
+    const dayMeals = activePlan.meals_by_day?.[selectedPlanDayKey] || []
+    if (dayMeals.length === 0) {
+      alert('No hay comidas registradas para este día del plan.')
+      return
+    }
+
+    setPlanActionLoading(true)
+    setPlanSuccessMsg('')
+    try {
+      await nutritionPlanService.logMealsToDailyLog(
+        activePlan.id,
+        selectedPlanDayKey,
+        dayMeals,
+        formatDate(selectedDate)
+      )
+      setPlanSuccessMsg(`¡${dayMeals.length} comidas copiadas exitosamente a tu diario de hoy! 🥗`)
+      await loadData()
+      setTimeout(() => {
+        setPlanSuccessMsg('')
+        setActiveMainTab('diary')
+      }, 1200)
+    } catch (err) {
+      alert('Ocurrió un error al copiar las comidas. Intenta de nuevo.')
+    } finally {
+      setPlanActionLoading(false)
+    }
+  }
+
+  const handleDeletePlan = async (planId) => {
+    if (!confirm('¿Eliminar este plan de alimentación?')) return
+    try {
+      await nutritionPlanService.delete(planId)
+      const updated = plans.filter(p => p.id !== planId)
+      setPlans(updated)
+      if (selectedPlanId === planId) {
+        const next = updated[0] || null
+        setSelectedPlanId(next?.id || null)
+        const days = Object.keys(next?.meals_by_day || {})
+        setSelectedPlanDayKey(days[0] || '')
+      }
+    } catch (err) {
+      alert('Error al eliminar el plan.')
+    }
   }
 
   const addFoodToSelection = (food, quantityGrams) => {
@@ -315,11 +381,220 @@ export default function Nutrition({ navigateTo, onLogout }) {
       <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
         {/* Page header */}
-        <div style={{ marginBottom: '32px' }}>
+        <div style={{ marginBottom: '20px' }}>
           <h1 className="page-title">NUTRICIÓN</h1>
-          <p className="page-subtitle">Seguimiento diario de alimentación</p>
+          <p className="page-subtitle">Seguimiento diario y planes de alimentación IA</p>
         </div>
 
+        {/* Main Tab Switcher */}
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+          <button
+            type="button"
+            onClick={() => setActiveMainTab('diary')}
+            style={{
+              flex: 1, padding: '11px 14px', fontSize: '13px', fontWeight: 600,
+              borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)',
+              cursor: 'pointer', transition: 'all 0.2s ease',
+              background: activeMainTab === 'diary' ? 'var(--gold)' : 'var(--gray-800)',
+              color: activeMainTab === 'diary' ? '#000' : 'var(--white)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
+            }}
+          >
+            <Utensils size={15} /> Diario de Comidas
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMainTab('plans')}
+            style={{
+              flex: 1, padding: '11px 14px', fontSize: '13px', fontWeight: 600,
+              borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)',
+              cursor: 'pointer', transition: 'all 0.2s ease',
+              background: activeMainTab === 'plans' ? 'var(--gold)' : 'var(--gray-800)',
+              color: activeMainTab === 'plans' ? '#000' : 'var(--white)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
+            }}
+          >
+            <Sparkles size={15} /> Planes de Dieta IA ({plans.length})
+          </button>
+        </div>
+
+        {activeMainTab === 'plans' ? (
+          <div className="space-y-6">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', letterSpacing: '1px', color: 'var(--white)' }}>
+                  MIS PLANES NUTRICIONALES
+                </h2>
+                <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>
+                  Guías de alimentación personalizadas por FitCoach
+                </p>
+              </div>
+              <button
+                onClick={() => navigateTo('coach')}
+                className="btn btn-gold"
+                style={{ padding: '8px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Sparkles size={14} /> Pedir plan a FitCoach
+              </button>
+            </div>
+
+            {planSuccessMsg && (
+              <div style={{ padding: '12px 16px', background: 'rgba(39,174,96,0.15)', border: '1px solid var(--green)', borderRadius: 'var(--radius-sm)', color: 'var(--green)', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <CheckCircle2 size={16} /> {planSuccessMsg}
+              </div>
+            )}
+
+            {plans.length === 0 ? (
+              <div className="card" style={{ textAlign: 'center', padding: '40px 20px' }}>
+                <Utensils size={40} style={{ color: 'var(--gold)', margin: '0 auto 16px', opacity: 0.8 }} />
+                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--white)', marginBottom: '8px' }}>
+                  No tienes ningún plan de alimentación guardado
+                </h3>
+                <p style={{ fontSize: '13px', color: 'var(--gray-400)', maxWidth: '420px', margin: '0 auto 20px' }}>
+                  Pídele a FitCoach en el chat una dieta personalizada (ej: <i>"Genera un plan de 2200 kcal para ganar masa muscular en días A/B"</i>) y se guardará automáticamente aquí.
+                </p>
+                <button onClick={() => navigateTo('coach')} className="btn btn-gold">
+                  <Sparkles size={16} /> Hablar con FitCoach
+                </button>
+              </div>
+            ) : (
+              <div>
+                {/* Selector de Plan */}
+                {plans.length > 1 && (
+                  <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '16px' }}>
+                    {plans.map(p => (
+                      <button
+                        key={p.id}
+                        onClick={() => {
+                          setSelectedPlanId(p.id)
+                          const days = Object.keys(p.meals_by_day || {})
+                          if (days.length > 0) setSelectedPlanDayKey(days[0])
+                        }}
+                        style={{
+                          padding: '8px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
+                          border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(200,169,110,0.15)' : 'var(--gray-800)',
+                          color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
+                          whiteSpace: 'nowrap', cursor: 'pointer'
+                        }}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {(() => {
+                  const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
+                  if (!activePlan) return null
+                  const dayKeys = Object.keys(activePlan.meals_by_day || {})
+                  const currentDayKey = selectedPlanDayKey || dayKeys[0] || ''
+                  const currentMeals = activePlan.meals_by_day?.[currentDayKey] || []
+
+                  return (
+                    <div className="card space-y-4">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--gray-800)', paddingBottom: '12px' }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.name}</span>
+                            <span style={{ fontSize: '10px', fontWeight: 700, color: '#000', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
+                          </div>
+                          {activePlan.description && (
+                            <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>{activePlan.description}</p>
+                          )}
+                        </div>
+                        <button onClick={() => handleDeletePlan(activePlan.id)} className="action-icon danger" title="Eliminar plan">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+
+                      {/* Targets del Plan */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', background: 'var(--gray-800)', padding: '10px', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--gold)' }}>{activePlan.target_calories}</div>
+                          <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>kcal</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_protein_g}g</div>
+                          <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Proteína</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_carbs_g}g</div>
+                          <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Carbs</div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_fat_g}g</div>
+                          <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Grasas</div>
+                        </div>
+                      </div>
+
+                      {/* Selector de Días del Plan */}
+                      {dayKeys.length > 0 && (
+                        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)', paddingBottom: '8px', overflowX: 'auto' }}>
+                          {dayKeys.map(dk => (
+                            <button
+                              key={dk}
+                              onClick={() => setSelectedPlanDayKey(dk)}
+                              style={{
+                                padding: '6px 12px', fontSize: '12px', fontWeight: 600, borderRadius: 'var(--radius-sm)',
+                                border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
+                                background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-700)',
+                                color: dk === currentDayKey ? '#000' : 'var(--gray-300)'
+                              }}
+                            >
+                              {dk}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Lista de Comidas del Día */}
+                      <div className="space-y-3">
+                        {currentMeals.length === 0 ? (
+                          <p style={{ fontSize: '12px', color: 'var(--gray-400)', textAlign: 'center', padding: '16px' }}>
+                            No hay detalles de comidas para esta sección.
+                          </p>
+                        ) : (
+                          currentMeals.map((m, idx) => (
+                            <div key={idx} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                              <div>
+                                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  {m.name || m.meal_type || `Comida ${idx + 1}`}
+                                </span>
+                                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '2px 0' }}>
+                                  {m.food_name}
+                                </h4>
+                                <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
+                                  P: {m.protein_g}g | C: {m.carbs_g}g | G: {m.fat_g}g
+                                </div>
+                              </div>
+                              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{m.calories}</span>
+                                <span style={{ fontSize: '10px', color: 'var(--gray-400)', display: 'block' }}>kcal</span>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      {/* Botón 1-Clic para copiar comidas al diario */}
+                      <button
+                        onClick={handleLogPlanDayToDaily}
+                        disabled={planActionLoading || currentMeals.length === 0}
+                        className="btn btn-gold btn-full"
+                        style={{ marginTop: '16px', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                      >
+                        {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
+                        Copiar comidas de {currentDayKey} a mi diario de hoy
+                      </button>
+                    </div>
+                  )
+                })()}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         {/* Date navigation */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
           <button onClick={() => changeDate(-1)} className="icon-btn">
@@ -712,6 +987,8 @@ export default function Nutrition({ navigateTo, onLogout }) {
           </div>
 
           </div>
+        )}
+        </>
         )}
       </main>
       </PullToRefresh>

@@ -159,6 +159,37 @@ export const nutritionGoalsService = {
   }
 }
 
+export const nutritionPlanService = {
+  async getAll() {
+    const response = await api.get('/nutrition/plans')
+    return response.data
+  },
+
+  async create(planData) {
+    const response = await api.post('/nutrition/plans', planData)
+    return response.data
+  },
+
+  async setActive(planId) {
+    const response = await api.put(`/nutrition/plans/${planId}`)
+    return response.data
+  },
+
+  async delete(planId) {
+    const response = await api.delete(`/nutrition/plans/${planId}`)
+    return response.data
+  },
+
+  async logMealsToDailyLog(planId, dayName, meals, date = null) {
+    const response = await api.post(`/nutrition/plans/${planId}/log-today`, {
+      day_name: dayName,
+      meals: meals,
+      date: date,
+    })
+    return response.data
+  }
+}
+
 export function formatDate(date) {
   return date.toISOString().split('T')[0]
 }

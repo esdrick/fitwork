@@ -137,6 +137,38 @@ function RoutineCreatedCard({ action, onNavigate }) {
   )
 }
 
+function NutritionPlanCreatedCard({ action, onNavigate }) {
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid var(--gold)', background: 'rgba(200,169,110,0.1)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <CheckCircle size={14} color="var(--gold)" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)' }}>Plan de Alimentación Creado</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {action.name}
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: 'var(--gold)',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver en Nutrición <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
 function TypingIndicator() {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '14px' }}>
@@ -385,6 +417,12 @@ export default function CoachChatPage({ navigateTo }) {
                     key={j}
                     action={action}
                     onNavigate={() => navigateTo('routines')}
+                  />
+                ) : action.type === 'nutrition_plan_created' ? (
+                  <NutritionPlanCreatedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('nutrition')}
                   />
                 ) : null
               )}
