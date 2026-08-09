@@ -46,6 +46,24 @@ html { overflow-x: hidden; }
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
 
+/* Skeleton loaders */
+.skeleton-box {
+  background: var(--gray-800);
+  background: linear-gradient(
+    90deg,
+    var(--gray-800) 25%,
+    var(--gray-700) 50%,
+    var(--gray-800) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite linear;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
 .app-header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--gray-700); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; transition: background 0.25s ease, border-color 0.25s ease; }
 .app-header-brand { display: flex; align-items: center; gap: 10px; }
 .app-logo-text { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; color: var(--white); }

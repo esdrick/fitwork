@@ -115,6 +115,59 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [workoutTargetDate, setWorkoutTargetDate] = useState(null)
   const [successMessage, setSuccessMessage] = useState('')
 
+  // Rest countdown timer state
+  const [restSecondsLeft, setRestSecondsLeft] = useState(0)
+  const [totalRestSeconds, setTotalRestSeconds] = useState(60)
+  const [isRestActive, setIsRestActive] = useState(false)
+  const [restInfo, setRestInfo] = useState(null)
+
+  const playRestEndAlert = () => {
+    try {
+      if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate([200, 100, 200, 100, 300])
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (AudioCtx) {
+        const ctx = new AudioCtx()
+        const playTone = (freq, start, duration) => {
+          const osc = ctx.createOscillator()
+          const gain = ctx.createGain()
+          osc.type = 'sine'
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + start)
+          gain.gain.setValueAtTime(0.3, ctx.currentTime + start)
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + duration)
+          osc.connect(gain)
+          gain.connect(ctx.destination)
+          osc.start(ctx.currentTime + start)
+          osc.stop(ctx.currentTime + start + duration)
+        }
+        playTone(587.33, 0, 0.15)
+        playTone(880, 0.18, 0.25)
+      }
+    } catch (e) {
+      console.warn('[AudioContext Alert Error]', e.message)
+    }
+  }
+
+  useEffect(() => {
+    let interval = null
+    if (isRestActive && restSecondsLeft > 0) {
+      interval = setInterval(() => {
+        setRestSecondsLeft(prev => {
+          if (prev <= 1) {
+            setIsRestActive(false)
+            playRestEndAlert()
+            return 0
+          }
+          return prev - 1
+        })
+      }, 1000)
+    }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [isRestActive, restSecondsLeft])
+
   useEffect(() => { loadData() }, [weekOffset])
 
   // Load all in-progress workouts from localStorage after routines are ready
@@ -319,6 +372,18 @@ export default function Workouts({ navigateTo, onLogout }) {
       const activeDayOfWeek = getDayOfWeek(workoutTargetDate || new Date())
       const ex = selectedRoutine?.schedule?.[activeDayOfWeek]?.[ei]
       const cur = exerciseSets[ei] || []
+
+      // Iniciar cronómetro de descanso dinámico
+      const targetRest = parseInt(ex?.rest_seconds) || 60
+      setTotalRestSeconds(targetRest)
+      setRestSecondsLeft(targetRest)
+      setIsRestActive(true)
+      setRestInfo({
+        exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
+        setNumber: si + 1,
+        totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length)
+      })
+
       if (cur.length < (ex?.sets || 0) && cur.length < 10) {
         setExerciseSets(p => ({ ...p, [ei]: [...p[ei], { reps: ex?.reps || cur[cur.length-1]?.reps || 10, weight: cur[cur.length-1]?.weight || '', rpe: '', completed: false }] }))
       }
@@ -1157,6 +1222,75 @@ export default function Workouts({ navigateTo, onLogout }) {
             {activeWorkout?.id ? 'GUARDAR CAMBIOS' : 'FINALIZAR'}
           </button>
         </div>
+
+        {/* Floating Rest Countdown Bar */}
+        {(isRestActive || restSecondsLeft > 0) && (
+          <div style={{
+            position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)',
+            zIndex: 999, width: 'calc(100% - 32px)', maxWidth: '480px',
+            background: 'rgba(18, 18, 18, 0.95)', backdropFilter: 'blur(12px)',
+            border: '1px solid var(--gold)', borderRadius: '16px',
+            padding: '12px 16px', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',
+            display: 'flex', flexDirection: 'column', gap: '8px'
+          }}>
+            {/* Progress Line */}
+            <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '2px', overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
+                background: restSecondsLeft <= 5 ? '#e57373' : 'var(--gold)',
+                transition: 'width 1s linear, background 0.3s ease'
+              }} />
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <Timer size={13} />
+                  Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber} de ${restInfo.totalSets}` : ''}
+                </div>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {restInfo?.exerciseName || 'En curso'}
+                </div>
+              </div>
+
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: restSecondsLeft <= 5 ? '#e57373' : 'var(--white)', letterSpacing: '1px', flexShrink: 0 }}>
+                {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <button
+                type="button"
+                onClick={() => setRestSecondsLeft(prev => prev + 30)}
+                style={{ flex: 1, padding: '6px 8px', background: 'rgba(200,169,110,0.12)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                +30s
+              </button>
+              <button
+                type="button"
+                onClick={() => setRestSecondsLeft(prev => Math.max(0, prev - 15))}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                -15s
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsRestActive(prev => !prev)}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--white)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                {isRestActive ? 'Pausar' : 'Reanudar'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setIsRestActive(false); setRestSecondsLeft(0) }}
+                style={{ padding: '6px 12px', background: 'rgba(229,115,115,0.15)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '6px', color: '#e57373', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Saltar
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     )
   }

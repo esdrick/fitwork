@@ -16,84 +16,59 @@ import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
 import { Dumbbell, Database, RefreshCw, LogOut, ShieldAlert } from 'lucide-react'
 
-const SPLASH_PHRASES = [
-  'Conectando al servidor...',
-  'Preparando tu perfil...',
-  'Cargando tus rutinas...',
-  'Calculando tu progreso...',
-  'Ya casi está todo listo...',
-]
-
-function SplashScreen({ onRefresh }) {
-  const [phraseIdx, setPhraseIdx] = useState(0)
-  const [phraseVisible, setPhraseVisible] = useState(true)
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setPhraseVisible(false)
-      setTimeout(() => {
-        setPhraseIdx(i => (i + 1) % SPLASH_PHRASES.length)
-        setPhraseVisible(true)
-      }, 300)
-    }, 2200)
-    return () => clearInterval(id)
-  }, [])
-
+function PageSkeleton({ onRefresh }) {
   return (
     <PullToRefresh onRefresh={onRefresh}>
-      <div style={{
-        minHeight: '100vh',
-        background: 'var(--black)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 0,
-        userSelect: 'none',
-      }}>
-        <div style={{ animation: 'splash-pulse 2.4s ease-in-out infinite', marginBottom: '16px' }}>
-          <Dumbbell style={{ width: '52px', height: '52px', color: 'var(--gold)' }} />
-        </div>
+      <div className="app-container" style={{ opacity: 0.85 }}>
+        {/* Header Skeleton */}
+        <header className="app-header">
+          <div className="app-header-brand">
+            <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: 8 }} />
+            <div className="skeleton-box" style={{ width: 100, height: 22, borderRadius: 4 }} />
+          </div>
+          <div className="app-header-actions">
+            <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: 4 }} />
+            <div className="skeleton-box" style={{ width: 80, height: 28, borderRadius: 20 }} />
+          </div>
+        </header>
 
-        <div style={{
-          fontFamily: "'Bebas Neue', sans-serif",
-          fontSize: '68px',
-          letterSpacing: '12px',
-          color: 'var(--white)',
-          lineHeight: 1,
-          marginBottom: '36px',
-        }}>
-          FITWORK
-        </div>
+        <main className="main-container">
+          {/* Title Skeleton */}
+          <div style={{ marginBottom: 28 }}>
+            <div className="skeleton-box" style={{ width: 200, height: 32, borderRadius: 6, marginBottom: 8 }} />
+            <div className="skeleton-box" style={{ width: 260, height: 16, borderRadius: 4 }} />
+          </div>
 
-        <div style={{
-          width: '160px',
-          height: '2px',
-          background: 'var(--gray-800)',
-          borderRadius: '2px',
-          overflow: 'hidden',
-          marginBottom: '28px',
-        }}>
-          <div style={{
-            height: '100%',
-            width: '45%',
-            background: 'linear-gradient(90deg, transparent, var(--gold), transparent)',
-            animation: 'splash-shimmer 1.5s ease-in-out infinite',
-          }} />
-        </div>
+          {/* Banner Skeleton */}
+          <div className="card" style={{ height: 150, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', marginBottom: 24 }}>
+            <div className="skeleton-box" style={{ width: '40%', height: 18, borderRadius: 4 }} />
+            <div className="skeleton-box" style={{ width: '65%', height: 26, borderRadius: 6 }} />
+            <div className="skeleton-box" style={{ width: '50%', height: 16, borderRadius: 4 }} />
+          </div>
 
-        <p style={{
-          fontFamily: "'DM Sans', sans-serif",
-          fontSize: '13px',
-          color: 'var(--gray-500)',
-          letterSpacing: '0.3px',
-          height: '20px',
-          transition: 'opacity 0.25s ease',
-          opacity: phraseVisible ? 1 : 0,
-          margin: 0,
-        }}>
-          {SPLASH_PHRASES[phraseIdx]}
-        </p>
+          {/* Stats Skeletons */}
+          <div className="grid-2 grid-md-4" style={{ marginBottom: 24 }}>
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="stat-card" style={{ height: 80 }}>
+                <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: '50%', marginBottom: 8 }} />
+                <div className="skeleton-box" style={{ width: 50, height: 18, borderRadius: 4 }} />
+              </div>
+            ))}
+          </div>
+
+          {/* Cards Skeletons */}
+          <div className="space-y-4">
+            {[1, 2].map(i => (
+              <div key={i} className="card" style={{ height: 100, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="skeleton-box" style={{ width: 140, height: 18, borderRadius: 4 }} />
+                  <div className="skeleton-box" style={{ width: 50, height: 18, borderRadius: 99 }} />
+                </div>
+                <div className="skeleton-box" style={{ width: '80%', height: 14, borderRadius: 4 }} />
+              </div>
+            ))}
+          </div>
+        </main>
       </div>
     </PullToRefresh>
   )
@@ -283,7 +258,7 @@ export default function MainPage() {
   const [currentPage, setCurrentPage] = useState('dashboard')
 
   if (loading) {
-    return <SplashScreen onRefresh={retryAuth} />
+    return <PageSkeleton onRefresh={retryAuth} />
   }
 
   if (serverError) {
