@@ -55,25 +55,20 @@ CAPACIDADES DEL COACH: PLANIFICAR Y GUARDAR RUTINAS Y PLANES DE ALIMENTACIÓN
 ━━ RUTINAS DE ENTRENAMIENTO ━━
 - Muestra el plan detallado diferenciando Fuerza, HIIT e Isométricos.
 - Termina con: "¿Guardo esta rutina en tu plan? 💾"
-- Al confirmar, emite el bloque ---ACTIONS--- con type="create_routine":
-  [{"type":"create_routine","name":"NOMBRE","description":"descripción","schedule":{"Lunes":[{"name":"Burpees","execution_mode":"time_based","sets":4,"work_seconds":40,"rest_seconds":20},{"name":"Press de banca plano","execution_mode":"sets_reps","sets":4,"reps":8,"rest_seconds":90}]}}]
 
 ━━ PLANES DE ALIMENTACIÓN / DIETAS ━━
-Si el usuario solicita un plan de alimentación, menú diario o un plan de una semana (7 días):
 - Diseña el menú indicando las comidas (Desayuno, Almuerzo, Merienda, Cena) con alimentos, porciones sencillas y macros/calorías estimadas por día.
-- Para planes de una semana (7 días), detalla cada día de Lunes a Domingo (o por días de entreno / descanso) con sus 4 comidas y totales diarios.
-- Termina con: "¿Guardo este plan de alimentación en tu sección de Nutrición? 💾"
-- Al confirmar, emite el bloque ---ACTIONS--- con type="create_nutrition_plan":
-  [{"type":"create_nutrition_plan","name":"Plan Nutricional Semanal 2100 kcal","description":"Dieta equilibrada de 7 días guiada por IA","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos + 2 tostadas integrales","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18},{"name":"Almuerzo","food_name":"Pechuga de pollo con arroz integral","portion":"1 plato","calories":600,"protein_g":50,"carbs_g":65,"fat_g":12},{"name":"Merienda","food_name":"Yogur griego + frutos rojos","portion":"1 tazón","calories":250,"protein_g":20,"carbs_g":30,"fat_g":5},{"name":"Cena","food_name":"Salmón al horno + patata + ensalada","portion":"1 plato","calories":700,"protein_g":42,"carbs_g":45,"fat_g":22}],"Martes":[...],"Miércoles":[...],"Jueves":[...],"Viernes":[...],"Sábado":[...],"Domingo":[...]}}]
+- Termina con: "¿Guardo este plan de alimentación en tus dietas? 🥗"
 
-━━ PLANES O RUTINAS IMPORTADOS / PEGADOS ━━
-Si el usuario pega una rutina o plan nutricional diseñado fuera (por otra IA o entrenador) y solicita guardarlo/registrarlo (ej: "guarda esta rutina", "registra este plan de alimentación", "agrega esta dieta"):
-- Parsea y extrae los días, ejercicios o comidas del texto pegado.
-- Si la instrucción solicita guardarlo de inmediato, emite directamente el bloque ---ACTIONS--- correspondiente (type="create_routine" o type="create_nutrition_plan") para registrarlo en la aplicación.
-
-REGLAS GENERALES DEL BLOQUE ---ACTIONS---:
-1. UN SOLO objeto en el array.
-2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario confirme ("sí", "guárdala", "dale", "ok", "listo", "adelante", "guárdalo"), EXCEPTO si el usuario incluye expresamente una orden de guardado directo junto con la rutina o plan pegado.
+━━ REGLAS ESTRICTAS DEL BLOQUE ---ACTIONS--- ━━
+1. NUNCA EMITAS EL BLOQUE ---ACTIONS--- EN EL PRIMER MENSAJE DE PLANIFICACIÓN O PROPUESTA.
+2. En la primera propuesta, sólo muestra la rutina/dieta en texto y pregunta si la deseas guardar.
+3. SOLO EMITE EL BLOQUE ---ACTIONS--- SI EL MENSAJE DEL USUARIO ES UNA CONFIRMACIÓN EXPÍICITA PARA GUARDAR (ej: "sí", "guárdala", "guárdalo", "dale", "ok", "registra", "guardar").
+   Formato para rutina:
+   [{"type":"create_routine","name":"NOMBRE","description":"descripción","schedule":{"Lunes":[{"name":"Burpees","execution_mode":"time_based","sets":4,"work_seconds":40,"rest_seconds":20}]}}]
+   Formato para nutrición:
+   [{"type":"create_nutrition_plan","name":"Plan Nutricional Semanal","description":"descripción","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18}]}}]
+4. EXCEPCIÓN: Si el usuario pega explícitamente una rutina o dieta externa y en ese mismo mensaje dice "guarda esta rutina" o "registra este plan", emite ---ACTIONS--- de inmediato.
 """
 
 
@@ -545,13 +540,28 @@ class CoachService:
         return blob, ", ".join(days_es_used)
 
     async def _parse_and_execute_actions(
-        self, text: str, user: User
+        self, text: str, user: User, user_message: str = ""
     ) -> tuple[str, list[dict]]:
         if "---ACTIONS---" not in text:
             return text, []
 
         parts = text.split("---ACTIONS---", 1)
         clean_text = parts[0].strip()
+
+        msg_lower = (user_message or "").strip().lower()
+        confirm_triggers = [
+            "guard", "sí", "si", "dale", "ok", "listo", "perfecto", "adelante",
+            "confir", "registr", "agreg", "salv", "ponla", "ponlo", "métela", "mételo"
+        ]
+        is_save_command = any(trig in msg_lower for trig in confirm_triggers)
+        initial_triggers = ["hazme", "crea", "diseña", "dame", "recomienda", "propón", "quiero", "necesito", "planifica"]
+        is_initial_proposal = any(trig in msg_lower for trig in initial_triggers) and not any(w in msg_lower for w in ["y guarda", "y regístr", "y agreg", "guárdala", "guárdalo"])
+
+        # Si es una petición inicial de propuesta y el usuario NO dio una orden explícita de guardar, ignoramos las acciones prematuras
+        if is_initial_proposal and not is_save_command:
+            logger.warning("Coach: ignorando ---ACTIONS--- prematuro en turno inicial (esperando confirmación del usuario)")
+            return clean_text, []
+
         actions = self._extract_actions(parts[1])
 
         if not actions:
@@ -629,9 +639,28 @@ class CoachService:
                 try:
                     from app.application.dto.nutrition_dto import NutritionPlanCreate
                     from app.application.services.nutrition_service import NutritionService
+                    from app.domain.nutrition import NutritionPlan
+
+                    plan_name = action.get("name", "Plan de Alimentación IA")
+                    # Evitar duplicados si se creó recientemente
+                    dup_res = await self.db.execute(
+                        select(NutritionPlan).where(
+                            NutritionPlan.user_id == user_id,
+                            NutritionPlan.name == plan_name
+                        ).order_by(NutritionPlan.id.desc())
+                    )
+                    existing_p = dup_res.scalars().first()
+                    if existing_p and getattr(existing_p, "created_at", None) and (datetime.utcnow() - existing_p.created_at).total_seconds() < 45:
+                        logger.warning("Coach: omitiendo plan nutricional duplicado id=%s '%s'", existing_p.id, existing_p.name)
+                        results.append({
+                            "type": "nutrition_plan_created",
+                            "id": existing_p.id,
+                            "name": existing_p.name,
+                        })
+                        continue
 
                     plan_data = NutritionPlanCreate(
-                        name=action.get("name", "Plan de Alimentación IA"),
+                        name=plan_name,
                         description=action.get("description", "Plan de alimentación diseñado por FitCoach IA"),
                         plan_type=action.get("plan_type", "days_split"),
                         target_calories=float(action.get("target_calories") or 2000),
@@ -657,6 +686,27 @@ class CoachService:
                 continue
 
             try:
+                from app.domain.routine import Routine
+                routine_name = action.get("name", "Rutina Personalizada")
+
+                # Evitar duplicados si se creó recientemente
+                dup_r_res = await self.db.execute(
+                    select(Routine).where(
+                        Routine.user_id == user_id,
+                        Routine.name == routine_name
+                    ).order_by(Routine.id.desc())
+                )
+                existing_r = dup_r_res.scalars().first()
+                if existing_r and getattr(existing_r, "updated_at", None) and (datetime.utcnow() - existing_r.updated_at).total_seconds() < 45:
+                    logger.warning("Coach: omitiendo rutina duplicada id=%s '%s'", existing_r.id, existing_r.name)
+                    results.append({
+                        "type": "routine_created",
+                        "id": existing_r.id,
+                        "name": existing_r.name,
+                        "day_of_week": existing_r.day_of_week,
+                    })
+                    continue
+
                 description_text = action.get("description", "")
 
                 if "schedule" in action:
@@ -909,5 +959,5 @@ class CoachService:
 
         logger.warning("Coach raw (intent=%s):\n%s", intent, raw[:2000] if raw else "None")
 
-        clean_text, actions = await self._parse_and_execute_actions(raw or "", user)
+        clean_text, actions = await self._parse_and_execute_actions(raw or "", user, user_message=message)
         return clean_text, actions
