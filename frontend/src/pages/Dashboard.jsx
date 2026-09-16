@@ -377,20 +377,6 @@ export default function Dashboard({ navigateTo, onLogout }) {
       <PullToRefresh onRefresh={() => loadData({ silent: false })}>
       <main className="main-container">
 
-        {isRefreshing && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: '11px',
-            color: 'var(--gray-500)',
-            marginBottom: '12px',
-          }}>
-            <Loader2 className="w-3 h-3 animate-spin" />
-            Actualizando...
-          </div>
-        )}
-
         <div className="mb-8">
           <h1 className="page-title">
             HOLA, {user?.full_name?.toUpperCase() || user?.username?.toUpperCase()}
@@ -401,8 +387,18 @@ export default function Dashboard({ navigateTo, onLogout }) {
         </div>
 
         {loading ? (
-          <div className="loading">
-            <Loader2 className="w-8 h-8 animate-spin" />
+          <div className="space-y-6">
+            <div className="grid-4" style={{ marginBottom: '16px' }}>
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="skeleton-box" style={{ height: '72px', borderRadius: 'var(--radius-md)' }} />
+              ))}
+            </div>
+            <div className="grid-4" style={{ marginBottom: '16px' }}>
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="skeleton-box" style={{ height: '80px', borderRadius: 'var(--radius-md)' }} />
+              ))}
+            </div>
+            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
           </div>
         ) : error ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '48px 0' }}>

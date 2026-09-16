@@ -44,12 +44,18 @@ class WorkoutService:
                     workout_exercise_id=workout_exercise.id,
                     reps=set_data.reps,
                     weight=set_data.weight,
+                    duration_seconds=set_data.duration_seconds,
+                    distance_meters=set_data.distance_meters,
+                    calories=set_data.calories,
+                    rest_seconds=set_data.rest_seconds,
+                    rounds=set_data.rounds,
                     rpe=set_data.rpe,
                     notes=set_data.notes
                 )
                 self.db.add(set_obj)
 
         await self.db.commit()
+
         
         # Recargar con todas las relaciones para la respuesta
         result = await self.db.execute(
@@ -122,12 +128,18 @@ class WorkoutService:
                     workout_exercise_id=workout_exercise.id,
                     reps=set_data.reps,
                     weight=set_data.weight,
+                    duration_seconds=set_data.duration_seconds,
+                    distance_meters=set_data.distance_meters,
+                    calories=set_data.calories,
+                    rest_seconds=set_data.rest_seconds,
+                    rounds=set_data.rounds,
                     rpe=set_data.rpe,
                     notes=set_data.notes
                 )
                 self.db.add(set_obj)
 
         await self.db.commit()
+
 
         result = await self.db.execute(
             select(Workout)

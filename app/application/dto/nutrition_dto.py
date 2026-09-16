@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Optional, Any
 from datetime import date, datetime
 
 
@@ -138,3 +138,41 @@ class WeeklyNutritionStats(BaseModel):
     daily_stats: List[DailyNutritionStats]
     average_calories: float
     total_calories: float
+
+
+# ============ NUTRITION PLAN DTOs ============
+class NutritionPlanCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    plan_type: Optional[str] = "days_split"
+    target_calories: Optional[float] = 2000
+    target_protein_g: Optional[float] = 150
+    target_carbs_g: Optional[float] = 200
+    target_fat_g: Optional[float] = 60
+    meals_by_day: Optional[Any] = {}
+    is_active: Optional[bool] = True
+
+
+class NutritionPlanResponse(BaseModel):
+    id: int
+    user_id: str
+    name: str
+    description: Optional[str] = None
+    plan_type: str
+    target_calories: float
+    target_protein_g: float
+    target_carbs_g: float
+    target_fat_g: float
+    meals_by_day: Optional[Any] = {}
+    is_active: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class LogPlanTodayRequest(BaseModel):
+    day_name: Optional[str] = None
+    meals: Optional[List[Any]] = None
+    date: Optional[date] = None
+

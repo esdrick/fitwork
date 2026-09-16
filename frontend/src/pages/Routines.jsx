@@ -10,7 +10,8 @@ import { cacheSet, cacheGet } from '../services/dataCache'
 
 const EMPTY_DAY_DESCRIPTIONS = { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' }
 const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS }, schedule: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] } }
-const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, notes: '', duration_minutes: 30 }
+const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, work_seconds: 40, execution_mode: 'sets_reps', notes: '', duration_minutes: 30, distance_meters: 1000 }
+
 
 export default function Routines({ navigateTo, onLogout }) {
   const { user, updateUser } = useAuth()
@@ -740,11 +741,46 @@ export default function Routines({ navigateTo, onLogout }) {
                     </div>
                     <button onClick={() => removeExerciseFromDay(currentDay, index)} className="action-icon delete" style={{marginBottom:'1px',flexShrink:0}}><XCircle className="w-5 h-5" /></button>
                   </div>
-                  {/* Fila 2: series/reps o duración según tipo */}
-                  {getExerciseMuscleGroup(ex.exercise_id) === 'Cardio' ? (
-                    <div style={{marginBottom:'10px'}}>
-                      <label className="label">Duración objetivo (min)</label>
-                      <input type="number" min="1" value={ex.duration_minutes ?? 30} onChange={(e) => updateExerciseInDay(currentDay, index, 'duration_minutes', parseInt(e.target.value) || 1)} className="input" />
+                  {/* Selector de Modo de Ejecución */}
+                  <div style={{display:'flex',gap:'8px',marginBottom:'10px',alignItems:'center'}}>
+                    <select
+                      value={ex.execution_mode || (getExerciseMuscleGroup(ex.exercise_id) === 'Cardio' ? 'distance_time' : 'sets_reps')}
+                      onChange={(e) => updateExerciseInDay(currentDay, index, 'execution_mode', e.target.value)}
+                      className="select"
+                      style={{fontSize:'12px',padding:'4px 8px',height:'32px',width:'auto'}}
+                    >
+                      <option value="sets_reps">Series / Repeticiones</option>
+                      <option value="time_based">Por Tiempo / Intervalos (HIIT / Isométrico)</option>
+                      <option value="distance_time">Distancia / Duración Cardio</option>
+                    </select>
+                  </div>
+
+                  {/* Fila 2: según modo */}
+                  {(ex.execution_mode === 'time_based') ? (
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(95px, 1fr))',gap:'8px',marginBottom:'10px'}}>
+                      <div>
+                        <label className="label">Rondas/Series</label>
+                        <input type="number" min="1" value={ex.sets ?? 3} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} className="input" />
+                      </div>
+                      <div>
+                        <label className="label">Trabajo (s)</label>
+                        <input type="number" min="5" step="5" value={ex.work_seconds ?? 40} onChange={(e) => updateExerciseInDay(currentDay, index, 'work_seconds', parseInt(e.target.value) || 5)} className="input" />
+                      </div>
+                      <div>
+                        <label className="label">Descanso (s)</label>
+                        <input type="number" min="0" step="5" value={ex.rest_seconds ?? 20} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} className="input" />
+                      </div>
+                    </div>
+                  ) : (ex.execution_mode === 'distance_time' || getExerciseMuscleGroup(ex.exercise_id) === 'Cardio') ? (
+                    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px',marginBottom:'10px'}}>
+                      <div>
+                        <label className="label">Duración (min)</label>
+                        <input type="number" min="1" value={ex.duration_minutes ?? 30} onChange={(e) => updateExerciseInDay(currentDay, index, 'duration_minutes', parseInt(e.target.value) || 1)} className="input" />
+                      </div>
+                      <div>
+                        <label className="label">Distancia (m)</label>
+                        <input type="number" min="0" step="100" value={ex.distance_meters ?? 1000} onChange={(e) => updateExerciseInDay(currentDay, index, 'distance_meters', parseInt(e.target.value) || 0)} className="input" />
+                      </div>
                     </div>
                   ) : (
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(95px, 1fr))',gap:'8px',marginBottom:'10px'}}>
@@ -774,6 +810,7 @@ export default function Routines({ navigateTo, onLogout }) {
                       </div>
                     </div>
                   )}
+
                   {/* Fila 3: notas */}
                   <input type="text" value={ex.notes} onChange={(e) => updateExerciseInDay(currentDay, index, 'notes', e.target.value)} className="input" placeholder="Notas opcionales (ej: último set al fallo)" />
                 </div>
@@ -813,7 +850,12 @@ export default function Routines({ navigateTo, onLogout }) {
       <PullToRefresh onRefresh={loadData} disabled={view === 'create'}>
       <main className="main-container">
         {view === 'list' && <div className="flex flex-col gap-4 mb-8"><div><h1 className="page-title">MIS RUTINAS</h1><p className="page-subtitle">Gestiona tus planes de entrenamiento</p></div><button onClick={goToCreate} className="btn" style={{alignSelf:'flex-start'}}><Plus className="w-5 h-5" />Nueva Rutina</button></div>}
-        {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
+        {loading ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
+            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
+          </div>
+        ) : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
       </main>
       </PullToRefresh>
 

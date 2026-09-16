@@ -28,10 +28,16 @@ import {
   Sun,
   Moon,
   Video,
-  HelpCircle
+  HelpCircle,
+  Lock,
+  Unlock,
+  Smartphone
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
+import { useWakeLock } from '../hooks/useWakeLock'
+import { useHaptic } from '../hooks/useHaptic'
+
 
 // ─── CRONÓMETRO ───────────────────────────────────────────────────────────────
 function RestTimer({ isRunning, onToggle, onReset }) {
@@ -97,6 +103,17 @@ export default function Workouts({ navigateTo, onLogout }) {
     return stored ? parseInt(stored) : null
   })
 
+  const { isLocked, requestWakeLock, releaseWakeLock } = useWakeLock()
+  const { vibrateTap, vibrateSuccess, vibrateTimerComplete } = useHaptic()
+
+  useEffect(() => {
+    if (view === 'active') {
+      requestWakeLock()
+    } else {
+      releaseWakeLock()
+    }
+  }, [view, requestWakeLock, releaseWakeLock])
+
   useEffect(() => {
     if (user?.active_routine_id !== undefined) {
       setActiveRoutineId(user.active_routine_id)
@@ -122,7 +139,9 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [restInfo, setRestInfo] = useState(null)
 
   const playRestEndAlert = () => {
+    vibrateTimerComplete()
     try {
+
       if (typeof window !== 'undefined' && 'vibrate' in navigator) {
         navigator.vibrate([200, 100, 200, 100, 300])
       }
@@ -262,14 +281,30 @@ export default function Workouts({ navigateTo, onLogout }) {
     setWorkoutStartTime(new Date())
     const init = {}
     dayEx.forEach((ex, i) => {
-      init[i] = isCardioEx(ex.exercise_id)
-        ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
-        : [{ reps: ex.reps, weight: '', rpe: '', completed: false }]
+      const mode = ex.execution_mode || (isCardioEx(ex.exercise_id) ? 'distance_time' : 'sets_reps')
+      if (mode === 'time_based') {
+        const count = parseInt(ex.sets) || 3
+        const list = []
+        for (let s = 0; s < count; s++) {
+          list.push({ work_seconds: ex.work_seconds || 40, rest_seconds: ex.rest_seconds || 20, completed: false })
+        }
+        init[i] = list
+      } else if (mode === 'distance_time' || isCardioEx(ex.exercise_id)) {
+        init[i] = [{ duration_minutes: ex.duration_minutes || 30, distance_meters: ex.distance_meters || 0, completed: false }]
+      } else {
+        const count = parseInt(ex.sets) || 3
+        const list = []
+        for (let s = 0; s < count; s++) {
+          list.push({ reps: ex.reps || 10, weight: '', rpe: '', completed: false })
+        }
+        init[i] = list
+      }
     })
     setExerciseSets(init)
     setActiveWorkout({ routine_id: routine.id, exercises: dayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
     setView('active')
   }
+
 
   const handleStartWorkoutClick = (routine) => {
     if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
@@ -369,6 +404,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     const wasCompleted = exerciseSets[ei][si].completed
     updateSet(ei, si, 'completed', !wasCompleted)
     if (!wasCompleted) {
+      vibrateSuccess()
       const activeDayOfWeek = getDayOfWeek(workoutTargetDate || new Date())
       const ex = selectedRoutine?.schedule?.[activeDayOfWeek]?.[ei]
       const cur = exerciseSets[ei] || []
@@ -387,6 +423,8 @@ export default function Workouts({ navigateTo, onLogout }) {
       if (cur.length < (ex?.sets || 0) && cur.length < 10) {
         setExerciseSets(p => ({ ...p, [ei]: [...p[ei], { reps: ex?.reps || cur[cur.length-1]?.reps || 10, weight: cur[cur.length-1]?.weight || '', rpe: '', completed: false }] }))
       }
+    } else {
+      vibrateTap()
     }
   }
   const removeSet = (ei, si) => setExerciseSets(p => ({ ...p, [ei]: p[ei].filter((_,i) => i !== si) }))
@@ -406,17 +444,38 @@ export default function Workouts({ navigateTo, onLogout }) {
     const wkExercises = todayEx.map((ex, i) => {
       const sets = exerciseSets[i] || []
       let toInclude
-      if (isCardioEx(ex.exercise_id)) {
+      const mode = ex.execution_mode || (isCardioEx(ex.exercise_id) ? 'distance_time' : 'sets_reps')
+      if (mode === 'time_based') {
+        const filtered = isEditing ? sets : sets.filter(s => s.completed)
+        toInclude = filtered.map(s => ({
+          duration_seconds: parseInt(s.work_seconds || ex.work_seconds || 40),
+          rest_seconds: parseInt(s.rest_seconds || ex.rest_seconds || 20),
+          reps: null,
+          weight: null,
+          rpe: s.rpe ? parseInt(s.rpe) : null
+        }))
+      } else if (mode === 'distance_time' || isCardioEx(ex.exercise_id)) {
         const entry = sets[0]
         toInclude = entry?.completed || isEditing
-          ? [{ reps: parseInt(entry?.duration_minutes || 0), weight: 0, rpe: null }]
+          ? [{
+              duration_seconds: (parseInt(entry?.duration_minutes || ex.duration_minutes || 30)) * 60,
+              distance_meters: parseFloat(entry?.distance_meters || ex.distance_meters || 0),
+              reps: parseInt(entry?.duration_minutes || ex.duration_minutes || 30),
+              weight: null,
+              rpe: null
+            }]
           : []
       } else {
-        const filtered = isEditing ? sets.filter(s => s.weight !== '' && s.reps !== '') : sets.filter(s => s.completed)
-        toInclude = filtered.map(s => ({ reps: parseInt(s.reps)||0, weight: parseFloat(s.weight)||0, rpe: s.rpe ? parseInt(s.rpe) : null }))
+        const filtered = isEditing ? sets.filter(s => s.weight !== '' || s.reps !== '') : sets.filter(s => s.completed)
+        toInclude = filtered.map(s => ({
+          reps: s.reps ? parseInt(s.reps) : null,
+          weight: s.weight ? parseFloat(s.weight) : null,
+          rpe: s.rpe ? parseInt(s.rpe) : null
+        }))
       }
       return { exercise_id: parseInt(ex.exercise_id), order: i, sets: toInclude }
     }).filter(ex => ex.sets.length > 0)
+
     if (!wkExercises.length) { setError('Completa al menos un set para guardar'); return }
     setSaving(true)
     try {
@@ -946,6 +1005,11 @@ export default function Workouts({ navigateTo, onLogout }) {
               <Clock size={12} />
               {elapsed}min · {getDayLabel(activeDayOfWeek)}
               {isPastDay && <span className="badge" style={{marginLeft:8,background:'var(--gray-700)',color:'var(--gray-300)',fontSize:'9px'}}>REGISTRO RETROACTIVO</span>}
+              {isLocked && (
+                <span className="badge" style={{marginLeft:8,background:'rgba(200,169,110,0.15)',color:'var(--gold)',border:'1px solid var(--gold-dim)',fontSize:'10px',display:'inline-flex',alignItems:'center',gap:3}}>
+                  <Lock size={10} /> PANTALLA SIEMPRE ENCENDIDA
+                </span>
+              )}
             </div>
           </div>
           <button className="icon-btn" onClick={() => { setView('list'); setActiveWorkout(null) }}>
@@ -973,10 +1037,17 @@ export default function Workouts({ navigateTo, onLogout }) {
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
           {todayEx.map((ex, ei) => {
             const sets = exerciseSets[ei] || []
-            const cardio = isCardioEx(ex.exercise_id)
+            const mode = ex.execution_mode || (isCardioEx(ex.exercise_id) ? 'distance_time' : 'sets_reps')
             const done = sets.filter(s => s.completed).length
             const allDone = done === sets.length && sets.length > 0
-            const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
+            const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, distance_meters: ex.distance_meters || 0, completed: false }
+
+            let headerSpec = `${ex.sets || 3} series × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s descanso`
+            if (mode === 'time_based') {
+              headerSpec = `${ex.sets || 3} rondas · ${ex.work_seconds || 40}s trabajo / ${ex.rest_seconds || 20}s descanso`
+            } else if (mode === 'distance_time') {
+              headerSpec = `${ex.duration_minutes || 30} min · ${ex.distance_meters || 0} m objetivo`
+            }
 
             return (
               <div key={ei} className="exercise-block">
@@ -995,21 +1066,18 @@ export default function Workouts({ navigateTo, onLogout }) {
                       </a>
                     </div>
                     <div className="exercise-rowspec">
-                      {cardio
-                        ? `${ex.duration_minutes || 30} min objetivo`
-                        : `${ex.sets} series × ${ex.reps} reps · ${ex.rest_seconds}s descanso`
-                      }
+                      {headerSpec}
                     </div>
                   </div>
                   <div className={`sets-count${allDone ? ' done' : ''}`}>
-                    {cardio ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
+                    {mode === 'distance_time' ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
                   </div>
                 </div>
 
-                {cardio ? (
-                  <div style={{display:'flex',gap:'12px',alignItems:'flex-end',padding:'8px 0 4px'}}>
-                    <div style={{flex:1}}>
-                      <label className="label" style={{fontSize:'11px'}}>Duración completada (min)</label>
+                {mode === 'distance_time' ? (
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 44px',gap:'12px',alignItems:'flex-end',padding:'8px 0 4px'}}>
+                    <div>
+                      <label className="label" style={{fontSize:'11px'}}>Duración (min)</label>
                       <input
                         className="input"
                         type="number"
@@ -1017,6 +1085,18 @@ export default function Workouts({ navigateTo, onLogout }) {
                         placeholder={ex.duration_minutes || 30}
                         value={cardioEntry.duration_minutes || ''}
                         onChange={e => updateSet(ei, 0, 'duration_minutes', e.target.value)}
+                        disabled={cardioEntry.completed}
+                      />
+                    </div>
+                    <div>
+                      <label className="label" style={{fontSize:'11px'}}>Distancia (m)</label>
+                      <input
+                        className="input"
+                        type="number"
+                        min="0"
+                        placeholder={ex.distance_meters || 0}
+                        value={cardioEntry.distance_meters || ''}
+                        onChange={e => updateSet(ei, 0, 'distance_meters', e.target.value)}
                         disabled={cardioEntry.completed}
                       />
                     </div>
@@ -1029,6 +1109,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                     </button>
                   </div>
                 ) : (
+
                   <>
                     {sets.length > 0 && (
                       <div className="exercise-set-header">
@@ -1336,9 +1417,13 @@ export default function Workouts({ navigateTo, onLogout }) {
           </div>
         )}
 
-        {loading
-          ? <div className="loading"><RotateCcw size={28} /></div>
-          : view === 'list'   ? renderListView()
+        {loading ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="skeleton-box" style={{ height: '100px', borderRadius: 'var(--radius-md)' }} />
+            <div className="skeleton-box" style={{ height: '160px', borderRadius: 'var(--radius-md)' }} />
+            <div className="skeleton-box" style={{ height: '120px', borderRadius: 'var(--radius-md)' }} />
+          </div>
+        ) : view === 'list'   ? renderListView()
           : view === 'active' ? renderActiveView()
           : view === 'detail' ? renderDetailView()
           : null}

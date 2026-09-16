@@ -330,9 +330,12 @@ async def seed_system_exercises(db: AsyncSession) -> None:
             db.add(Exercise(
                 name=data["name"],
                 muscle_group=data["muscle_group"],
+                exercise_type=data.get("exercise_type", "functional" if data["muscle_group"] in ["Cardio", "Funcional"] else "strength"),
+                metric_type=data.get("metric_type", "time" if data["muscle_group"] in ["Cardio"] else "reps_weight"),
                 is_system=True,
             ))
     await db.commit()
+
 
 
 # Estructura del PPL: (name, sets, reps, rest_seconds)
@@ -396,50 +399,105 @@ _PPL_DAY_DESCRIPTIONS = {
 
 
 async def seed_system_routine(db: AsyncSession) -> None:
-    existing = await db.execute(
-        select(Routine).where(Routine.is_system == True)  # noqa: E712
+    existing_ppl = await db.execute(
+        select(Routine).where(Routine.is_system == True, Routine.name.like("%PPL%"))
     )
-    if existing.scalar_one_or_none() is not None:
-        return  # Ya existe
+    if existing_ppl.scalar_one_or_none() is None:
+        # Cargar IDs de ejercicios por nombre para PPL
+        ex_names = {
+            name
+            for day_list in _PPL_SCHEDULE.values()
+            for name, *_ in day_list
+        }
+        result = await db.execute(
+            select(Exercise).where(Exercise.name.in_(ex_names))
+        )
+        ex_by_name = {e.name: e.id for e in result.scalars().all()}
 
-    # Cargar IDs de ejercicios por nombre
-    ex_names = {
-        name
-        for day_list in _PPL_SCHEDULE.values()
-        for name, *_ in day_list
-    }
-    result = await db.execute(
-        select(Exercise).where(Exercise.name.in_(ex_names))
+        # Construir schedule con IDs reales
+        schedule = {}
+        for day, entries in _PPL_SCHEDULE.items():
+            schedule[day] = [
+                {
+                    "exercise_id": str(ex_by_name[name]),
+                    "sets": sets,
+                    "reps": reps,
+                    "rest_seconds": rest,
+                    "notes": "",
+                    "duration_minutes": 30,
+                    "execution_mode": "sets_reps",
+                }
+                for name, sets, reps, rest in entries
+                if name in ex_by_name
+            ]
+
+        description_json = json.dumps({
+            "description": "Rutina Push-Pull-Legs de 5 días orientada a hipertrofia. Incluye los principales patrones de movimiento y una distribución equilibrada del volumen semanal.",
+            "schedule": schedule,
+            "day_descriptions": _PPL_DAY_DESCRIPTIONS,
+        }, ensure_ascii=False)
+
+        db.add(Routine(
+            user_id="sistema",
+            name="PPL Hipertrofia — 5 días",
+            day_of_week="monday",
+            description=description_json,
+            is_system=True,
+        ))
+
+    existing_func = await db.execute(
+        select(Routine).where(Routine.is_system == True, Routine.name.like("%Funcional%"))
     )
-    ex_by_name = {e.name: e.id for e in result.scalars().all()}
+    if existing_func.scalar_one_or_none() is None:
+        func_ex_names = {"Burpees", "Montañero", "Plancha", "Swing con kettlebell", "Saltos de tijera", "Sentadilla con salto", "Bicicleta abdominal", "Battle ropes"}
+        result_func = await db.execute(select(Exercise).where(Exercise.name.in_(func_ex_names)))
+        func_by_name = {e.name: e.id for e in result_func.scalars().all()}
 
-    # Construir schedule con IDs reales
-    schedule = {}
-    for day, entries in _PPL_SCHEDULE.items():
-        schedule[day] = [
-            {
-                "exercise_id": str(ex_by_name[name]),
-                "sets": sets,
-                "reps": reps,
-                "rest_seconds": rest,
-                "notes": "",
-                "duration_minutes": 30,
+        if func_by_name:
+            func_schedule = {
+                "monday": [
+                    {"exercise_id": str(func_by_name.get("Burpees")), "sets": 4, "work_seconds": 40, "rest_seconds": 20, "execution_mode": "time_based", "notes": "HIIT 40s trabajo / 20s descanso"},
+                    {"exercise_id": str(func_by_name.get("Montañero")), "sets": 4, "work_seconds": 40, "rest_seconds": 20, "execution_mode": "time_based", "notes": "Intervalo ritmo constante"},
+                    {"exercise_id": str(func_by_name.get("Plancha")), "sets": 4, "work_seconds": 45, "rest_seconds": 15, "execution_mode": "time_based", "notes": "Isométrico abdominal"}
+                ],
+                "tuesday": [
+                    {"exercise_id": str(func_by_name.get("Swing con kettlebell")), "sets": 4, "reps": 15, "rest_seconds": 45, "execution_mode": "sets_reps", "notes": "Fuerza explosiva de cadera"},
+                    {"exercise_id": str(func_by_name.get("Sentadilla con salto")), "sets": 4, "reps": 12, "rest_seconds": 45, "execution_mode": "sets_reps", "notes": "Pliometría de piernas"}
+                ],
+                "wednesday": [],
+                "thursday": [
+                    {"exercise_id": str(func_by_name.get("Battle ropes")), "sets": 5, "work_seconds": 30, "rest_seconds": 30, "execution_mode": "time_based", "notes": "Cardio funcional"},
+                    {"exercise_id": str(func_by_name.get("Bicicleta abdominal")), "sets": 4, "reps": 20, "rest_seconds": 30, "execution_mode": "sets_reps", "notes": "Core dinámico"}
+                ],
+                "friday": [],
+                "saturday": [],
+                "sunday": []
             }
-            for name, sets, reps, rest in entries
-            if name in ex_by_name
-        ]
+            # Clean missing ids
+            for d in func_schedule:
+                func_schedule[d] = [item for item in func_schedule[d] if item.get("exercise_id") and item["exercise_id"] != "None"]
 
-    description_json = json.dumps({
-        "description": "Rutina Push-Pull-Legs de 5 días orientada a hipertrofia. Incluye los principales patrones de movimiento y una distribución equilibrada del volumen semanal.",
-        "schedule": schedule,
-        "day_descriptions": _PPL_DAY_DESCRIPTIONS,
-    }, ensure_ascii=False)
+            func_json = json.dumps({
+                "description": "Rutina de entrenamiento dinámico funcional y HIIT de 3 días con intervalos por tiempo e isométricos.",
+                "schedule": func_schedule,
+                "day_descriptions": {
+                    "monday": "HIIT Cardio & Core por tiempo",
+                    "tuesday": "Potencia Funcional Pliométrica",
+                    "wednesday": "Descanso",
+                    "thursday": "Acondicionamiento Físico & Resistencia",
+                    "friday": "Descanso",
+                    "saturday": "Descanso activo",
+                    "sunday": "Descanso"
+                }
+            }, ensure_ascii=False)
 
-    db.add(Routine(
-        user_id="sistema",
-        name="PPL Hipertrofia — 5 días",
-        day_of_week="monday",
-        description=description_json,
-        is_system=True,
-    ))
+            db.add(Routine(
+                user_id="sistema",
+                name="Funcional HIIT & Core — 3 días",
+                day_of_week="monday",
+                description=func_json,
+                is_system=True,
+            ))
+
     await db.commit()
+

@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Float, Date, Enum
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Float, Date, Enum, Boolean
 from sqlalchemy.orm import relationship
 from datetime import datetime
+
 from app.infrastructure.database import Base
 import enum
 
@@ -98,3 +99,22 @@ class NutritionGoals(Base):
     
     # Cuándo se actualizó por última vez
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class NutritionPlan(Base):
+    """Plan de Alimentación / Dieta recomendada por el Coach IA o usuario"""
+    __tablename__ = "nutrition_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    plan_type = Column(String, default="days_split")  # "days_split", "daily_template"
+    target_calories = Column(Float, default=2000)
+    target_protein_g = Column(Float, default=150)
+    target_carbs_g = Column(Float, default=200)
+    target_fat_g = Column(Float, default=60)
+    meals_by_day = Column(String, nullable=True)  # JSON string con comidas organizadas por día/comida
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+

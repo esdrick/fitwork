@@ -46,46 +46,27 @@ COMO COACH ADAPTATIVO:
 """
 
 _TOOLS_PROMPT = """
-CAPACIDAD: PLANIFICAR Y GUARDAR RUTINAS — FLUJO DE 3 PASOS
+CAPACIDADES DEL COACH: PLANIFICAR Y GUARDAR RUTINAS Y PLANES DE ALIMENTACIÓN
 
-━━ PASO 1 — RECOPILAR CONTEXTO (primer mensaje de rutina) ━━
-Si el usuario NO ha indicado días, objetivo y nivel, pregunta las 3 en UN solo mensaje:
-• ¿Cuántos días/semana puedes entrenar?
-• ¿Objetivo? (hipertrofia / fuerza / perder grasa / resistencia)
-• ¿Nivel? (principiante / intermedio / avanzado)
-Si ya tienes esa información en el historial, salta al Paso 2.
+━━ RUTINAS DE ENTRENAMIENTO ━━
+- Muestra el plan detallado diferenciando Fuerza, HIIT e Isométricos.
+- Termina con: "¿Guardo esta rutina en tu plan? 💾"
+- Al confirmar, emite el bloque ---ACTIONS--- con type="create_routine":
+  [{"type":"create_routine","name":"NOMBRE","description":"descripción","schedule":{"Lunes":[{"name":"Burpees","execution_mode":"time_based","sets":4,"work_seconds":40,"rest_seconds":20},{"name":"Press de banca plano","execution_mode":"sets_reps","sets":4,"reps":8,"rest_seconds":90}]}}]
 
-━━ PASO 2 — PRESENTAR EL PLAN (sin guardar todavía) ━━
-Con el contexto completo, diseña y muestra la rutina en formato legible. Ejemplo:
+━━ PLANES DE ALIMENTACIÓN / DIETAS ━━
+Si el usuario solicita un plan de alimentación, menú diario o dieta:
+- Diseña el menú con Desayuno, Almuerzo, Merienda y Cena indicando comidas, porciones sencillas y macros/calorías estimadas.
+- Termina con: "¿Guardo este plan de alimentación en tu sección de Nutrición? 💾"
+- Al confirmar, emite el bloque ---ACTIONS--- con type="create_nutrition_plan":
+  [{"type":"create_nutrition_plan","name":"Plan Nutricional 2100 kcal","description":"Dieta equilibrada guiada por IA","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos + 2 tostadas integrales","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18},{"name":"Almuerzo","food_name":"Pechuga de pollo con arroz integral","portion":"1 plato","calories":600,"protein_g":50,"carbs_g":65,"fat_g":12},{"name":"Cena","food_name":"Salmón con verduras y patata","portion":"1 plato","calories":700,"protein_g":42,"carbs_g":45,"fat_g":22}]}}]
 
-**PPL Hipertrofia — 5 días**
-
-**Lunes — Empuje (Pecho · Hombros · Tríceps)**
-- Press de banca plano — 4×8
-- Press de banca inclinado — 3×10
-- Aperturas con mancuernas — 3×12
-- Press con mancuernas sentado — 3×10
-- Elevaciones laterales — 4×12
-- Extensión en polea alta — 3×12
-
-[continúa con cada día de la misma forma]
-
-Termina SIEMPRE con: "¿Guardo esta rutina en tu plan? 💾"
-NOTA: en este paso NO emitas ---ACTIONS---.
-
-━━ PASO 3 — GUARDAR (solo cuando el usuario confirme) ━━
-Cuando el usuario diga sí / dale / guárdala / guardar / perfecto / ok / listo:
-Añade AL FINAL de tu respuesta el bloque ---ACTIONS--- con UN SOLO objeto.
-
-FORMATO ---ACTIONS---:
-[{"type":"create_routine","name":"NOMBRE","description":"descripción breve","schedule":{"Lunes":["Ejercicio1","Ejercicio2","Ejercicio3","Ejercicio4","Ejercicio5","Ejercicio6"],"Miércoles":[...]}}]
-
-REGLAS DEL BLOQUE:
-1. UN SOLO objeto en el array (todos los días dentro de "schedule").
-2. Claves del schedule: días en español (Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo).
-3. Por día: entre 5 y 9 ejercicios. Nombres EXACTOS del catálogo disponible.
-4. Omite ---ACTIONS--- en los pasos 1 y 2.
+REGLAS GENERALES DEL BLOQUE ---ACTIONS---:
+1. UN SOLO objeto en el array.
+2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario diga "sí", "guárdala", "dale", "ok", "listo", "adelante".
 """
+
+
 
 # Mapeo español → clave inglesa que usa el frontend en el schedule JSON
 _DAY_TO_EN = {
@@ -438,8 +419,9 @@ class CoachService:
     def _build_exercises_catalog(self, exercises: list) -> str:
         by_group: dict[str, list] = defaultdict(list)
         for ex in exercises:
-            by_group[ex.muscle_group].append(ex.name)
-        lines = ["EJERCICIOS DISPONIBLES (copia el nombre exacto):"]
+            ex_type = getattr(ex, "exercise_type", "strength")
+            by_group[ex.muscle_group].append(f"{ex.name} [{ex_type}]")
+        lines = ["EJERCICIOS DISPONIBLES (usa el nombre exacto antes del [tipo]):"]
         for group, names in sorted(by_group.items()):
             lines.append(f"{group}: {' | '.join(names)}")
         return "\n".join(lines)
@@ -495,7 +477,7 @@ class CoachService:
         return []
 
     def _make_exercise_entry(self, ex_id: int) -> dict:
-        return {"exercise_id": ex_id, "sets": 3, "reps": 10, "rest_seconds": 60, "notes": "", "duration_minutes": 30}
+        return {"exercise_id": str(ex_id), "sets": 3, "reps": 10, "rest_seconds": 60, "notes": "", "duration_minutes": 30, "execution_mode": "sets_reps"}
 
     def _build_schedule_blob(
         self, day_of_week: str, exercise_ids: list[int], description: str
@@ -521,18 +503,18 @@ class CoachService:
         }, ensure_ascii=False)
 
     def _build_schedule_blob_per_day(
-        self, day_exercises: dict[str, list[int]], description: str
+        self, day_entries: dict[str, list[dict]], description: str
     ) -> tuple[str, str]:
-        """Distintos ejercicios por día. Devuelve (blob_json, day_of_week_str)."""
+        """Distintos ejercicios y modalidades por día. Devuelve (blob_json, day_of_week_str)."""
         schedule = {day: [] for day in _ALL_DAYS_EN}
         days_es_used: list[str] = []
 
-        for day_es, ex_ids in day_exercises.items():
+        for day_es, entries in day_entries.items():
             en_key = _DAY_TO_EN.get(day_es.strip().lower())
             if not en_key:
                 continue
             days_es_used.append(day_es)
-            schedule[en_key] = [self._make_exercise_entry(eid) for eid in ex_ids]
+            schedule[en_key] = entries
 
         if not days_es_used:
             days_es_used = ["Lunes"]
@@ -564,58 +546,110 @@ class CoachService:
         user_id = user.id
         results: list[dict] = []
 
-        async def resolve_names(names: list[str]) -> list[int]:
-            """Resuelve nombres de ejercicios a IDs (exacto → ilike fallback)."""
-            if not names:
-                return []
-            res = await self.db.execute(select(Exercise).where(Exercise.name.in_(names)))
-            found = list(res.scalars().all())
-            found_names = {e.name for e in found}
-            ids = [e.id for e in found]
-            for name in names:
-                if name not in found_names:
-                    r2 = await self.db.execute(select(Exercise).where(Exercise.name.ilike(name)))
-                    ex = r2.scalar_one_or_none()
-                    if ex:
-                        ids.append(ex.id)
-                        found_names.add(ex.name)
-                    else:
-                        logger.warning("Coach: ejercicio no encontrado '%s'", name)
-            return ids
+        async def resolve_item_to_entry(item: str | dict) -> dict | None:
+            if isinstance(item, str):
+                name = item
+                custom = {}
+            elif isinstance(item, dict):
+                name = item.get("name") or item.get("exercise_name") or ""
+                custom = item
+            else:
+                return None
+
+            if not name:
+                return None
+
+            res = await self.db.execute(select(Exercise).where(Exercise.name == name))
+            ex = res.scalar_one_or_none()
+            if not ex:
+                res2 = await self.db.execute(select(Exercise).where(Exercise.name.ilike(name)))
+                ex = res2.scalar_one_or_none()
+            if not ex:
+                logger.warning("Coach: ejercicio no encontrado '%s'", name)
+                return None
+
+            default_mode = "distance_time" if ex.muscle_group == "Cardio" else ("time_based" if getattr(ex, "exercise_type", "strength") in ["functional", "isometric"] else "sets_reps")
+            mode = custom.get("execution_mode", default_mode)
+
+            entry = {
+                "exercise_id": str(ex.id),
+                "sets": custom.get("sets", 3),
+                "reps": custom.get("reps", 10),
+                "rest_seconds": custom.get("rest_seconds", 60),
+                "work_seconds": custom.get("work_seconds", 40),
+                "duration_minutes": custom.get("duration_minutes", 30),
+                "distance_meters": custom.get("distance_meters", 1000),
+                "execution_mode": mode,
+                "notes": custom.get("notes", ""),
+            }
+            return entry
 
         for action in actions:
-            if action.get("type") != "create_routine":
+            action_type = action.get("type", "create_routine")
+            if action_type == "create_nutrition_plan":
+                try:
+                    from app.application.dto.nutrition_dto import NutritionPlanCreate
+                    from app.application.services.nutrition_service import NutritionService
+
+                    plan_data = NutritionPlanCreate(
+                        name=action.get("name", "Plan de Alimentación IA"),
+                        description=action.get("description", "Plan de alimentación diseñado por FitCoach IA"),
+                        plan_type=action.get("plan_type", "days_split"),
+                        target_calories=float(action.get("target_calories") or 2000),
+                        target_protein_g=float(action.get("target_protein_g") or 150),
+                        target_carbs_g=float(action.get("target_carbs_g") or 200),
+                        target_fat_g=float(action.get("target_fat_g") or 60),
+                        meals_by_day=action.get("meals_by_day") or {},
+                        is_active=True,
+                    )
+                    saved_plan = await NutritionService(self.db).create_nutrition_plan(user_id, plan_data)
+                    logger.warning("Coach: plan nutricional guardado id=%s '%s'", saved_plan.id, saved_plan.name)
+                    results.append({
+                        "type": "nutrition_plan_created",
+                        "id": saved_plan.id,
+                        "name": saved_plan.name,
+                    })
+                except Exception:
+                    logger.warning("Coach: error creando plan nutricional %s", action, exc_info=True)
+                    await self.db.rollback()
                 continue
+
+            if action_type != "create_routine":
+                continue
+
             try:
                 description_text = action.get("description", "")
 
                 if "schedule" in action:
-                    # Nuevo formato: ejercicios distintos por día
-                    day_exercises: dict[str, list[int]] = {}
+                    day_entries: dict[str, list[dict]] = {}
                     total_found = 0
-                    for day_es, ex_names in action["schedule"].items():
-                        ids = await resolve_names(list(ex_names)[:9])
-                        day_exercises[day_es] = ids
-                        total_found += len(ids)
+                    for day_es, ex_items in action["schedule"].items():
+                        entries = []
+                        for item in list(ex_items)[:9]:
+                            entry = await resolve_item_to_entry(item)
+                            if entry:
+                                entries.append(entry)
+                        day_entries[day_es] = entries
+                        total_found += len(entries)
 
                     description_blob, day_of_week = self._build_schedule_blob_per_day(
-                        day_exercises, description_text
+                        day_entries, description_text
                     )
                     logger.warning(
-                        "Coach: creando '%s' (schedule) — días=%s ejercicios_total=%d",
+                        "Coach: creando '%s' (schedule dinámico) — días=%s ejercicios_total=%d",
                         action.get("name"), day_of_week, total_found,
                     )
                 else:
-                    # Formato legacy: mismos ejercicios en todos los días
                     exercise_names: list[str] = action.get("exercises", [])[:9]
-                    matched_ids = await resolve_names(exercise_names)
+                    entries = []
+                    for name in exercise_names:
+                        e = await resolve_item_to_entry(name)
+                        if e:
+                            entries.append(e)
                     day_of_week = action.get("day_of_week", "Lunes")
-                    description_blob = self._build_schedule_blob(day_of_week, matched_ids, description_text)
-                    total_found = len(matched_ids)
-                    logger.warning(
-                        "Coach: creando '%s' (legacy) — días=%s ejercicios=%s ids=%s",
-                        action.get("name"), day_of_week, exercise_names, matched_ids,
-                    )
+                    day_entries = {d.strip(): [dict(e) for e in entries] for d in day_of_week.split(",")}
+                    description_blob, day_of_week = self._build_schedule_blob_per_day(day_entries, description_text)
+                    total_found = len(entries)
 
                 routine_data = RoutineCreate(
                     user_id=user_id,
@@ -640,6 +674,7 @@ class CoachService:
             except Exception:
                 logger.warning("Coach: error creando rutina %s", action, exc_info=True)
                 await self.db.rollback()
+
 
         if results and len(clean_text) < 10:
             names = " y ".join(f'**{r["name"]}**' for r in results)

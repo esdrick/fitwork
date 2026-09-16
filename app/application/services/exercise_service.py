@@ -17,11 +17,14 @@ class ExerciseService:
             youtube_video_id=exercise_data.youtube_video_id,
             created_by=created_by,
             is_system=False,
+            exercise_type=exercise_data.exercise_type or "strength",
+            metric_type=exercise_data.metric_type or "reps_weight",
         )
         self.db.add(exercise)
         await self.db.commit()
         await self.db.refresh(exercise)
         return exercise
+
 
     async def get_all_exercises(self, username: str) -> list[Exercise]:
         result = await self.db.execute(
@@ -62,8 +65,13 @@ class ExerciseService:
         exercise.muscle_group = exercise_data.muscle_group
         exercise.description = exercise_data.description
         exercise.youtube_video_id = exercise_data.youtube_video_id
+        if exercise_data.exercise_type:
+            exercise.exercise_type = exercise_data.exercise_type
+        if exercise_data.metric_type:
+            exercise.metric_type = exercise_data.metric_type
 
         await self.db.commit()
+
         await self.db.refresh(exercise)
         return exercise
 

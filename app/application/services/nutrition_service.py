@@ -4,13 +4,15 @@ from sqlalchemy.orm import selectinload
 from typing import List, Optional
 from datetime import datetime, date, timedelta
 
-from app.domain.nutrition import Food, Meal, MealFood, BodyWeight, NutritionGoals
+from app.domain.nutrition import Food, Meal, MealFood, BodyWeight, NutritionGoals, NutritionPlan
 from app.application.dto.nutrition_dto import (
     MealCreate, MealUpdate, MealFoodCreate,
     FoodCreate, BodyWeightCreate,
     DailyNutritionStats, WeeklyNutritionStats,
-    NutritionGoalsCreate, NutritionGoalsResponse, NutritionGoalsWithProgress
+    NutritionGoalsCreate, NutritionGoalsResponse, NutritionGoalsWithProgress,
+    NutritionPlanCreate, NutritionPlanResponse, LogPlanTodayRequest
 )
+
 
 
 class NutritionService:
@@ -359,3 +361,137 @@ class NutritionService:
             current=daily_stats,
             progress_percent=progress
         )
+
+    # ============ NUTRITION PLAN METHODS ============
+
+    async def get_user_nutrition_plans(self, user_id: str) -> List[NutritionPlan]:
+        """Obtiene todos los planes de alimentación del usuario"""
+        result = await self.db.execute(
+            select(NutritionPlan)
+            .where(NutritionPlan.user_id == user_id)
+            .order_by(NutritionPlan.is_active.desc(), NutritionPlan.id.desc())
+        )
+        return result.scalars().all()
+
+    async def create_nutrition_plan(self, user_id: str, plan_data: NutritionPlanCreate) -> NutritionPlan:
+        """Crea un nuevo plan de alimentación y lo establece como activo si corresponde"""
+        import json
+        meals_str = json.dumps(plan_data.meals_by_day, ensure_ascii=False) if isinstance(plan_data.meals_by_day, (dict, list)) else (plan_data.meals_by_day or "{}")
+        
+        if plan_data.is_active:
+            # Desactivar otros planes existentes del usuario
+            existing = await self.get_user_nutrition_plans(user_id)
+            for p in existing:
+                p.is_active = False
+
+        plan = NutritionPlan(
+            user_id=user_id,
+            name=plan_data.name,
+            description=plan_data.description or "",
+            plan_type=plan_data.plan_type or "days_split",
+            target_calories=plan_data.target_calories or 2000,
+            target_protein_g=plan_data.target_protein_g or 150,
+            target_carbs_g=plan_data.target_carbs_g or 200,
+            target_fat_g=plan_data.target_fat_g or 60,
+            meals_by_day=meals_str,
+            is_active=plan_data.is_active if plan_data.is_active is not None else True,
+        )
+        self.db.add(plan)
+        await self.db.commit()
+        await self.db.refresh(plan)
+        return plan
+
+    async def set_active_nutrition_plan(self, user_id: str, plan_id: int) -> Optional[NutritionPlan]:
+        """Marca un plan específico como activo"""
+        plans = await self.get_user_nutrition_plans(user_id)
+        target_plan = None
+        for p in plans:
+            if p.id == plan_id:
+                p.is_active = True
+                target_plan = p
+            else:
+                p.is_active = False
+        
+        if target_plan:
+            await self.db.commit()
+            await self.db.refresh(target_plan)
+        return target_plan
+
+    async def delete_nutrition_plan(self, user_id: str, plan_id: int) -> bool:
+        """Elimina un plan de alimentación"""
+        result = await self.db.execute(
+            select(NutritionPlan).where(NutritionPlan.id == plan_id, NutritionPlan.user_id == user_id)
+        )
+        plan = result.scalar_one_or_none()
+        if not plan:
+            return False
+        
+        await self.db.delete(plan)
+        await self.db.commit()
+        return True
+
+    async def log_plan_meals_today(
+        self, user_id: str, plan_id: int, day_name: Optional[str] = None, meals_override: Optional[list] = None, target_date: Optional[date] = None
+    ) -> List[Meal]:
+        """Registra las comidas de un plan de alimentación en 1 clic en el diario del usuario"""
+        import json
+        log_date = target_date or date.today()
+        
+        # Buscar el plan
+        result = await self.db.execute(
+            select(NutritionPlan).where(NutritionPlan.id == plan_id, NutritionPlan.user_id == user_id)
+        )
+        plan = result.scalar_one_or_none()
+        
+        meals_to_log = []
+        if meals_override and isinstance(meals_override, list) and len(meals_override) > 0:
+            meals_to_log = meals_override
+        elif plan and plan.meals_by_day:
+            try:
+                data = json.loads(plan.meals_by_day)
+                if isinstance(data, dict):
+                    # Intentar buscar por día en español o inglés, o tomar el valor por defecto
+                    d_key = (day_name or "").strip().lower()
+                    if d_key in data:
+                        meals_to_log = data[d_key]
+                    elif "default" in data:
+                        meals_to_log = data["default"]
+                    elif len(data) > 0:
+                        meals_to_log = list(data.values())[0]
+                elif isinstance(data, list):
+                    meals_to_log = data
+            except Exception:
+                meals_to_log = []
+
+        # Crear registros en la tabla Meal
+        created_meals = []
+        for m in meals_to_log:
+            if not isinstance(m, dict):
+                continue
+            m_type = m.get("meal_type") or m.get("name") or "comida"
+            m_notes = f"Plan: {m.get('food_name') or m.get('description') or 'Menú IA'} ({m.get('portion') or '1 porción'})"
+            cals = float(m.get("calories") or 0)
+            prot = float(m.get("protein_g") or m.get("protein") or 0)
+            carbs = float(m.get("carbs_g") or m.get("carbs") or 0)
+            fat = float(m.get("fat_g") or m.get("fat") or 0)
+
+            meal_obj = Meal(
+                user_id=user_id,
+                date=log_date,
+                meal_type=m_type.lower(),
+                notes=m_notes,
+                total_calories=cals,
+                total_protein=prot,
+                total_carbs=carbs,
+                total_fat=fat,
+            )
+            self.db.add(meal_obj)
+            created_meals.append(meal_obj)
+
+        if created_meals:
+            await self.db.commit()
+            for cm in created_meals:
+                await self.db.refresh(cm)
+
+        return created_meals
+

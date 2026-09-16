@@ -16,8 +16,10 @@ from app.application.dto.nutrition_dto import (
     MealCreate, MealResponse,
     BodyWeightCreate, BodyWeightResponse,
     DailyNutritionStats, WeeklyNutritionStats,
-    NutritionGoalsCreate, NutritionGoalsResponse, NutritionGoalsWithProgress
+    NutritionGoalsCreate, NutritionGoalsResponse, NutritionGoalsWithProgress,
+    NutritionPlanCreate, NutritionPlanResponse, LogPlanTodayRequest
 )
+
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
@@ -367,3 +369,141 @@ async def get_goals_progress(
     
     result = await service.get_goals_with_progress(current_user.id, target_date)
     return result
+
+
+# ============ NUTRITION PLANS ENDPOINTS ============
+
+@router.get("/plans", response_model=List[NutritionPlanResponse])
+async def get_my_nutrition_plans(
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Obtener todos los planes de alimentación del usuario"""
+    import json
+    service = NutritionService(db)
+    plans = await service.get_user_nutrition_plans(current_user.id)
+    # Parse json blob for response model
+    res = []
+    for p in plans:
+        m_data = {}
+        if p.meals_by_day:
+            try:
+                m_data = json.loads(p.meals_by_day)
+            except Exception:
+                m_data = {}
+        res.append(
+            NutritionPlanResponse(
+                id=p.id,
+                user_id=p.user_id,
+                name=p.name,
+                description=p.description,
+                plan_type=p.plan_type or "days_split",
+                target_calories=p.target_calories or 2000,
+                target_protein_g=p.target_protein_g or 150,
+                target_carbs_g=p.target_carbs_g or 200,
+                target_fat_g=p.target_fat_g or 60,
+                meals_by_day=m_data,
+                is_active=p.is_active,
+                created_at=p.created_at,
+            )
+        )
+    return res
+
+
+@router.post("/plans", response_model=NutritionPlanResponse, status_code=status.HTTP_201_CREATED)
+async def create_nutrition_plan(
+    plan_data: NutritionPlanCreate,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Crear un nuevo plan de alimentación (generado por el Coach IA o usuario)"""
+    import json
+    service = NutritionService(db)
+    plan = await service.create_nutrition_plan(current_user.id, plan_data)
+    m_data = {}
+    if plan.meals_by_day:
+        try:
+            m_data = json.loads(plan.meals_by_day)
+        except Exception:
+            m_data = {}
+    return NutritionPlanResponse(
+        id=plan.id,
+        user_id=plan.user_id,
+        name=plan.name,
+        description=plan.description,
+        plan_type=plan.plan_type or "days_split",
+        target_calories=plan.target_calories or 2000,
+        target_protein_g=plan.target_protein_g or 150,
+        target_carbs_g=plan.target_carbs_g or 200,
+        target_fat_g=plan.target_fat_g or 60,
+        meals_by_day=m_data,
+        is_active=plan.is_active,
+        created_at=plan.created_at,
+    )
+
+
+@router.put("/plans/{plan_id}", response_model=Optional[NutritionPlanResponse])
+async def set_active_nutrition_plan(
+    plan_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Establecer un plan como activo"""
+    import json
+    service = NutritionService(db)
+    plan = await service.set_active_nutrition_plan(current_user.id, plan_id)
+    if not plan:
+        raise HTTPException(status_code=404, detail="Plan no encontrado")
+    m_data = {}
+    if plan.meals_by_day:
+        try:
+            m_data = json.loads(plan.meals_by_day)
+        except Exception:
+            m_data = {}
+    return NutritionPlanResponse(
+        id=plan.id,
+        user_id=plan.user_id,
+        name=plan.name,
+        description=plan.description,
+        plan_type=plan.plan_type or "days_split",
+        target_calories=plan.target_calories or 2000,
+        target_protein_g=plan.target_protein_g or 150,
+        target_carbs_g=plan.target_carbs_g or 200,
+        target_fat_g=plan.target_fat_g or 60,
+        meals_by_day=m_data,
+        is_active=plan.is_active,
+        created_at=plan.created_at,
+    )
+
+
+@router.delete("/plans/{plan_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_nutrition_plan(
+    plan_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Eliminar un plan de alimentación"""
+    service = NutritionService(db)
+    success = await service.delete_nutrition_plan(current_user.id, plan_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Plan no encontrado")
+
+
+@router.post("/plans/{plan_id}/log-today", response_model=List[MealResponse])
+async def log_plan_meals_today(
+    plan_id: int,
+    req_data: LogPlanTodayRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Registra en 1 solo clic las comidas planificadas en el diario del usuario"""
+    service = NutritionService(db)
+    created_meals = await service.log_plan_meals_today(
+        user_id=current_user.id,
+        plan_id=plan_id,
+        day_name=req_data.day_name,
+        meals_override=req_data.meals,
+        target_date=req_data.date,
+    )
+    return created_meals
+

@@ -332,7 +332,6 @@ export default function CoachChatPage({ navigateTo }) {
         top: 0,
         left: 0,
         right: 0,
-        bottom: 0,
         height: viewportHeight ? `${viewportHeight}px` : '100dvh',
         width: '100vw',
         display: 'flex',

@@ -5,21 +5,32 @@ from app.application.dto.exercise_dto import ExerciseResponse
 
 
 class SetCreate(BaseModel):
-    reps: int
-    weight: float
+    reps: Optional[int] = None
+    weight: Optional[float] = None
+    duration_seconds: Optional[int] = None
+    distance_meters: Optional[float] = None
+    calories: Optional[int] = None
+    rest_seconds: Optional[int] = None
+    rounds: Optional[int] = None
     rpe: Optional[int] = None
     notes: Optional[str] = None
 
 
 class SetResponse(BaseModel):
     id: int
-    reps: int
-    weight: float
+    reps: Optional[int] = None
+    weight: Optional[float] = None
+    duration_seconds: Optional[int] = None
+    distance_meters: Optional[float] = None
+    calories: Optional[int] = None
+    rest_seconds: Optional[int] = None
+    rounds: Optional[int] = None
     rpe: Optional[int] = None
     notes: Optional[str] = None
 
     class Config:
         from_attributes = True
+
 
 
 class WorkoutExerciseCreate(BaseModel):

@@ -355,7 +355,7 @@ export default function CoachChat({ navigateTo }) {
         top: 0,
         left: 0,
         right: 0,
-        bottom: keyboardOffset,
+        height: '100dvh',
         width: '100vw',
         borderRadius: 0,
         animation: 'coachSlideUp 0.22s ease-out',

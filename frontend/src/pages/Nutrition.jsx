@@ -22,6 +22,8 @@ import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
 import { cacheSet, cacheGet } from '../services/dataCache'
+import BottomSheet from '../components/BottomSheet'
+import { useHaptic } from '../hooks/useHaptic'
 
 export default function Nutrition({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -609,8 +611,9 @@ export default function Nutrition({ navigateTo, onLogout }) {
         </div>
 
         {loading ? (
-          <div className="loading">
-            <Loader2 className="w-8 h-8 animate-spin" />
+          <div className="space-y-6">
+            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
+            <div className="skeleton-box" style={{ height: '220px', borderRadius: 'var(--radius-md)' }} />
           </div>
         ) : (
           <div className="space-y-6">
@@ -991,210 +994,185 @@ export default function Nutrition({ navigateTo, onLogout }) {
       </main>
       </PullToRefresh>
 
-      {/* Modal: Agregar comida */}
-      {showAddModal && (
-        <div className="modal-overlay">
-          <div className="modal" style={{ maxWidth: '560px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">AGREGAR COMIDA</h2>
-              <button
-                onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
-                className="icon-btn"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-              {/* Tipo de comida */}
-              <div style={{ marginBottom: '20px' }}>
-                <label className="label">Tipo de comida</label>
-                <div className="tabs" style={{ marginBottom: 0 }}>
-                  {MEAL_TYPES.map((type) => (
-                    <button
-                      key={type.id}
-                      onClick={() => setSelectedMealType(type.id)}
-                      className={`tab ${selectedMealType === type.id ? 'active' : ''}`}
-                    >
-                      {type.icon} {type.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Alimentos seleccionados */}
-              {selectedFoods.length > 0 && (
-                <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
-                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
-                    Alimentos seleccionados
-                  </p>
-                  {selectedFoods.map((food, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
-                      <div>
-                        <p style={{ fontSize: '14px', color: 'var(--white)' }}>{food.food.name}</p>
-                        <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
-                      </div>
-                      <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                  <p style={{ fontSize: '13px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
-                    Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
-                  </p>
-                </div>
-              )}
-
-              {/* Botón agregar alimento */}
-              <button
-                onClick={() => setShowFoodSelector(true)}
-                style={{ width: '100%', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
-                onMouseEnter={e => { e.target.style.borderColor = 'var(--gold)'; e.target.style.color = 'var(--gold)' }}
-                onMouseLeave={e => { e.target.style.borderColor = 'var(--gray-600)'; e.target.style.color = 'var(--gray-400)' }}
-              >
-                <Plus className="w-5 h-5" />
-                Seleccionar alimento
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--gray-800)' }}>
-              <button
-                onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={saveMeal}
-                disabled={selectedFoods.length === 0 || saving}
-                className="btn"
-                style={{ flex: 1 }}
-              >
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
-                Guardar comida
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Selector de alimentos */}
-      {showFoodSelector && (
-        <div className="modal-overlay" style={{ zIndex: 300 }}>
-          <div className="modal" style={{ maxWidth: '520px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">SELECCIONAR ALIMENTO</h2>
-              <button onClick={() => setShowFoodSelector(false)} className="icon-btn">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Buscador */}
-            <div style={{ position: 'relative', marginBottom: '8px' }}>
-              <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
-              <input
-                type="text"
-                placeholder="Buscar alimento (local + USDA)..."
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); searchFoods(e.target.value) }}
-                className="input"
-                style={{ paddingLeft: '40px', paddingRight: '40px' }}
-              />
-              {searchingUSDA && (
-                <Loader2 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
-              )}
-            </div>
-            <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Database className="w-3 h-3" /> Base local
-              {usdaAvailable
-                ? <><span style={{ margin: '0 4px' }}>+</span><Globe className="w-3 h-3" /> USDA (600k+ alimentos)</>
-                : searchTerm.length >= 2 && (
-                  <span style={{ marginLeft: '4px', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    · <Globe className="w-3 h-3" style={{ opacity: 0.4 }} /> USDA no disponible
-                  </span>
-                )
-              }
-            </p>
-
-            {/* Filtros de categoría */}
-            <div className="tabs" style={{ paddingBottom: '8px', marginBottom: '8px' }}>
-              <button onClick={() => setSelectedCategory(null)} className={`tab tab-sm ${selectedCategory === null ? 'active' : ''}`}>
-                Todos
-              </button>
-              {FOOD_CATEGORIES.map((cat) => (
+      {/* BottomSheet: Agregar comida */}
+      <BottomSheet
+        isOpen={showAddModal}
+        onClose={() => { setShowAddModal(false); setSelectedFoods([]) }}
+        title="AGREGAR COMIDA"
+      >
+        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          {/* Tipo de comida */}
+          <div style={{ marginBottom: '20px' }}>
+            <label className="label">Tipo de comida</label>
+            <div className="tabs" style={{ marginBottom: 0 }}>
+              {MEAL_TYPES.map((type) => (
                 <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`tab tab-sm ${selectedCategory === cat.id ? 'active' : ''}`}
+                  key={type.id}
+                  onClick={() => setSelectedMealType(type.id)}
+                  className={`tab ${selectedMealType === type.id ? 'active' : ''}`}
                 >
-                  {cat.name}
+                  {type.icon} {type.name}
                 </button>
               ))}
             </div>
+          </div>
 
-            {/* Lista de alimentos */}
-            <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
-              {filteredFoods.length === 0 && usdaResults.length === 0 ? (
-                <p style={{ textAlign: 'center', color: 'var(--gray-500)', padding: '32px 0' }}>
-                  No se encontraron alimentos
-                </p>
-              ) : (
-                <>
-                  {filteredFoods.map((food) => (
-                    <FoodQuantitySelector key={food.id} food={food} onSelect={addFoodToSelection} />
+          {/* Alimentos seleccionados */}
+          {selectedFoods.length > 0 && (
+            <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
+              <p style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
+                Alimentos seleccionados
+              </p>
+              {selectedFoods.map((food, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
+                  <div>
+                    <p style={{ fontSize: '14px', color: 'var(--white)' }}>{food.food.name}</p>
+                    <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
+                  </div>
+                  <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+              <p style={{ fontSize: '13px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
+                Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
+              </p>
+            </div>
+          )}
+
+          {/* Botón agregar alimento */}
+          <button
+            onClick={() => setShowFoodSelector(true)}
+            style={{ width: '100%', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
+          >
+            <Plus className="w-5 h-5" />
+            Seleccionar alimento
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--gray-800)' }}>
+          <button
+            onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
+            className="btn btn-secondary"
+            style={{ flex: 1 }}
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={saveMeal}
+            disabled={selectedFoods.length === 0 || saving}
+            className="btn"
+            style={{ flex: 1 }}
+          >
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+            Guardar comida
+          </button>
+        </div>
+      </BottomSheet>
+
+      {/* BottomSheet: Selector de alimentos */}
+      <BottomSheet
+        isOpen={showFoodSelector}
+        onClose={() => setShowFoodSelector(false)}
+        title="SELECCIONAR ALIMENTO"
+      >
+        {/* Buscador */}
+        <div style={{ position: 'relative', marginBottom: '8px' }}>
+          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
+          <input
+            type="text"
+            placeholder="Buscar alimento (local + USDA)..."
+            value={searchTerm}
+            onChange={(e) => { setSearchTerm(e.target.value); searchFoods(e.target.value) }}
+            className="input"
+            style={{ paddingLeft: '40px', paddingRight: '40px' }}
+          />
+          {searchingUSDA && (
+            <Loader2 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
+          )}
+        </div>
+        <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <Database className="w-3 h-3" /> Base local
+          {usdaAvailable
+            ? <><span style={{ margin: '0 4px' }}>+</span><Globe className="w-3 h-3" /> USDA (600k+ alimentos)</>
+            : searchTerm.length >= 2 && (
+              <span style={{ marginLeft: '4px', color: 'var(--gray-600)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                · <Globe className="w-3 h-3" style={{ opacity: 0.4 }} /> USDA no disponible
+              </span>
+            )
+          }
+        </p>
+
+        {/* Filtros de categoría */}
+        <div className="tabs" style={{ paddingBottom: '8px', marginBottom: '8px' }}>
+          <button onClick={() => setSelectedCategory(null)} className={`tab tab-sm ${selectedCategory === null ? 'active' : ''}`}>
+            Todos
+          </button>
+          {FOOD_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className={`tab tab-sm ${selectedCategory === cat.id ? 'active' : ''}`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+
+        {/* Lista de alimentos */}
+        <div style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+          {filteredFoods.length === 0 && usdaResults.length === 0 ? (
+            <p style={{ textAlign: 'center', color: 'var(--gray-500)', padding: '32px 0' }}>
+              No se encontraron alimentos
+            </p>
+          ) : (
+            <>
+              {filteredFoods.map((food) => (
+                <FoodQuantitySelector key={food.id} food={food} onSelect={addFoodToSelection} />
+              ))}
+
+              {usdaResults.length > 0 && (
+                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)' }}>
+                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <Globe className="w-3 h-3" /> Resultados USDA — clic para importar
+                  </p>
+                  {usdaResults.map((food) => (
+                    <USDAFoodItem key={food.fdc_id} food={food} onImport={importUSDAFood} onSelect={addFoodToSelection} />
                   ))}
-
-                  {usdaResults.length > 0 && (
-                    <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)' }}>
-                      <p style={{ fontSize: '12px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        <Globe className="w-3 h-3" /> Resultados USDA — clic para importar
-                      </p>
-                      {usdaResults.map((food) => (
-                        <USDAFoodItem key={food.fdc_id} food={food} onImport={importUSDAFood} onSelect={addFoodToSelection} />
-                      ))}
-                    </div>
-                  )}
-                </>
+                </div>
               )}
-            </div>
-          </div>
+            </>
+          )}
         </div>
-      )}
+      </BottomSheet>
 
-      {/* Modal: Registrar peso */}
-      {showWeightModal && (
-        <div className="modal-overlay">
-          <div className="modal" style={{ maxWidth: '380px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">REGISTRAR PESO</h2>
-              <button onClick={() => setShowWeightModal(false)} className="icon-btn">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div style={{ marginBottom: '20px' }}>
-              <label className="label">Peso (kg)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={newWeight}
-                onChange={(e) => setNewWeight(e.target.value)}
-                className="input"
-                placeholder="Ej: 75.5"
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button onClick={() => setShowWeightModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
-                Cancelar
-              </button>
-              <button onClick={saveWeight} disabled={!newWeight} className="btn" style={{ flex: 1 }}>
-                <Scale className="w-5 h-5" />
-                Guardar
-              </button>
-            </div>
-          </div>
+      {/* BottomSheet: Registrar peso */}
+      <BottomSheet
+        isOpen={showWeightModal}
+        onClose={() => setShowWeightModal(false)}
+        title="REGISTRAR PESO"
+      >
+        <div style={{ marginBottom: '20px' }}>
+          <label className="label">Peso (kg)</label>
+          <input
+            type="number"
+            step="0.1"
+            value={newWeight}
+            onChange={(e) => setNewWeight(e.target.value)}
+            className="input"
+            placeholder="Ej: 75.5"
+          />
         </div>
-      )}
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button onClick={() => setShowWeightModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+            Cancelar
+          </button>
+          <button onClick={saveWeight} disabled={!newWeight} className="btn" style={{ flex: 1 }}>
+            <Scale className="w-5 h-5" />
+            Guardar
+          </button>
+        </div>
+      </BottomSheet>
     </div>
   )
 }
@@ -1215,21 +1193,35 @@ function FoodQuantitySelector({ food, onSelect }) {
           {food.category}
         </span>
       </div>
+
+      <div className="quick-chip-group" style={{ marginBottom: '8px' }}>
+        {[50, 100, 150, 200, 250].map(val => (
+          <button
+            key={val}
+            type="button"
+            className={`quick-chip ${quantity === val ? 'active' : ''}`}
+            onClick={() => setQuantity(val)}
+          >
+            {val}g
+          </button>
+        ))}
+      </div>
+
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <button
           onClick={() => setQuantity(Math.max(10, quantity - 10))}
-          style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}
         >-</button>
         <input
           type="number"
           value={quantity}
           onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 0))}
-          style={{ width: '60px', textAlign: 'center', padding: '4px 8px', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', background: 'var(--gray-800)', color: 'var(--white)', fontSize: '14px' }}
+          style={{ width: '60px', textAlign: 'center', padding: '6px 8px', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', background: 'var(--gray-800)', color: 'var(--white)', fontSize: '15px', fontWeight: 'bold' }}
         />
         <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>g</span>
         <button
           onClick={() => setQuantity(quantity + 10)}
-          style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}
         >+</button>
         <button
           onClick={() => onSelect(food, quantity)}

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
+import { exerciseService, MUSCLE_GROUPS, EXERCISE_TYPES, METRIC_TYPES } from '../services/exercises'
 import {
   Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
-  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon
+  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon, Activity, Timer
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { cacheSet, cacheGet } from '../services/dataCache'
@@ -17,7 +17,7 @@ export default function Exercises({ navigateTo, onLogout }) {
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExercise, setEditingExercise] = useState(null)
-  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
+  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '', exercise_type: 'strength', metric_type: 'reps_weight' })
   const [saving, setSaving] = useState(false)
 
   useEffect(() => { loadExercises() }, [])
@@ -46,7 +46,7 @@ export default function Exercises({ navigateTo, onLogout }) {
 
   const openCreateModal = () => {
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '' })
+    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '', exercise_type: 'functional', metric_type: 'reps_weight' })
     setIsModalOpen(true)
   }
 
@@ -57,6 +57,8 @@ export default function Exercises({ navigateTo, onLogout }) {
       muscle_group: exercise.muscle_group,
       description: exercise.description || '',
       youtube_video_id: exercise.youtube_video_id || '',
+      exercise_type: exercise.exercise_type || 'strength',
+      metric_type: exercise.metric_type || 'reps_weight',
     })
     setIsModalOpen(true)
   }
@@ -64,8 +66,9 @@ export default function Exercises({ navigateTo, onLogout }) {
   const closeModal = () => {
     setIsModalOpen(false)
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
+    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '', exercise_type: 'strength', metric_type: 'reps_weight' })
   }
+
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -184,8 +187,10 @@ export default function Exercises({ navigateTo, onLogout }) {
         )}
 
         {loading ? (
-          <div className="loading">
-            <Loader2 className="w-8 h-8 animate-spin" />
+          <div className="grid-3" style={{ gap: '16px' }}>
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="skeleton-box" style={{ height: '90px', borderRadius: 'var(--radius-md)' }} />
+            ))}
           </div>
         ) : filteredExercises.length === 0 ? (
           <div className="empty">
@@ -304,6 +309,34 @@ export default function Exercises({ navigateTo, onLogout }) {
                     ))}
                   </select>
                 </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                  <div>
+                    <label className="label">Modalidad *</label>
+                    <select
+                      value={formData.exercise_type}
+                      onChange={(e) => setFormData({ ...formData, exercise_type: e.target.value })}
+                      className="select"
+                    >
+                      {EXERCISE_TYPES.map(t => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Métrica principal *</label>
+                    <select
+                      value={formData.metric_type}
+                      onChange={(e) => setFormData({ ...formData, metric_type: e.target.value })}
+                      className="select"
+                    >
+                      {METRIC_TYPES.map(m => (
+                        <option key={m.id} value={m.id}>{m.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
 
                 <div style={{ marginBottom: '24px' }}>
                   <label className="label">ID de video YouTube (opcional)</label>
