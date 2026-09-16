@@ -76,11 +76,12 @@ html { overflow-x: clip; }
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--gray-700);
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: 0;
+  padding-top: max(14px, calc(14px + env(safe-area-inset-top, 0px)));
+  padding-bottom: 12px;
   padding-left: 16px;
   padding-right: 16px;
-  height: max(60px, calc(60px + env(safe-area-inset-top, 0px)));
+  min-height: calc(60px + env(safe-area-inset-top, 0px));
+  height: auto;
   box-sizing: border-box;
   display: flex;
   align-items: center;

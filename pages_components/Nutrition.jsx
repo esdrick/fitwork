@@ -566,28 +566,29 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       )}
 
                       {/* Lista de Comidas del Día */}
-                      <div className="space-y-3">
+                      <div className="space-y-3" style={{ marginTop: '12px' }}>
                         {currentMeals.length === 0 ? (
                           <p style={{ fontSize: '12px', color: 'var(--gray-400)', textAlign: 'center', padding: '16px' }}>
                             No hay detalles de comidas para esta sección.
                           </p>
                         ) : (
                           currentMeals.map((m, idx) => (
-                            <div key={idx} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                              <div>
-                                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            <div key={idx} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '14px', border: '1px solid var(--gray-700)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(200,169,110,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
                                   {m.name || m.meal_type || `Comida ${idx + 1}`}
                                 </span>
-                                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '2px 0' }}>
-                                  {m.food_name}
-                                </h4>
-                                <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
-                                  P: {m.protein_g}g | C: {m.carbs_g}g | G: {m.fat_g}g
-                                </div>
+                                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-900)', padding: '2px 8px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
+                                  {m.calories} kcal
+                                </span>
                               </div>
-                              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{m.calories}</span>
-                                <span style={{ fontSize: '10px', color: 'var(--gray-400)', display: 'block' }}>kcal</span>
+                              <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '6px 0 8px', lineHeight: 1.4 }}>
+                                {m.food_name || m.description}
+                              </h4>
+                              <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>P: {m.protein_g || m.protein || 0}g</span>
+                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>C: {m.carbs_g || m.carbs || 0}g</span>
+                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>G: {m.fat_g || m.fat || 0}g</span>
                               </div>
                             </div>
                           ))
@@ -599,10 +600,10 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         onClick={handleLogPlanDayToDaily}
                         disabled={planActionLoading || currentMeals.length === 0}
                         className="btn btn-gold btn-full"
-                        style={{ marginTop: '16px', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                        style={{ marginTop: '20px', marginBottom: '8px', padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}
                       >
                         {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
-                        Copiar comidas de {currentDayKey} a mi diario de hoy
+                        COPIAR COMIDAS DE {currentDayKey.toUpperCase()} A MI DIARIO DE HOY
                       </button>
                     </div>
                   )
