@@ -93,11 +93,17 @@ _EN_TO_WEEKDAY = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3, "fri
 class CoachService:
     def __init__(self, db: AsyncSession):
         self.db = db
-        self._api_key = os.getenv("OPENROUTER_API_KEY")
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        self._gemini_client = AsyncOpenAI(
+            api_key=gemini_key or "no-key",
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        ) if gemini_key else None
+
+        openrouter_key = os.getenv("OPENROUTER_API_KEY")
         self._client = AsyncOpenAI(
-            api_key=self._api_key or "no-key",
+            api_key=openrouter_key or "no-key",
             base_url="https://openrouter.ai/api/v1",
-        ) if self._api_key else None
+        ) if openrouter_key else None
 
         groq_key = os.getenv("GROQ_API_KEY")
         self._groq_client = AsyncOpenAI(
@@ -701,6 +707,26 @@ class CoachService:
         "meta-llama/llama-3.3-70b-instruct:free",
     ]
 
+    async def _call_gemini(self, messages: list[dict], max_tokens: int = 512, temperature: float = 0.7) -> str | None:
+        if not self._gemini_client:
+            return None
+        for model in ["gemini-2.0-flash", "gemini-1.5-flash"]:
+            try:
+                response = await self._gemini_client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    timeout=30,
+                )
+                content = (response.choices[0].message.content or "").strip()
+                if content:
+                    logger.warning("Respuesta obtenida de Gemini (%s)", model)
+                    return content
+            except Exception as e:
+                logger.warning("Gemini model %s error: %s", model, e)
+        return None
+
     async def _call_groq(self, messages: list[dict], max_tokens: int = 512, temperature: float = 0.7) -> str | None:
         if not self._groq_client:
             return None
@@ -775,8 +801,8 @@ class CoachService:
         return "⏳ Todos los modelos están saturados o sin respuesta. Intenta en 1 minuto."
 
     async def get_proactive_insight(self, user: User) -> str:
-        if not self._client:
-            return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY al archivo .env."
+        if not self._gemini_client and not self._groq_client and not self._client:
+            return "⚠️ El coach IA no está configurado. Agrega GEMINI_API_KEY, GROQ_API_KEY o OPENROUTER_API_KEY al archivo .env."
 
         try:
             user_context = await self._build_user_context(user, intent="adaptive")
@@ -798,11 +824,14 @@ class CoachService:
             {"role": "system", "content": SYSTEM_PROMPT + f"\n\n{user_context}"},
             {"role": "user", "content": prompt},
         ]
-        return await self._call_llm(messages, max_tokens=256, temperature=0.6)
+        res = await self._call_gemini(messages, max_tokens=256, temperature=0.6)
+        if not res:
+            res = await self._call_llm(messages, max_tokens=256, temperature=0.6)
+        return res
 
     async def chat(self, user: User, message: str, history: list[dict]) -> tuple[str, list]:
-        if not self._client and not self._groq_client:
-            return "⚠️ El coach IA no está configurado. Agrega OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.", []
+        if not self._gemini_client and not self._client and not self._groq_client:
+            return "⚠️ El coach IA no está configurado. Agrega GEMINI_API_KEY, OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.", []
 
         intent = self._detect_intent(message, history)
 
@@ -832,10 +861,12 @@ class CoachService:
 
         max_tok = 2500 if intent in ("routine", "nutrition") or "semana" in message.lower() or "7 d" in message.lower() else 512
 
-        # Fix 3: si Groq falla por conexión, no reintentar con OpenRouter (ya sabes que no hay red)
-        groq_no_internet = False
         raw = None
-        if self._groq_client:
+        if self._gemini_client:
+            raw = await self._call_gemini(llm_messages, max_tokens=max_tok, temperature=0.7)
+
+        groq_no_internet = False
+        if not raw and self._groq_client:
             try:
                 raw = await self._call_groq(llm_messages, max_tokens=max_tok, temperature=0.7)
             except APIConnectionError:
