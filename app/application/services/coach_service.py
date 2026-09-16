@@ -66,9 +66,14 @@ Si el usuario solicita un plan de alimentación, menú diario o un plan de una s
 - Al confirmar, emite el bloque ---ACTIONS--- con type="create_nutrition_plan":
   [{"type":"create_nutrition_plan","name":"Plan Nutricional Semanal 2100 kcal","description":"Dieta equilibrada de 7 días guiada por IA","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos + 2 tostadas integrales","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18},{"name":"Almuerzo","food_name":"Pechuga de pollo con arroz integral","portion":"1 plato","calories":600,"protein_g":50,"carbs_g":65,"fat_g":12},{"name":"Merienda","food_name":"Yogur griego + frutos rojos","portion":"1 tazón","calories":250,"protein_g":20,"carbs_g":30,"fat_g":5},{"name":"Cena","food_name":"Salmón al horno + patata + ensalada","portion":"1 plato","calories":700,"protein_g":42,"carbs_g":45,"fat_g":22}],"Martes":[...],"Miércoles":[...],"Jueves":[...],"Viernes":[...],"Sábado":[...],"Domingo":[...]}}]
 
+━━ PLANES O RUTINAS IMPORTADOS / PEGADOS ━━
+Si el usuario pega una rutina o plan nutricional diseñado fuera (por otra IA o entrenador) y solicita guardarlo/registrarlo (ej: "guarda esta rutina", "registra este plan de alimentación", "agrega esta dieta"):
+- Parsea y extrae los días, ejercicios o comidas del texto pegado.
+- Si la instrucción solicita guardarlo de inmediato, emite directamente el bloque ---ACTIONS--- correspondiente (type="create_routine" o type="create_nutrition_plan") para registrarlo en la aplicación.
+
 REGLAS GENERALES DEL BLOQUE ---ACTIONS---:
 1. UN SOLO objeto en el array.
-2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario diga "sí", "guárdala", "dale", "ok", "listo", "adelante", "guárdalo".
+2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario confirme ("sí", "guárdala", "dale", "ok", "listo", "adelante", "guárdalo"), EXCEPTO si el usuario incluye expresamente una orden de guardado directo junto con la rutina o plan pegado.
 """
 
 
