@@ -45,8 +45,8 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { min-height: 100vh; }
-html { overflow-x: hidden; background-color: var(--black); }
-body { font-family: var(--font-body); background: var(--black); color: var(--white); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html { overflow-x: clip; background-color: var(--black); }
+body { font-family: var(--font-body); background: var(--black); color: var(--white); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }

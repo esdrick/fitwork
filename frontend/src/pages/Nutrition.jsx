@@ -469,7 +469,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               <div>
                 {/* Selector de Plan */}
                 {plans.length > 1 && (
-                  <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '16px', WebkitOverflowScrolling: 'touch' }}>
                     {plans.map(p => (
                       <button
                         key={p.id}
@@ -483,7 +483,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                           border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                           background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(200,169,110,0.15)' : 'var(--gray-800)',
                           color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
-                          whiteSpace: 'nowrap', cursor: 'pointer'
+                          whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                         }}
                       >
                         {p.name}
@@ -538,14 +538,14 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
                       {/* Selector de Días del Plan */}
                       {dayKeys.length > 0 && (
-                        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)', paddingBottom: '8px', overflowX: 'auto' }}>
+                        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)', paddingBottom: '8px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
                           {dayKeys.map(dk => (
                             <button
                               key={dk}
                               onClick={() => setSelectedPlanDayKey(dk)}
                               style={{
                                 padding: '6px 12px', fontSize: '12px', fontWeight: 600, borderRadius: 'var(--radius-sm)',
-                                border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
+                                border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                                 background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-700)',
                                 color: dk === currentDayKey ? '#000' : 'var(--gray-300)'
                               }}
