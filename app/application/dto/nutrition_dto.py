@@ -66,12 +66,12 @@ class MealResponse(BaseModel):
     date: date
     meal_type: str
     notes: Optional[str] = None
-    total_calories: float
-    total_protein: float
-    total_carbs: float
-    total_fat: float
-    foods: List[MealFoodResponse]
-    created_at: datetime
+    total_calories: float = 0.0
+    total_protein: float = 0.0
+    total_carbs: float = 0.0
+    total_fat: float = 0.0
+    foods: Optional[List[MealFoodResponse]] = []
+    created_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

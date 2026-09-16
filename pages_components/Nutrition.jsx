@@ -199,8 +199,11 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       }, 1200)
     } catch (err) {
       console.error('Error al copiar comidas del plan:', err)
-      const detail = err?.response?.data?.detail || err?.message || ''
-      alert(`Ocurrió un error al copiar las comidas. ${detail}`.trim())
+      let rawDetail = err?.response?.data?.detail || err?.message || ''
+      if (typeof rawDetail === 'object') {
+        try { rawDetail = JSON.stringify(rawDetail) } catch (e) { rawDetail = String(rawDetail) }
+      }
+      alert(`Ocurrió un error al copiar las comidas: ${rawDetail}`.trim())
     } finally {
       setPlanActionLoading(false)
     }

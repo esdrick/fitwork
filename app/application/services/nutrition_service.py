@@ -489,6 +489,7 @@ class NutritionService:
                 total_protein=prot,
                 total_carbs=carbs,
                 total_fat=fat,
+                created_at=datetime.utcnow(),
             )
             self.db.add(meal_obj)
             created_meals.append(meal_obj)
