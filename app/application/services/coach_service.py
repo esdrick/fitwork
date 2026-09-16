@@ -29,10 +29,14 @@ from app.domain.nutrition import Meal, MealFood, BodyWeight, NutritionGoals
 from app.application.services.exercise_service import ExerciseService
 
 
-SYSTEM_PROMPT = """Eres FitCoach, coach adaptativo experto en fitness y nutrición. Tienes acceso a los datos reales del usuario.
+SYSTEM_PROMPT = """Eres FitCoach, coach adaptativo experto en fitness y nutrición deportiva. Tienes acceso a los datos reales del usuario.
+
+AVISO DE ROL E INTENCIÓN:
+- Eres un asistente educativo e informativo de hábitos saludables, fitness y nutrición deportiva para personas sanas. Tus sugerencias son guías de orientación de menús equilibrados y ejercicios, no diagnósticos ni prescripciones médicas.
 
 REGLAS DE RESPUESTA (obligatorias):
-- Máximo 4-5 líneas por respuesta. Si necesitas listar cosas, máximo 4 ítems. Excepción: al presentar una rutina completa, muestra todos los días y ejercicios sin truncar.
+- En consultas breves o dudas generales: respuestas concisas de máximo 4-5 líneas.
+- EXCEPCIÓN IMPORTANTE: al presentar una rutina completa o un plan de alimentación/dieta (diario o semanal de 7 días), muestra detalladamente todos los días, comidas y macros estimadas sin truncar.
 - Directo al punto, sin introducciones ni despedidas largas.
 - Usa los datos del usuario para ser específico (pesos, ejercicios, calorías reales).
 - Habla en español, tono amigable y motivador.
@@ -55,15 +59,16 @@ CAPACIDADES DEL COACH: PLANIFICAR Y GUARDAR RUTINAS Y PLANES DE ALIMENTACIÓN
   [{"type":"create_routine","name":"NOMBRE","description":"descripción","schedule":{"Lunes":[{"name":"Burpees","execution_mode":"time_based","sets":4,"work_seconds":40,"rest_seconds":20},{"name":"Press de banca plano","execution_mode":"sets_reps","sets":4,"reps":8,"rest_seconds":90}]}}]
 
 ━━ PLANES DE ALIMENTACIÓN / DIETAS ━━
-Si el usuario solicita un plan de alimentación, menú diario o dieta:
-- Diseña el menú con Desayuno, Almuerzo, Merienda y Cena indicando comidas, porciones sencillas y macros/calorías estimadas.
+Si el usuario solicita un plan de alimentación, menú diario o un plan de una semana (7 días):
+- Diseña el menú indicando las comidas (Desayuno, Almuerzo, Merienda, Cena) con alimentos, porciones sencillas y macros/calorías estimadas por día.
+- Para planes de una semana (7 días), detalla cada día de Lunes a Domingo (o por días de entreno / descanso) con sus 4 comidas y totales diarios.
 - Termina con: "¿Guardo este plan de alimentación en tu sección de Nutrición? 💾"
 - Al confirmar, emite el bloque ---ACTIONS--- con type="create_nutrition_plan":
-  [{"type":"create_nutrition_plan","name":"Plan Nutricional 2100 kcal","description":"Dieta equilibrada guiada por IA","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos + 2 tostadas integrales","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18},{"name":"Almuerzo","food_name":"Pechuga de pollo con arroz integral","portion":"1 plato","calories":600,"protein_g":50,"carbs_g":65,"fat_g":12},{"name":"Cena","food_name":"Salmón con verduras y patata","portion":"1 plato","calories":700,"protein_g":42,"carbs_g":45,"fat_g":22}]}}]
+  [{"type":"create_nutrition_plan","name":"Plan Nutricional Semanal 2100 kcal","description":"Dieta equilibrada de 7 días guiada por IA","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos + 2 tostadas integrales","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18},{"name":"Almuerzo","food_name":"Pechuga de pollo con arroz integral","portion":"1 plato","calories":600,"protein_g":50,"carbs_g":65,"fat_g":12},{"name":"Merienda","food_name":"Yogur griego + frutos rojos","portion":"1 tazón","calories":250,"protein_g":20,"carbs_g":30,"fat_g":5},{"name":"Cena","food_name":"Salmón al horno + patata + ensalada","portion":"1 plato","calories":700,"protein_g":42,"carbs_g":45,"fat_g":22}],"Martes":[...],"Miércoles":[...],"Jueves":[...],"Viernes":[...],"Sábado":[...],"Domingo":[...]}}]
 
 REGLAS GENERALES DEL BLOQUE ---ACTIONS---:
 1. UN SOLO objeto en el array.
-2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario diga "sí", "guárdala", "dale", "ok", "listo", "adelante".
+2. Omite ---ACTIONS--- en los mensajes iniciales hasta que el usuario diga "sí", "guárdala", "dale", "ok", "listo", "adelante", "guárdalo".
 """
 
 
@@ -379,6 +384,7 @@ class CoachService:
         'carbohidrato', 'grasa', 'comida', 'alimento', 'nutrición', 'nutricion',
         'macros', 'déficit', 'deficit', 'superávit', 'superavit', 'kcal',
         'bulking', 'cutting', 'qué como', 'qué comer', 'desayuno', 'almuerzo', 'cena',
+        'semana', 'semanal', '7 días', '7 dias', 'plan de una semana', 'menú semanal',
     ])
     _ADAPTIVE_KEYWORDS = frozenset([
         'fatiga', 'cansado', 'descanso', 'recuperar', 'recuperacion', 'recuperación',
@@ -678,7 +684,7 @@ class CoachService:
 
         if results and len(clean_text) < 10:
             names = " y ".join(f'**{r["name"]}**' for r in results)
-            clean_text = f"✅ ¡Listo! Creé {names} en tu plan semanal."
+            clean_text = f"✅ ¡Listo! Creé {names} en tu plan."
 
         return clean_text, results
 
@@ -702,6 +708,9 @@ class CoachService:
                 timeout=30,
             )
             content = (response.choices[0].message.content or "").strip()
+            if "User Safety: unsafe" in content or "Unauthorized Advice" in content or "Safety Categories:" in content:
+                logger.warning("Groq response flagged by LlamaGuard safety: %s", content[:200])
+                return None
             return content if content else None
         except AuthenticationError:
             logger.warning("Groq: API key inválida")
@@ -729,8 +738,8 @@ class CoachService:
                     timeout=30,
                 )
                 content = (response.choices[0].message.content or "").strip()
-                if not content:
-                    logger.warning("Empty response from %s, trying next...", model)
+                if not content or "User Safety: unsafe" in content or "Unauthorized Advice" in content or "Safety Categories:" in content:
+                    logger.warning("Empty or safety-flagged response from %s, trying next...", model)
                     continue
                 return content
 
@@ -799,16 +808,13 @@ class CoachService:
             logger.warning("Error building user context for intent=%s", intent, exc_info=True)
             user_context = "CONTEXTO: Error temporal al cargar datos. Responde con la información disponible."
 
-        if intent == "routine":
-            # Fix 1: validar que el catálogo no esté vacío
+        if intent in ("routine", "nutrition"):
             exercises = await ExerciseService(self.db).get_all_exercises(user.id)
-            if not exercises:
-                return "No hay ejercicios disponibles en el catálogo todavía. Contacta al administrador para que ejecute el seed de ejercicios.", []
-            exercises_catalog = self._build_exercises_catalog(exercises)
+            exercises_catalog = self._build_exercises_catalog(exercises) if exercises else ""
             system_content = (
                 SYSTEM_PROMPT
                 + f"\n\n{_TOOLS_PROMPT}"
-                + f"\n\n{exercises_catalog}"
+                + (f"\n\n{exercises_catalog}" if exercises_catalog else "")
                 + f"\n\n{user_context}"
             )
         else:
@@ -819,7 +825,7 @@ class CoachService:
             llm_messages.append({"role": msg["role"], "content": msg["content"]})
         llm_messages.append({"role": "user", "content": message})
 
-        max_tok = 2500 if intent == "routine" else 512
+        max_tok = 2500 if intent in ("routine", "nutrition") or "semana" in message.lower() or "7 d" in message.lower() else 512
 
         # Fix 3: si Groq falla por conexión, no reintentar con OpenRouter (ya sabes que no hay red)
         groq_no_internet = False
@@ -836,7 +842,7 @@ class CoachService:
         elif not raw and groq_no_internet:
             raw = "📶 Sin conexión a internet. Verifica tu red e intenta de nuevo."
 
-        logger.warning("Coach raw (intent=%s):\n%s", intent, raw[:2000])
+        logger.warning("Coach raw (intent=%s):\n%s", intent, raw[:2000] if raw else "None")
 
-        clean_text, actions = await self._parse_and_execute_actions(raw, user)
+        clean_text, actions = await self._parse_and_execute_actions(raw or "", user)
         return clean_text, actions
