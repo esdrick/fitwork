@@ -710,7 +710,7 @@ class CoachService:
     async def _call_gemini(self, messages: list[dict], max_tokens: int = 512, temperature: float = 0.7) -> str | None:
         if not self._gemini_client:
             return None
-        for model in ["gemini-2.0-flash", "gemini-1.5-flash"]:
+        for model in ["gemini-3.6-flash", "gemini-3.5-flash-lite"]:
             try:
                 response = await self._gemini_client.chat.completions.create(
                     model=model,
