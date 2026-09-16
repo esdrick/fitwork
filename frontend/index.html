@@ -15,8 +15,13 @@
     <script>
       try {
         var t = localStorage.getItem('theme') || 'dark';
+        var c = t === 'dark' ? '#0a0a0a' : '#f5f3ee';
         document.documentElement.setAttribute('data-theme', t);
-        document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0a0a0a' : '#f5f3ee';
+        document.documentElement.style.backgroundColor = c;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = c;
+        var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (sb) sb.content = t === 'dark' ? 'black-translucent' : 'default';
       } catch(e) {
         document.documentElement.setAttribute('data-theme', 'dark');
       }

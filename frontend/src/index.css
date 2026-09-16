@@ -15,6 +15,7 @@
 
 :root {
   /* Dark mode (default) */
+  color-scheme: dark;
   --black: #0a0a0a; --gray-900: #111111; --gray-800: #1a1a1a; --gray-700: #252525;
   --gray-600: #333333; --gray-500: #444444; --gray-400: #666666; --gray-300: #999999;
   --white: #f5f4f0; --gold: #c8a96e; --gold-dim: #8a7048; --red: #c0392b; --green: #27ae60;
@@ -26,6 +27,7 @@
 
 /* Light mode */
 [data-theme="light"] {
+  color-scheme: light;
   --black: #f5f3ee;
   --gray-900: #ffffff;
   --gray-800: #f0ede7;
@@ -43,8 +45,8 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { min-height: 100vh; }
+html { overflow-x: hidden; background-color: var(--black); }
 body { font-family: var(--font-body); background: var(--black); color: var(--white); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-html { overflow-x: hidden; }
 
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
