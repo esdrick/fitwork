@@ -481,19 +481,32 @@ class NutritionService:
         for m in meals_to_log:
             if not isinstance(m, dict):
                 continue
-            raw_type = str(m.get("meal_type") or m.get("name") or "comida").strip().lower()
-            if "snack" in raw_type or "merienda" in raw_type:
+            raw_name = str(m.get("name") or "").strip()
+            raw_type = str(m.get("meal_type") or "").strip()
+            is_category = raw_name.lower() in ["desayuno", "almuerzo", "comida", "cena", "snack", "merienda"]
+
+            combined_type = (raw_type or (raw_name if is_category else "") or "comida").lower()
+            if "snack" in combined_type or "merienda" in combined_type:
                 m_type = "snack"
-            elif "desayuno" in raw_type:
+            elif "desayuno" in combined_type:
                 m_type = "desayuno"
-            elif "almuerzo" in raw_type or "comida" in raw_type:
+            elif "almuerzo" in combined_type or "comida" in combined_type:
                 m_type = "almuerzo"
-            elif "cena" in raw_type:
+            elif "cena" in combined_type:
                 m_type = "cena"
             else:
-                m_type = raw_type
+                m_type = combined_type or "almuerzo"
 
-            food_title = m.get("food_name") or m.get("food") or m.get("description") or m.get("title") or m.get("menu") or m.get("name") or "Comida del plan"
+            food_title = (
+                m.get("food_name")
+                or m.get("food")
+                or m.get("description")
+                or m.get("title")
+                or m.get("menu")
+                or m.get("meal_name")
+                or (raw_name if not is_category else None)
+                or f"Comida de {m_type.capitalize()}"
+            )
             portion_str = m.get("portion") or "1 porción"
             m_notes = f"Plan: {food_title} ({portion_str})"
             cals = float(m.get("calories") or 0)

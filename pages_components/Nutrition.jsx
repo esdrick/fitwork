@@ -572,26 +572,34 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             No hay detalles de comidas para esta sección.
                           </p>
                         ) : (
-                          currentMeals.map((m, idx) => (
-                            <div key={idx} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '14px', border: '1px solid var(--gray-700)' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(200,169,110,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
-                                  {m.name || m.meal_type || `Comida ${idx + 1}`}
-                                </span>
-                                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-900)', padding: '2px 8px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
-                                  {m.calories} kcal
-                                </span>
+                          currentMeals.map((m, idx) => {
+                            const rawName = String(m.name || '').trim();
+                            const rawType = String(m.meal_type || '').trim();
+                            const isCategory = ['desayuno', 'almuerzo', 'comida', 'cena', 'snack', 'merienda'].includes(rawName.toLowerCase());
+                            const categoryLabel = isCategory ? rawName : (rawType || `Comida ${idx + 1}`);
+                            const foodTitle = m.food_name || m.food || m.description || m.title || m.menu || m.meal_name || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
+
+                            return (
+                              <div key={idx} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '14px', border: '1px solid var(--gray-700)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(200,169,110,0.1)', padding: '2px 8px', borderRadius: '4px' }}>
+                                    {categoryLabel}
+                                  </span>
+                                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-900)', padding: '2px 8px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
+                                    {m.calories} kcal
+                                  </span>
+                                </div>
+                                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '6px 0 8px', lineHeight: 1.4 }}>
+                                  {foodTitle}
+                                </h4>
+                                <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                  <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>P: {m.protein_g || m.protein || 0}g</span>
+                                  <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>C: {m.carbs_g || m.carbs || 0}g</span>
+                                  <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>G: {m.fat_g || m.fat || 0}g</span>
+                                </div>
                               </div>
-                              <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '6px 0 8px', lineHeight: 1.4 }}>
-                                {m.food_name || m.description}
-                              </h4>
-                              <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>P: {m.protein_g || m.protein || 0}g</span>
-                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>C: {m.carbs_g || m.carbs || 0}g</span>
-                                <span style={{ background: 'var(--gray-900)', padding: '2px 6px', borderRadius: '4px' }}>G: {m.fat_g || m.fat || 0}g</span>
-                              </div>
-                            </div>
-                          ))
+                            )
+                          })
                         )}
                       </div>
 
