@@ -293,6 +293,9 @@ export default function MainPage() {
     case 'nutrition':
       page = <Nutrition navigateTo={navigateTo} onLogout={logout} />
       break
+    case 'nutrition_plans':
+      page = <Nutrition initialTab="plans" navigateTo={navigateTo} onLogout={logout} />
+      break
     case 'wellness':
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
       break

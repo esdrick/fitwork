@@ -25,7 +25,7 @@ import { cacheSet, cacheGet } from '../services/dataCache'
 import BottomSheet from '../components/BottomSheet'
 import { useHaptic } from '../hooks/useHaptic'
 
-export default function Nutrition({ navigateTo, onLogout }) {
+export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -39,12 +39,18 @@ export default function Nutrition({ navigateTo, onLogout }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [saving, setSaving] = useState(false)
 
-  const [activeMainTab, setActiveMainTab] = useState('diary') // 'diary' | 'plans'
+  const [activeMainTab, setActiveMainTab] = useState(initialTab || 'diary') // 'diary' | 'plans'
   const [plans, setPlans] = useState([])
   const [selectedPlanId, setSelectedPlanId] = useState(null)
   const [selectedPlanDayKey, setSelectedPlanDayKey] = useState('')
   const [planActionLoading, setPlanActionLoading] = useState(false)
   const [planSuccessMsg, setPlanSuccessMsg] = useState('')
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveMainTab(initialTab)
+    }
+  }, [initialTab])
 
   const [goals, setGoals] = useState({ calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
   const [goalsProgress, setGoalsProgress] = useState(null)
