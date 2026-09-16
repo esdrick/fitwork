@@ -434,8 +434,16 @@ class NutritionService:
         self, user_id: str, plan_id: int, day_name: Optional[str] = None, meals_override: Optional[list] = None, target_date: Optional[date] = None
     ) -> List[Meal]:
         """Registra las comidas de un plan de alimentación en 1 clic en el diario del usuario"""
-        import json
-        log_date = target_date or date.today()
+        if target_date:
+            if isinstance(target_date, str):
+                try:
+                    log_date = datetime.strptime(target_date, "%Y-%m-%d").date()
+                except Exception:
+                    log_date = date.today()
+            else:
+                log_date = target_date
+        else:
+            log_date = date.today()
         
         # Buscar el plan
         result = await self.db.execute(

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 
 const ThemeContext = createContext()
 
-const THEME_COLORS = { light: '#f5f3ee', dark: '#0a0a0a' }
+const THEME_COLORS = { light: '#ffffff', dark: '#0a0a0a' }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {

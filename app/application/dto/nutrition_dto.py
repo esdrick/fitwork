@@ -1,6 +1,6 @@
 from pydantic import BaseModel
-from typing import List, Optional, Any
-from datetime import date, datetime
+from typing import List, Optional, Any, Union
+from datetime import date as DateType, datetime
 
 
 # ============ FOOD DTOs ============
@@ -49,7 +49,7 @@ class MealFoodResponse(BaseModel):
 
 # ============ MEAL DTOs ============
 class MealCreate(BaseModel):
-    date: date
+    date: DateType
     meal_type: str  # desayuno, almuerzo, cena, snack
     notes: Optional[str] = None
     foods: List[MealFoodCreate]
@@ -63,7 +63,7 @@ class MealUpdate(BaseModel):
 
 class MealResponse(BaseModel):
     id: int
-    date: date
+    date: DateType
     meal_type: str
     notes: Optional[str] = None
     total_calories: float = 0.0
@@ -79,14 +79,14 @@ class MealResponse(BaseModel):
 
 # ============ BODY WEIGHT DTOs ============
 class BodyWeightCreate(BaseModel):
-    date: date
+    date: DateType
     weight_kg: float
     notes: Optional[str] = None
 
 
 class BodyWeightResponse(BaseModel):
     id: int
-    date: date
+    date: DateType
     weight_kg: float
     notes: Optional[str] = None
     created_at: datetime
@@ -97,7 +97,7 @@ class BodyWeightResponse(BaseModel):
 
 # ============ NUTRITION STATS ============
 class DailyNutritionStats(BaseModel):
-    date: date
+    date: DateType
     total_calories: float
     total_protein: float
     total_carbs: float
@@ -133,8 +133,8 @@ class NutritionGoalsWithProgress(BaseModel):
 
 
 class WeeklyNutritionStats(BaseModel):
-    week_start: date
-    week_end: date
+    week_start: DateType
+    week_end: DateType
     daily_stats: List[DailyNutritionStats]
     average_calories: float
     total_calories: float
@@ -174,5 +174,5 @@ class NutritionPlanResponse(BaseModel):
 class LogPlanTodayRequest(BaseModel):
     day_name: Optional[str] = None
     meals: Optional[List[Any]] = None
-    date: Optional[date] = None
+    date: Optional[Union[DateType, str]] = None
 
