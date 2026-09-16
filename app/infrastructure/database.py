@@ -37,6 +37,7 @@ async def create_tables():
     import app.domain.workout  # noqa: F401
     import app.domain.nutrition  # noqa: F401
     import app.domain.wellness  # noqa: F401
+    import app.domain.coach  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

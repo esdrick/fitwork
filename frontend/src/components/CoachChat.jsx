@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
-import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus, History, Trash2 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
@@ -14,7 +14,27 @@ const QUICK_ACTIONS = [
   { label: '¿Cómo va mi progresión?',        icon: TrendingUp, type: 'chat'    },
 ]
 
-// Parsea markdown básico: **negrita**, *itálica*, listas con - o •
+function inlineMarkdown(text) {
+  const parts = []
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
+  let last = 0
+  let match
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) parts.push(text.slice(last, match.index))
+
+    if (match[0].startsWith('**')) {
+      parts.push(<strong key={match.index} style={{ fontWeight: 600 }}>{match[2]}</strong>)
+    } else {
+      parts.push(<em key={match.index}>{match[3]}</em>)
+    }
+    last = match.index + match[0].length
+  }
+
+  if (last < text.length) parts.push(text.slice(last))
+  return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
+}
+
 function renderMarkdown(text) {
   const lines = text.split('\n')
   const elements = []
@@ -43,27 +63,6 @@ function renderMarkdown(text) {
   }
 
   return elements
-}
-
-function inlineMarkdown(text) {
-  const parts = []
-  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
-  let last = 0
-  let match
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > last) parts.push(text.slice(last, match.index))
-
-    if (match[0].startsWith('**')) {
-      parts.push(<strong key={match.index} style={{ fontWeight: 600 }}>{match[2]}</strong>)
-    } else {
-      parts.push(<em key={match.index}>{match[3]}</em>)
-    }
-    last = match.index + match[0].length
-  }
-
-  if (last < text.length) parts.push(text.slice(last))
-  return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
 }
 
 function RoutineCreatedCard({ action, onNavigate }) {
@@ -240,18 +239,39 @@ export default function CoachChat({ navigateTo }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 480)
-  const [keyboardOffset, setKeyboardOffset] = useState(0)
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 480)
+  const [activeConvId, setActiveConvId] = useState(null)
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
-  // Scroll to bottom when messages change or keyboard offset changes
+  // Scroll to bottom when messages change
   useEffect(() => {
     if (open) {
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
       inputRef.current?.focus()
     }
-  }, [open, messages, keyboardOffset])
+  }, [open, messages])
+
+  // Cargar sesión guardada si existe
+  useEffect(() => {
+    if (!open) return
+    const loadSession = async () => {
+      const savedId = localStorage.getItem('fitcoach_active_conv_id')
+      if (savedId) {
+        try {
+          const idNum = parseInt(savedId, 10)
+          const detail = await coachService.getConversation(idNum)
+          if (detail && detail.messages && detail.messages.length > 0) {
+            setMessages(detail.messages)
+            setActiveConvId(idNum)
+          }
+        } catch (e) {
+          console.error(e)
+        }
+      }
+    }
+    loadSession()
+  }, [open])
 
   // Detect mobile breakpoint
   useEffect(() => {
@@ -260,31 +280,14 @@ export default function CoachChat({ navigateTo }) {
     return () => window.removeEventListener('resize', check)
   }, [])
 
-  // Track keyboard height via visualViewport (iOS PWA)
-  useEffect(() => {
-    if (!open || !isMobile) {
-      setKeyboardOffset(0)
-      return
-    }
-    const vv = window.visualViewport
-    if (!vv) return
-
-    const onViewportChange = () => {
-      const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-      setKeyboardOffset(offset)
-    }
-
-    vv.addEventListener('resize', onViewportChange)
-    vv.addEventListener('scroll', onViewportChange)
-    return () => {
-      vv.removeEventListener('resize', onViewportChange)
-      vv.removeEventListener('scroll', onViewportChange)
-      setKeyboardOffset(0)
-    }
-  }, [open, isMobile])
-
   const addErrorBubble = (text) =>
     setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
+
+  const startNewChat = () => {
+    setActiveConvId(null)
+    setMessages([WELCOME_MESSAGE])
+    localStorage.removeItem('fitcoach_active_conv_id')
+  }
 
   const fetchInsight = async () => {
     if (insightLoading || loading) return
@@ -300,20 +303,22 @@ export default function CoachChat({ navigateTo }) {
   }
 
   const sendChip = (text) => {
-    setTimeout(() => {
-      const userMsg = { role: 'user', content: text }
-      const newMessages = [...messages, userMsg]
-      setMessages(newMessages)
-      setLoading(true)
-      const history = newMessages.slice(1).slice(0, -1).map((m) => ({ role: m.role, content: m.content }))
-      coachService
-        .chat(text, history)
-        .then(({ response, actions }) =>
-          setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-        )
-        .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
-        .finally(() => setLoading(false))
-    }, 50)
+    const userMsg = { role: 'user', content: text }
+    const newMessages = [...messages, userMsg]
+    setMessages(newMessages)
+    setLoading(true)
+    const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+    coachService
+      .chat(text, history, activeConvId)
+      .then(({ response, actions, conversation_id }) => {
+        setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+        if (conversation_id) {
+          setActiveConvId(conversation_id)
+          localStorage.setItem('fitcoach_active_conv_id', conversation_id)
+        }
+      })
+      .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
+      .finally(() => setLoading(false))
   }
 
   const send = async () => {
@@ -327,13 +332,13 @@ export default function CoachChat({ navigateTo }) {
     setLoading(true)
 
     try {
-      const history = newMessages
-        .slice(1)
-        .slice(0, -1)
-        .map((m) => ({ role: m.role, content: m.content }))
-
-      const { response, actions } = await coachService.chat(text, history)
+      const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+      const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
       setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+      if (conversation_id) {
+        setActiveConvId(conversation_id)
+        localStorage.setItem('fitcoach_active_conv_id', conversation_id)
+      }
     } catch {
       addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
     } finally {
@@ -348,7 +353,6 @@ export default function CoachChat({ navigateTo }) {
     }
   }
 
-  // Panel styles differ between mobile (full-screen) and desktop (floating)
   const panelStyle = isMobile
     ? {
         position: 'fixed',
@@ -395,11 +399,10 @@ export default function CoachChat({ navigateTo }) {
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes spin {
-          to { transform: rotate(360deg); }
+          to { transform: rotate(0deg); }
         }
       `}</style>
 
-      {/* Panel del chat */}
       {open && (
         <div style={panelStyle}>
           {/* Header */}
@@ -447,26 +450,42 @@ export default function CoachChat({ navigateTo }) {
                 </div>
               </div>
             </div>
-            <button
-              onClick={() => setOpen(false)}
-              style={{
-                background: 'var(--gray-800)',
-                border: 'none',
-                color: 'var(--gray-300)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px',
-                borderRadius: '10px',
-                transition: 'background 0.15s',
-                touchAction: 'manipulation',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-700)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
-            >
-              <X size={16} />
-            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                onClick={startNewChat}
+                title="Nuevo Chat"
+                style={{
+                  background: 'var(--gray-800)',
+                  border: '1px solid var(--gray-700)',
+                  color: 'var(--gold)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '8px',
+                  borderRadius: '10px',
+                }}
+              >
+                <Plus size={16} />
+              </button>
+              <button
+                onClick={() => setOpen(false)}
+                style={{
+                  background: 'var(--gray-800)',
+                  border: 'none',
+                  color: 'var(--gray-300)',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '8px',
+                  borderRadius: '10px',
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
           {/* Mensajes */}
@@ -477,7 +496,6 @@ export default function CoachChat({ navigateTo }) {
               padding: '16px',
               scrollbarWidth: 'thin',
               scrollbarColor: 'var(--gray-700) transparent',
-              // Evita que el bounce scroll de iOS tape el último mensaje
               WebkitOverflowScrolling: 'touch',
             }}
           >
@@ -524,8 +542,6 @@ export default function CoachChat({ navigateTo }) {
                       textAlign: 'left',
                       touchAction: 'manipulation',
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
                   >
                     <Icon size={15} style={{ flexShrink: 0 }} />
                     {label}
@@ -541,8 +557,6 @@ export default function CoachChat({ navigateTo }) {
           {/* Input */}
           <div
             style={{
-              // env(safe-area-inset-bottom) es 0 cuando el teclado está abierto en iOS,
-              // y equivale al alto del home indicator cuando está cerrado.
               padding: isMobile
                 ? 'calc(12px + env(safe-area-inset-bottom)) 16px 12px'
                 : '12px 16px',
@@ -607,7 +621,6 @@ export default function CoachChat({ navigateTo }) {
         </div>
       )}
 
-      {/* Botón flotante — se oculta en móvil cuando el chat está abierto */}
       {(!open || !isMobile) && (
         <button
           onClick={() => setOpen((v) => !v)}
@@ -631,8 +644,6 @@ export default function CoachChat({ navigateTo }) {
             transition: 'all 0.2s cubic-bezier(0.4,0,0.2,1)',
             touchAction: 'manipulation',
           }}
-          onMouseEnter={(e) => !open && (e.currentTarget.style.transform = 'scale(1.08)')}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
         >
           {open ? <X size={22} /> : <MessageCircle size={22} />}
         </button>

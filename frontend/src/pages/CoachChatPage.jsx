@@ -3,7 +3,7 @@ import { coachService } from '../services/coach'
 import {
   ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
-  CheckCircle, ArrowRight,
+  CheckCircle, ArrowRight, Plus, History, Trash2, X,
 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -17,6 +17,19 @@ const QUICK_ACTIONS = [
   { label: '¿Hay señales de fatiga?',      icon: Zap,        type: 'chat'    },
   { label: '¿Cómo va mi progresión?',      icon: TrendingUp, type: 'chat'    },
 ]
+
+function formatDate(dateStr) {
+  if (!dateStr) return ''
+  const date = new Date(dateStr)
+  const now = new Date()
+  const diffMs = now - date
+  const diffMins = Math.floor(diffMs / 60000)
+  if (diffMins < 1) return 'Ahora mismo'
+  if (diffMins < 60) return `Hace ${diffMins} min`
+  const diffHours = Math.floor(diffMins / 60)
+  if (diffHours < 24) return `Hace ${diffHours} h`
+  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
 
 function inlineMarkdown(text) {
   const parts = []
@@ -194,12 +207,136 @@ function TypingIndicator() {
   )
 }
 
+function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectConv, onDeleteConv, onNewChat }) {
+  if (!open) return null
+
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0, left: 0, right: 0, bottom: 0,
+      background: 'rgba(0,0,0,0.75)',
+      backdropFilter: 'blur(4px)',
+      WebkitBackdropFilter: 'blur(4px)',
+      zIndex: 10000,
+      display: 'flex',
+      justifyContent: 'flex-end',
+    }}>
+      <div style={{
+        width: 'min(330px, 88vw)',
+        height: '100%',
+        background: 'var(--gray-900)',
+        borderLeft: '1px solid var(--gray-700)',
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: '-8px 0 24px rgba(0,0,0,0.5)',
+      }}>
+        <div style={{
+          padding: 'calc(16px + env(safe-area-inset-top, 0px)) 16px 16px',
+          borderBottom: '1px solid var(--gray-800)',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <History size={18} color="var(--gold)" />
+            <span style={{ fontWeight: 600, color: 'var(--white)', fontSize: '15px' }}>Historial de Chats</span>
+          </div>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none', border: 'none', color: 'var(--gray-400)',
+              cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center',
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--gray-800)' }}>
+          <button
+            onClick={() => { onNewChat(); onClose() }}
+            style={{
+              width: '100%', padding: '10px 14px', borderRadius: '10px',
+              border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.1)',
+              color: 'var(--gold)', fontSize: '13px', fontWeight: 600,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+              cursor: 'pointer', touchAction: 'manipulation',
+            }}
+          >
+            <Plus size={16} /> Nuevo Chat
+          </button>
+        </div>
+
+        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px' }}>
+          {conversations.length === 0 ? (
+            <div style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', marginTop: '30px' }}>
+              No hay conversaciones guardadas
+            </div>
+          ) : (
+            conversations.map((conv) => {
+              const isActive = conv.id === activeConvId
+              return (
+                <div
+                  key={conv.id}
+                  onClick={() => { onSelectConv(conv.id); onClose() }}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '10px',
+                    marginBottom: '8px',
+                    background: isActive ? 'rgba(212,175,55,0.15)' : 'var(--gray-800)',
+                    border: isActive ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{
+                      fontSize: '13px', fontWeight: 500, color: 'var(--white)',
+                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                    }}>
+                      {conv.title || 'Conversación sin título'}
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
+                      {formatDate(conv.updated_at)} · {conv.message_count} msgs
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDeleteConv(conv.id)
+                    }}
+                    style={{
+                      background: 'none', border: 'none', color: 'var(--gray-500)',
+                      cursor: 'pointer', padding: '6px', borderRadius: '6px',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--red)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--gray-500)')}
+                    title="Eliminar chat"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              )
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function CoachChatPage({ navigateTo }) {
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
   const [viewportHeight, setViewportHeight] = useState(null)
+
+  const [conversations, setConversations] = useState([])
+  const [activeConvId, setActiveConvId] = useState(null)
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false)
+
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -209,6 +346,31 @@ export default function CoachChatPage({ navigateTo }) {
 
   useEffect(() => {
     inputRef.current?.focus()
+  }, [])
+
+  // Cargar historial de conversaciones y conversación activa
+  useEffect(() => {
+    const loadConversations = async () => {
+      try {
+        const list = await coachService.getConversations()
+        setConversations(list)
+        const savedId = localStorage.getItem('fitcoach_active_conv_id')
+        if (savedId) {
+          const idNum = parseInt(savedId, 10)
+          const found = list.find((c) => c.id === idNum)
+          if (found) {
+            const detail = await coachService.getConversation(idNum)
+            if (detail && detail.messages && detail.messages.length > 0) {
+              setMessages(detail.messages)
+              setActiveConvId(idNum)
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error al cargar conversaciones del coach:', e)
+      }
+    }
+    loadConversations()
   }, [])
 
   // Soporte para visualViewport en iOS / Móvil
@@ -234,7 +396,6 @@ export default function CoachChatPage({ navigateTo }) {
       window.addEventListener('resize', updateViewport)
     }
 
-    // Prevenir el desplazamiento del body entero en iOS (overscroll bounce)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
@@ -259,6 +420,37 @@ export default function CoachChatPage({ navigateTo }) {
   const addErrorBubble = (text) =>
     setMessages((prev) => [...prev, { role: 'assistant', content: text, isError: true }])
 
+  const selectConversation = async (convId) => {
+    try {
+      const detail = await coachService.getConversation(convId)
+      if (detail && detail.messages) {
+        setMessages(detail.messages.length > 0 ? detail.messages : [WELCOME_MESSAGE])
+        setActiveConvId(convId)
+        localStorage.setItem('fitcoach_active_conv_id', convId)
+      }
+    } catch {
+      addErrorBubble('❌ Error al cargar la conversación seleccionada.')
+    }
+  }
+
+  const startNewChat = () => {
+    setActiveConvId(null)
+    setMessages([WELCOME_MESSAGE])
+    localStorage.removeItem('fitcoach_active_conv_id')
+  }
+
+  const deleteConversation = async (convId) => {
+    try {
+      await coachService.deleteConversation(convId)
+      setConversations((prev) => prev.filter((c) => c.id !== convId))
+      if (activeConvId === convId) {
+        startNewChat()
+      }
+    } catch {
+      console.error('Error al eliminar conversación')
+    }
+  }
+
   const fetchInsight = async () => {
     if (insightLoading || loading) return
     setInsightLoading(true)
@@ -279,10 +471,15 @@ export default function CoachChatPage({ navigateTo }) {
     setLoading(true)
     const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
     coachService
-      .chat(text, history)
-      .then(({ response, actions }) =>
+      .chat(text, history, activeConvId)
+      .then(({ response, actions, conversation_id }) => {
         setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-      )
+        if (conversation_id) {
+          setActiveConvId(conversation_id)
+          localStorage.setItem('fitcoach_active_conv_id', conversation_id)
+          coachService.getConversations().then(setConversations).catch(() => {})
+        }
+      })
       .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
       .finally(() => setLoading(false))
   }
@@ -297,8 +494,13 @@ export default function CoachChatPage({ navigateTo }) {
     setLoading(true)
     try {
       const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
-      const { response, actions } = await coachService.chat(text, history)
+      const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
       setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+      if (conversation_id) {
+        setActiveConvId(conversation_id)
+        localStorage.setItem('fitcoach_active_conv_id', conversation_id)
+        coachService.getConversations().then(setConversations).catch(() => {})
+      }
     } catch {
       addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
     } finally {
@@ -326,6 +528,17 @@ export default function CoachChatPage({ navigateTo }) {
         }
       `}</style>
 
+      {/* Drawer de Historial */}
+      <HistoryDrawer
+        open={showHistoryDrawer}
+        onClose={() => setShowHistoryDrawer(false)}
+        conversations={conversations}
+        activeConvId={activeConvId}
+        onSelectConv={selectConversation}
+        onDeleteConv={deleteConversation}
+        onNewChat={startNewChat}
+      />
+
       {/* Contenedor Fijo con Altura Dinámica para Teclado iOS */}
       <div style={{
         position: 'fixed',
@@ -346,7 +559,7 @@ export default function CoachChatPage({ navigateTo }) {
         <div style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '12px',
+          gap: '10px',
           padding: 'calc(12px + env(safe-area-inset-top, 0px)) 16px 12px',
           borderBottom: '1px solid var(--gray-700)',
           background: 'var(--header-bg)',
@@ -370,18 +583,19 @@ export default function CoachChatPage({ navigateTo }) {
           </button>
 
           <div style={{
-            width: '38px', height: '38px', borderRadius: '50%',
+            width: '36px', height: '36px', borderRadius: '50%',
             background: 'var(--gold)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <Bot size={19} color="#0a0a0a" />
+            <Bot size={18} color="#0a0a0a" />
           </div>
 
-          <div>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '16px', letterSpacing: '1.5px', color: 'var(--white)',
+              fontSize: '15px', letterSpacing: '1.2px', color: 'var(--white)',
+              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
               FITCOACH
             </div>
@@ -392,6 +606,52 @@ export default function CoachChatPage({ navigateTo }) {
               }} />
               IA activa
             </div>
+          </div>
+
+          {/* Botones de Nuevo Chat e Historial */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <button
+              onClick={startNewChat}
+              title="Nuevo Chat"
+              style={{
+                background: 'var(--gray-800)',
+                border: '1px solid var(--gray-700)',
+                color: 'var(--gold)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '8px 10px',
+                borderRadius: '10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                touchAction: 'manipulation',
+              }}
+            >
+              <Plus size={16} />
+              <span className="hide-mobile">Nuevo</span>
+            </button>
+            <button
+              onClick={() => setShowHistoryDrawer(true)}
+              title="Historial de Chats"
+              style={{
+                background: 'var(--gray-800)',
+                border: '1px solid var(--gray-700)',
+                color: 'var(--white)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '8px 10px',
+                borderRadius: '10px',
+                fontSize: '12px',
+                fontWeight: 600,
+                touchAction: 'manipulation',
+              }}
+            >
+              <History size={16} color="var(--gold)" />
+              <span className="hide-mobile">Historial</span>
+            </button>
           </div>
         </div>
 
@@ -490,7 +750,7 @@ export default function CoachChatPage({ navigateTo }) {
               borderRadius: '20px',
               padding: '12px 18px',
               color: 'var(--white)',
-              fontSize: '16px', // 16px evita zoom automático de iOS
+              fontSize: '16px',
               resize: 'none',
               fontFamily: 'var(--font-body)',
               lineHeight: '1.4',

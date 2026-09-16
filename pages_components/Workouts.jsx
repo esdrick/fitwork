@@ -1045,7 +1045,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                       <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
                         <div className="exercise-row-num">{si+1}</div>
                         {/* Stepper KG */}
-                        <div style={{ display: 'flex', alignItems: 'stretch', height: '38px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'stretch', height: '36px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                           <button
                             type="button"
                             disabled={set.completed}
@@ -1055,11 +1055,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
                             }}
                             style={{
-                              width: '28px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              width: '20px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
                               border: 'none', borderRight: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1074,7 +1074,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             value={set.weight}
                             onChange={e => updateSet(ei, si, 'weight', e.target.value)}
                             disabled={set.completed}
-                            style={{ textAlign: 'center', flex: 1, width: '100%', background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '16px', fontWeight: 600, padding: 0, outline: 'none' }}
+                            style={{ textAlign: 'center', flex: 1, width: '100%', minWidth: 0, background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '13px', fontWeight: 700, padding: '0 2px', outline: 'none' }}
                           />
                           <button
                             type="button"
@@ -1085,11 +1085,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'weight', String(newVal))
                             }}
                             style={{
-                              width: '28px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              width: '20px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
                               border: 'none', borderLeft: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1100,7 +1100,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                         </div>
 
                         {/* Stepper REPS */}
-                        <div style={{ display: 'flex', alignItems: 'stretch', height: '38px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'stretch', height: '36px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
                           <button
                             type="button"
                             disabled={set.completed}
@@ -1110,11 +1110,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '28px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              width: '20px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
                               border: 'none', borderRight: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1128,7 +1128,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             value={set.reps}
                             onChange={e => updateSet(ei, si, 'reps', e.target.value)}
                             disabled={set.completed}
-                            style={{ textAlign: 'center', flex: 1, width: '100%', background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '16px', fontWeight: 600, padding: 0, outline: 'none' }}
+                            style={{ textAlign: 'center', flex: 1, width: '100%', minWidth: 0, background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '13px', fontWeight: 700, padding: '0 2px', outline: 'none' }}
                           />
                           <button
                             type="button"
@@ -1139,11 +1139,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '28px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.08)',
+                              width: '20px', height: '100%', flexShrink: 0,
+                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
                               border: 'none', borderLeft: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '15px', fontWeight: 'bold',
+                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1228,7 +1228,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         {/* Floating Rest Countdown Bar */}
         {(isRestActive || restSecondsLeft > 0) && (
           <div style={{
-            position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)',
+            position: 'fixed', bottom: 'calc(135px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
             zIndex: 999, width: 'calc(100% - 32px)', maxWidth: '480px',
             background: 'rgba(18, 18, 18, 0.95)', backdropFilter: 'blur(12px)',
             border: '1px solid var(--gold)', borderRadius: '16px',

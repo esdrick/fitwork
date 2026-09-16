@@ -547,16 +547,22 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
                       {/* Selector de Días del Plan */}
                       {dayKeys.length > 0 && (
-                        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)', paddingBottom: '8px', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                        <div style={{
+                          display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)',
+                          paddingBottom: '10px', overflowX: 'auto', WebkitOverflowScrolling: 'touch',
+                          margin: '0 -4px', padding: '0 4px 10px', scrollbarWidth: 'none'
+                        }}>
                           {dayKeys.map(dk => (
                             <button
                               key={dk}
                               onClick={() => setSelectedPlanDayKey(dk)}
                               style={{
-                                padding: '6px 12px', fontSize: '12px', fontWeight: 600, borderRadius: 'var(--radius-sm)',
+                                padding: '8px 16px', fontSize: '12px', fontWeight: 700, borderRadius: '8px',
                                 border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-                                background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-700)',
-                                color: dk === currentDayKey ? '#000' : 'var(--gray-300)'
+                                minWidth: '72px', textAlign: 'center', transition: 'all 0.2s ease',
+                                background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
+                                color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
+                                boxShadow: dk === currentDayKey ? '0 2px 8px rgba(200,169,110,0.3)' : 'none'
                               }}
                             >
                               {dk}

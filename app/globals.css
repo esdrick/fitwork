@@ -386,33 +386,67 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .exercise-row-delete { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--gray-500); cursor: pointer; transition: all var(--transition); }
 .exercise-row-delete:hover { background: rgba(192,57,43,0.1); color: #e57373; }
 
-.exercise-set-header { display: flex; align-items: center; gap: 8px; padding: 0 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--gray-700); }
-.exercise-set-header .col-num  { width: 24px; flex-shrink: 0; text-align: center; font-size: 10px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
-.exercise-set-header .col-inp  { flex: 1; text-align: center; font-size: 10px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
-.exercise-set-header .col-act  { width: 36px; flex-shrink: 0; }
+/* active workout set rows */
+.exercise-set-header { display: flex; align-items: center; gap: 4px; padding: 0 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--gray-700); }
+.exercise-set-header .col-num  { width: 18px; flex-shrink: 0; text-align: center; font-size: 10px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.exercise-set-header .col-inp  { flex: 1; text-align: center; font-size: 10px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; min-width: 0; }
+.exercise-set-header .col-act  { width: 58px; flex-shrink: 0; }
 .exercise-rowspec { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
 .sets-count { font-size: 11px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 1px; }
 .sets-count.done { color: var(--green); }
-.exercise-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--gray-700); transition: all var(--transition); }
+.exercise-row { display: flex; align-items: center; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--gray-700); transition: all var(--transition); }
 .exercise-row:last-of-type { border-bottom: none; }
-.exercise-row .input-small { flex: 1; width: auto; min-width: 0; }
+.exercise-row .input-small { flex: 0 0 38px; width: 38px; min-width: 34px; padding: 4px 2px; font-size: 12px; font-weight: 600; text-align: center; }
 .exercise-row.done { opacity: 0.5; }
 .exercise-row.done .input-small { background: transparent; border-color: transparent; color: var(--gray-400); }
-.exercise-row-num { width: 24px; font-size: 12px; color: var(--gray-500); font-weight: 600; text-align: center; flex-shrink: 0; }
-.exercise-row-check-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gray-600); background: transparent; color: var(--gray-500); cursor: pointer; transition: all var(--transition); padding: 0; flex-shrink: 0; }
+.exercise-row-num { width: 18px; font-size: 12px; color: var(--gray-500); font-weight: 600; text-align: center; flex-shrink: 0; }
+.exercise-row-check-btn { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gray-600); background: transparent; color: var(--gray-500); cursor: pointer; transition: all var(--transition); padding: 0; flex-shrink: 0; }
 .exercise-row-check-btn:hover { border-color: var(--green); color: var(--green); background: rgba(39,174,96,0.08); }
 .exercise-row-check-btn.done { border-color: var(--green); background: rgba(39,174,96,0.15); color: var(--green); }
-.exercise-row-remove-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: none; background: transparent; color: var(--gray-600); cursor: pointer; border-radius: var(--radius-sm); transition: all var(--transition); padding: 0; flex-shrink: 0; }
+.exercise-row-remove-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: none; background: transparent; color: var(--gray-600); cursor: pointer; border-radius: var(--radius-sm); transition: all var(--transition); padding: 0; flex-shrink: 0; }
 .exercise-row-remove-btn:hover { color: #e57373; }
+
+/* Hide webkit/blink number input spinners */
+.exercise-row input[type=number]::-webkit-inner-spin-button,
+.exercise-row input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.exercise-row input[type=number] {
+  -moz-appearance: textfield;
+}
 
 .active-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .active-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 2px; color: var(--white); }
 .active-meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gray-400); }
 
-.input-small { width: 70px; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--gray-700); background: var(--gray-800); color: var(--white); font-size: 14px; text-align: center; }
+.input-small { width: 40px; padding: 6px 2px; border-radius: var(--radius-sm); border: 1px solid var(--gray-700); background: var(--gray-800); color: var(--white); font-size: 13px; text-align: center; }
 .input-small:focus { outline: none; border-color: var(--gold); }
 
 .footer-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+
+@media (max-width: 768px) {
+  .footer-actions {
+    position: sticky;
+    bottom: calc(65px + env(safe-area-inset-bottom, 0px));
+    z-index: 99;
+    background: rgba(18, 18, 18, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 12px 16px;
+    margin-top: 20px;
+    margin-left: -16px;
+    margin-right: -16px;
+    border-top: 1px solid var(--gray-800);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .footer-actions .btn {
+    flex: 1;
+  }
+}
 
 .empty-sub { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
 
@@ -468,4 +502,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .bottom-nav-item.active {
   color: var(--gold);
   transform: translateY(-1px);
+}
+
+@media (max-width: 767px) {
+  .main-container {
+    padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }

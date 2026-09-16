@@ -4,7 +4,7 @@ import logging
 import os
 import re
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,7 @@ from app.domain.workout import Workout, WorkoutExercise
 from app.domain.routine import Routine
 from app.domain.exercise import Exercise
 from app.domain.nutrition import Meal, MealFood, BodyWeight, NutritionGoals
+from app.domain.coach import CoachConversation
 from app.application.services.exercise_service import ExerciseService
 
 
@@ -908,13 +909,79 @@ class CoachService:
             res = await self._call_llm(messages, max_tokens=256, temperature=0.6)
         return res
 
-    async def chat(self, user: User, message: str, history: list[dict]) -> tuple[str, list]:
+    async def get_user_conversations(self, user_id: str) -> list[CoachConversation]:
+        """Obtiene la lista de conversaciones del usuario"""
+        result = await self.db.execute(
+            select(CoachConversation)
+            .where(CoachConversation.user_id == user_id)
+            .order_by(CoachConversation.updated_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def get_conversation(self, conversation_id: int, user_id: str) -> Optional[CoachConversation]:
+        """Obtiene una conversación por ID comprobando el propietario"""
+        result = await self.db.execute(
+            select(CoachConversation).where(
+                CoachConversation.id == conversation_id,
+                CoachConversation.user_id == user_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def create_conversation(self, user_id: str, title: str = "Nueva conversación") -> CoachConversation:
+        """Crea un nuevo hilo de conversación"""
+        conv = CoachConversation(
+            user_id=user_id,
+            title=title[:40],
+            messages=json.dumps([]),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        self.db.add(conv)
+        await self.db.commit()
+        await self.db.refresh(conv)
+        return conv
+
+    async def delete_conversation(self, conversation_id: int, user_id: str) -> bool:
+        """Elimina una conversación"""
+        conv = await self.get_conversation(conversation_id, user_id)
+        if not conv:
+            return False
+        await self.db.delete(conv)
+        await self.db.commit()
+        return True
+
+    async def chat(
+        self, user: User, message: str, history: list[dict] = [], conversation_id: Optional[int] = None
+    ) -> tuple[str, list, int, str]:
         if not self._gemini_client and not self._client and not self._groq_client:
-            return "⚠️ El coach IA no está configurado. Agrega GEMINI_API_KEY, OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.", []
+            return (
+                "⚠️ El coach IA no está configurado. Agrega GEMINI_API_KEY, OPENROUTER_API_KEY o GROQ_API_KEY al archivo .env.",
+                [],
+                0,
+                "",
+            )
+
+        # Cargar o crear conversación en base de datos
+        conv = None
+        if conversation_id:
+            conv = await self.get_conversation(conversation_id, user.id)
+
+        if not conv:
+            title_clean = message.strip()[:35] if message.strip() else "Nueva conversación"
+            conv = await self.create_conversation(user.id, title=title_clean)
+
+        saved_messages = []
+        try:
+            saved_messages = json.loads(conv.messages or "[]")
+        except Exception:
+            saved_messages = []
+
+        if not history and saved_messages:
+            history = [{"role": m["role"], "content": m["content"]} for m in saved_messages if "role" in m and "content" in m]
 
         intent = self._detect_intent(message, history)
 
-        # Fix 2: capturar errores de DB al construir contexto
         try:
             user_context = await self._build_user_context(user, intent=intent)
         except Exception:
@@ -960,4 +1027,17 @@ class CoachService:
         logger.warning("Coach raw (intent=%s):\n%s", intent, raw[:2000] if raw else "None")
 
         clean_text, actions = await self._parse_and_execute_actions(raw or "", user, user_message=message)
-        return clean_text, actions
+
+        # Persistir mensajes en la conversación
+        saved_messages.append({"role": "user", "content": message, "created_at": datetime.utcnow().isoformat()})
+        saved_messages.append({
+            "role": "assistant",
+            "content": clean_text,
+            "actions": actions,
+            "created_at": datetime.utcnow().isoformat()
+        })
+        conv.messages = json.dumps(saved_messages, ensure_ascii=False)
+        conv.updated_at = datetime.utcnow()
+        await self.db.commit()
+
+        return clean_text, actions, conv.id, conv.title
