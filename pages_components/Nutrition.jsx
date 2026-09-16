@@ -355,7 +355,13 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
   const mealsByType = MEAL_TYPES.map(type => ({
     ...type,
-    meals: meals.filter(m => m.meal_type === type.id)
+    meals: meals.filter(m => {
+      const mt = (m.meal_type || '').toLowerCase()
+      if (type.id === 'snack') {
+        return mt === 'snack' || mt === 'merienda' || mt === 'meriendas' || mt.includes('snack') || mt.includes('merienda')
+      }
+      return mt === type.id
+    })
   }))
 
   const dateLabel = selectedDate.toLocaleDateString('es-ES', {
@@ -837,16 +843,22 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                           <div key={meal.id} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '12px', marginBottom: '8px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                               <div style={{ flex: 1 }}>
-                                {meal.foods.map((food, idx) => (
-                                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '4px' }}>
-                                    <span style={{ fontSize: '13px', color: 'var(--white)' }}>
-                                      {food.food.name} <span style={{ color: 'var(--gray-500)' }}>({food.quantity_grams}g)</span>
-                                    </span>
-                                    <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
-                                      {Math.round(food.calories)} kcal
-                                    </span>
+                                {meal.foods && meal.foods.length > 0 ? (
+                                  meal.foods.map((food, idx) => (
+                                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '4px' }}>
+                                      <span style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 500 }}>
+                                        {food.food?.name || 'Alimento'} <span style={{ color: 'var(--gray-500)' }}>({food.quantity_grams}g)</span>
+                                      </span>
+                                      <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
+                                        {Math.round(food.calories)} kcal
+                                      </span>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 500, paddingBottom: '4px' }}>
+                                    {meal.notes ? meal.notes.replace(/^Plan:\s*/i, '') : 'Comida registrada'}
                                   </div>
-                                ))}
+                                )}
                               </div>
                               <button
                                 onClick={() => deleteMeal(meal.id)}

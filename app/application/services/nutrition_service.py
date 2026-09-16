@@ -481,7 +481,18 @@ class NutritionService:
         for m in meals_to_log:
             if not isinstance(m, dict):
                 continue
-            m_type = m.get("meal_type") or m.get("name") or "comida"
+            raw_type = str(m.get("meal_type") or m.get("name") or "comida").strip().lower()
+            if "snack" in raw_type or "merienda" in raw_type:
+                m_type = "snack"
+            elif "desayuno" in raw_type:
+                m_type = "desayuno"
+            elif "almuerzo" in raw_type or "comida" in raw_type:
+                m_type = "almuerzo"
+            elif "cena" in raw_type:
+                m_type = "cena"
+            else:
+                m_type = raw_type
+
             m_notes = f"Plan: {m.get('food_name') or m.get('description') or 'Menú IA'} ({m.get('portion') or '1 porción'})"
             cals = float(m.get("calories") or 0)
             prot = float(m.get("protein_g") or m.get("protein") or 0)
