@@ -448,12 +448,17 @@ class NutritionService:
             meals_to_log = meals_override
         elif plan and plan.meals_by_day:
             try:
-                data = json.loads(plan.meals_by_day)
+                data = plan.meals_by_day if isinstance(plan.meals_by_day, (dict, list)) else json.loads(plan.meals_by_day)
                 if isinstance(data, dict):
-                    # Intentar buscar por día en español o inglés, o tomar el valor por defecto
+                    # Buscar coincidencia insensible a mayúsculas/minúsculas
                     d_key = (day_name or "").strip().lower()
-                    if d_key in data:
-                        meals_to_log = data[d_key]
+                    found_key = None
+                    for k in data.keys():
+                        if k.strip().lower() == d_key:
+                            found_key = k
+                            break
+                    if found_key:
+                        meals_to_log = data[found_key]
                     elif "default" in data:
                         meals_to_log = data["default"]
                     elif len(data) > 0:
@@ -490,8 +495,13 @@ class NutritionService:
 
         if created_meals:
             await self.db.commit()
-            for cm in created_meals:
-                await self.db.refresh(cm)
+            meal_ids = [cm.id for cm in created_meals]
+            res = await self.db.execute(
+                select(Meal)
+                .where(Meal.id.in_(meal_ids))
+                .options(selectinload(Meal.foods).selectinload(MealFood.food))
+            )
+            return list(res.scalars().all())
 
-        return created_meals
+        return []
 

@@ -198,7 +198,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         setActiveMainTab('diary')
       }, 1200)
     } catch (err) {
-      alert('Ocurrió un error al copiar las comidas. Intenta de nuevo.')
+      console.error('Error al copiar comidas del plan:', err)
+      const detail = err?.response?.data?.detail || err?.message || ''
+      alert(`Ocurrió un error al copiar las comidas. ${detail}`.trim())
     } finally {
       setPlanActionLoading(false)
     }
