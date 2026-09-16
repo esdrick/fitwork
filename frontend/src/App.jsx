@@ -11,8 +11,40 @@ import Profile from './pages/Profile'
 import Wellness from './pages/Wellness'
 import CoachChatPage from './pages/CoachChatPage'
 import { OfflineBanner } from './components/OfflineBanner'
-import { Dumbbell } from 'lucide-react'
+import { Dumbbell, LayoutDashboard, Calendar, Utensils, Bot } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
+
+function BottomNavBar({ currentTab, navigateTo }) {
+  const tabs = [
+    { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
+    { id: 'workouts', label: 'Entrenar', icon: Dumbbell },
+    { id: 'routines', label: 'Rutinas', icon: Calendar },
+    { id: 'nutrition', label: 'Nutrición', icon: Utensils },
+    { id: 'coach', label: 'FitCoach', icon: Bot, badge: 'IA' },
+  ]
+
+  return (
+    <nav className="mobile-bottom-nav">
+      {tabs.map(({ id, label, icon: Icon, badge }) => {
+        const isActive = currentTab === id
+        return (
+          <button
+            key={id}
+            onClick={() => navigateTo(id)}
+            className={`bottom-nav-item ${isActive ? 'active' : ''}`}
+          >
+            <div className="nav-icon-wrapper">
+              <Icon size={19} />
+              {badge && <span className="nav-badge">{badge}</span>}
+            </div>
+            <span className="nav-label">{label}</span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
 
 function PageSkeleton({ onRefresh }) {
   return (
@@ -265,6 +297,7 @@ function App() {
   return (
     <>
       {page}
+      {currentPage !== 'coach' && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
       <OfflineBanner />
     </>
   )
