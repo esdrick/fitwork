@@ -69,7 +69,25 @@ body { font-family: var(--font-body); background: var(--black); color: var(--whi
   100% { background-position: 200% 0; }
 }
 
-.app-header { position: sticky; top: 0; z-index: 100; background: var(--header-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--gray-700); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; transition: background 0.25s ease, border-color 0.25s ease; }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--gray-700);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: 0;
+  padding-left: 16px;
+  padding-right: 16px;
+  height: max(60px, calc(60px + env(safe-area-inset-top, 0px)));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
 .app-header-brand { display: flex; align-items: center; gap: 10px; }
 .app-logo-text { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; color: var(--white); }
 .app-header-actions { display: flex; align-items: center; gap: 8px; }
@@ -415,7 +433,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @media (min-width: 640px) {
   .grid-3 { gap: 16px; }
   .grid-4 { gap: 16px; }
-  .app-header { padding: 0 24px; }
+  .app-header { padding-left: 24px; padding-right: 24px; }
   .card { padding: 20px; }
   .main-container { padding: 28px 20px 60px; }
   .input, .select, .input-small { font-size: 14px; }
@@ -425,7 +443,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   .grid-2 { grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
   .grid-4 { grid-template-columns: repeat(4, 1fr); }
-  .app-header { padding: 0 32px; }
+  .app-header { padding-left: 32px; padding-right: 32px; }
   .card { padding: 24px; }
   .main-container { padding: 40px 24px 80px; }
   .page-title { font-size: 42px; }
@@ -443,7 +461,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 }
 
 /* Mobile base overrides */
-.app-header { padding: 0 16px; }
+.app-header { padding-left: 16px; padding-right: 16px; }
 .main-container { padding: 20px 14px 56px; }
 .input, .select, .input-small { font-size: 16px; }
 .card { padding: 16px; }
