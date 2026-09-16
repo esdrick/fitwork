@@ -565,10 +565,10 @@ class CoachService:
 
         async def resolve_item_to_entry(item: str | dict) -> dict | None:
             if isinstance(item, str):
-                name = item
+                name = item.strip()
                 custom = {}
             elif isinstance(item, dict):
-                name = item.get("name") or item.get("exercise_name") or ""
+                name = (item.get("name") or item.get("exercise_name") or "").strip()
                 custom = item
             else:
                 return None
@@ -576,14 +576,36 @@ class CoachService:
             if not name:
                 return None
 
+            # 1. Búsqueda exacta
             res = await self.db.execute(select(Exercise).where(Exercise.name == name))
             ex = res.scalar_one_or_none()
             if not ex:
+                # 2. Búsqueda case-insensitive (ilike)
                 res2 = await self.db.execute(select(Exercise).where(Exercise.name.ilike(name)))
                 ex = res2.scalar_one_or_none()
             if not ex:
-                logger.warning("Coach: ejercicio no encontrado '%s'", name)
-                return None
+                # 3. Búsqueda parcial por palabra clave
+                first_word = name.split()[0] if name.split() else name
+                if len(first_word) >= 3:
+                    res3 = await self.db.execute(select(Exercise).where(Exercise.name.ilike(f"%{first_word}%")))
+                    ex = res3.scalars().first()
+            if not ex:
+                # 4. Crear el ejercicio dinámicamente si no existe en el catálogo
+                try:
+                    logger.warning("Coach: creando ejercicio automático '%s'", name)
+                    new_ex = Exercise(
+                        name=name,
+                        muscle_group="General",
+                        description="Ejercicio creado por FitCoach",
+                        user_id=user_id,
+                        exercise_type="strength",
+                    )
+                    self.db.add(new_ex)
+                    await self.db.flush()
+                    ex = new_ex
+                except Exception as err:
+                    logger.warning("Error creando ejercicio dinámico '%s': %s", name, err)
+                    return None
 
             default_mode = "distance_time" if ex.muscle_group == "Cardio" else ("time_based" if getattr(ex, "exercise_type", "strength") in ["functional", "isometric"] else "sets_reps")
             mode = custom.get("execution_mode", default_mode)
@@ -668,12 +690,19 @@ class CoachService:
                     description_blob, day_of_week = self._build_schedule_blob_per_day(day_entries, description_text)
                     total_found = len(entries)
 
+                extracted_ex_ids = list(set([
+                    int(e["exercise_id"])
+                    for entries_list in day_entries.values()
+                    for e in entries_list
+                    if "exercise_id" in e and str(e["exercise_id"]).isdigit()
+                ]))
+
                 routine_data = RoutineCreate(
                     user_id=user_id,
                     name=action["name"],
                     day_of_week=day_of_week,
                     description=description_blob,
-                    exercise_ids=[],
+                    exercise_ids=extracted_ex_ids,
                 )
                 saved = await RoutineService(self.db).create_routine(routine_data)
 
