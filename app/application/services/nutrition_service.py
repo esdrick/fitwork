@@ -493,7 +493,9 @@ class NutritionService:
             else:
                 m_type = raw_type
 
-            m_notes = f"Plan: {m.get('food_name') or m.get('description') or 'Menú IA'} ({m.get('portion') or '1 porción'})"
+            food_title = m.get("food_name") or m.get("food") or m.get("description") or m.get("title") or m.get("menu") or m.get("name") or "Comida del plan"
+            portion_str = m.get("portion") or "1 porción"
+            m_notes = f"Plan: {food_title} ({portion_str})"
             cals = float(m.get("calories") or 0)
             prot = float(m.get("protein_g") or m.get("protein") or 0)
             carbs = float(m.get("carbs_g") or m.get("carbs") or 0)

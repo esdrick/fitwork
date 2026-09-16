@@ -857,8 +857,15 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                     </div>
                                   ))
                                 ) : (
-                                  <div style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 500, paddingBottom: '4px' }}>
-                                    {meal.notes ? meal.notes.replace(/^Plan:\s*/i, '') : 'Comida registrada'}
+                                  <div style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 600, paddingBottom: '4px' }}>
+                                    {(() => {
+                                      const rawNote = (meal.notes || '').replace(/^Plan:\s*/i, '').trim();
+                                      if (rawNote && rawNote !== '()' && rawNote !== '(1 porción)') {
+                                        return rawNote;
+                                      }
+                                      const typeLabel = (meal.meal_type || type.name || 'Comida').toUpperCase();
+                                      return `${typeLabel} - Registrado del plan`;
+                                    })()}
                                   </div>
                                 )}
                               </div>
