@@ -296,7 +296,7 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
                       {conv.title || 'Conversación sin título'}
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                      {formatDate(conv.updated_at)} · {conv.message_count} msgs
+                      {formatDate(conv.updated_at)} · {conv.message_count || 0} msgs
                     </div>
                   </div>
                   <button
@@ -348,26 +348,56 @@ export default function CoachChatPage({ navigateTo }) {
     inputRef.current?.focus()
   }, [])
 
-  // Cargar historial de conversaciones y conversación activa
+  // Cargar historial de conversaciones y conversación activa inicial (Híbrido API + LocalStorage)
   useEffect(() => {
     const loadConversations = async () => {
+      // 1. Cargar desde LocalStorage para respuesta inmediata
+      let localConvs = []
+      try {
+        const rawLocal = localStorage.getItem('fitcoach_saved_conversations')
+        if (rawLocal) {
+          localConvs = JSON.parse(rawLocal)
+          if (Array.isArray(localConvs) && localConvs.length > 0) {
+            setConversations(localConvs)
+          }
+        }
+      } catch {}
+
+      const savedId = localStorage.getItem('fitcoach_active_conv_id')
+      if (savedId) {
+        try {
+          const rawActiveMsgs = localStorage.getItem(`fitcoach_conv_${savedId}`)
+          if (rawActiveMsgs) {
+            const parsedMsgs = JSON.parse(rawActiveMsgs)
+            if (Array.isArray(parsedMsgs) && parsedMsgs.length > 0) {
+              setMessages(parsedMsgs)
+              setActiveConvId(savedId)
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Sincronizar con el backend
       try {
         const list = await coachService.getConversations()
-        setConversations(list)
-        const savedId = localStorage.getItem('fitcoach_active_conv_id')
-        if (savedId) {
-          const idNum = parseInt(savedId, 10)
-          const found = list.find((c) => c.id === idNum)
-          if (found) {
-            const detail = await coachService.getConversation(idNum)
-            if (detail && detail.messages && detail.messages.length > 0) {
-              setMessages(detail.messages)
-              setActiveConvId(idNum)
+        if (Array.isArray(list) && list.length > 0) {
+          setConversations(list)
+          localStorage.setItem('fitcoach_saved_conversations', JSON.stringify(list))
+
+          if (savedId) {
+            const found = list.find((c) => String(c.id) === String(savedId))
+            if (found) {
+              const detail = await coachService.getConversation(savedId)
+              if (detail && detail.messages && detail.messages.length > 0) {
+                setMessages(detail.messages)
+                setActiveConvId(savedId)
+                localStorage.setItem(`fitcoach_conv_${savedId}`, JSON.stringify(detail.messages))
+              }
             }
           }
         }
       } catch (e) {
-        console.error('Error al cargar conversaciones del coach:', e)
+        console.warn('Sincronización de conversaciones con servidor offline, usando local cache:', e)
       }
     }
     loadConversations()
@@ -422,15 +452,32 @@ export default function CoachChatPage({ navigateTo }) {
 
   const selectConversation = async (convId) => {
     try {
+      // Intentar cargar de la API
       const detail = await coachService.getConversation(convId)
-      if (detail && detail.messages) {
-        setMessages(detail.messages.length > 0 ? detail.messages : [WELCOME_MESSAGE])
+      if (detail && detail.messages && detail.messages.length > 0) {
+        setMessages(detail.messages)
         setActiveConvId(convId)
         localStorage.setItem('fitcoach_active_conv_id', convId)
+        localStorage.setItem(`fitcoach_conv_${convId}`, JSON.stringify(detail.messages))
+        return
       }
-    } catch {
-      addErrorBubble('❌ Error al cargar la conversación seleccionada.')
-    }
+    } catch {}
+
+    // Fallback a LocalStorage si API falló
+    try {
+      const raw = localStorage.getItem(`fitcoach_conv_${convId}`)
+      if (raw) {
+        const msgs = JSON.parse(raw)
+        setMessages(msgs.length > 0 ? msgs : [WELCOME_MESSAGE])
+        setActiveConvId(convId)
+        localStorage.setItem('fitcoach_active_conv_id', convId)
+        return
+      }
+    } catch {}
+
+    setMessages([WELCOME_MESSAGE])
+    setActiveConvId(convId)
+    localStorage.setItem('fitcoach_active_conv_id', convId)
   }
 
   const startNewChat = () => {
@@ -442,12 +489,21 @@ export default function CoachChatPage({ navigateTo }) {
   const deleteConversation = async (convId) => {
     try {
       await coachService.deleteConversation(convId)
-      setConversations((prev) => prev.filter((c) => c.id !== convId))
-      if (activeConvId === convId) {
-        startNewChat()
-      }
-    } catch {
-      console.error('Error al eliminar conversación')
+    } catch (e) {
+      console.warn('Error eliminando conversación en servidor:', e)
+    }
+
+    setConversations((prev) => {
+      const nextList = prev.filter((c) => String(c.id) !== String(convId))
+      try {
+        localStorage.setItem('fitcoach_saved_conversations', JSON.stringify(nextList))
+        localStorage.removeItem(`fitcoach_conv_${convId}`)
+      } catch {}
+      return nextList
+    })
+
+    if (String(activeConvId) === String(convId)) {
+      startNewChat()
     }
   }
 
@@ -464,6 +520,40 @@ export default function CoachChatPage({ navigateTo }) {
     }
   }
 
+  const updateConversationStateAndCache = (convId, updatedMessages, textTitle) => {
+    if (!convId) return
+    setActiveConvId(convId)
+    try {
+      localStorage.setItem('fitcoach_active_conv_id', String(convId))
+      localStorage.setItem(`fitcoach_conv_${convId}`, JSON.stringify(updatedMessages))
+
+      setConversations((prev) => {
+        const exists = prev.some((c) => String(c.id) === String(convId))
+        let next
+        if (exists) {
+          next = prev.map((c) =>
+            String(c.id) === String(convId)
+              ? { ...c, updated_at: new Date().toISOString(), message_count: updatedMessages.length }
+              : c
+          )
+        } else {
+          next = [
+            {
+              id: convId,
+              title: textTitle ? textTitle.slice(0, 35) : 'Nueva conversación',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              message_count: updatedMessages.length,
+            },
+            ...prev,
+          ]
+        }
+        localStorage.setItem('fitcoach_saved_conversations', JSON.stringify(next))
+        return next
+      })
+    } catch {}
+  }
+
   const sendChip = (text) => {
     const userMsg = { role: 'user', content: text }
     const newMessages = [...messages, userMsg]
@@ -473,12 +563,11 @@ export default function CoachChatPage({ navigateTo }) {
     coachService
       .chat(text, history, activeConvId)
       .then(({ response, actions, conversation_id }) => {
-        setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-        if (conversation_id) {
-          setActiveConvId(conversation_id)
-          localStorage.setItem('fitcoach_active_conv_id', conversation_id)
-          coachService.getConversations().then(setConversations).catch(() => {})
-        }
+        const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
+        setMessages(finalMessages)
+        const effectiveId = conversation_id || activeConvId || Date.now()
+        updateConversationStateAndCache(effectiveId, finalMessages, text)
+        coachService.getConversations().then(setConversations).catch(() => {})
       })
       .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
       .finally(() => setLoading(false))
@@ -495,12 +584,11 @@ export default function CoachChatPage({ navigateTo }) {
     try {
       const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
       const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
-      setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-      if (conversation_id) {
-        setActiveConvId(conversation_id)
-        localStorage.setItem('fitcoach_active_conv_id', conversation_id)
-        coachService.getConversations().then(setConversations).catch(() => {})
-      }
+      const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
+      setMessages(finalMessages)
+      const effectiveId = conversation_id || activeConvId || Date.now()
+      updateConversationStateAndCache(effectiveId, finalMessages, text)
+      coachService.getConversations().then(setConversations).catch(() => {})
     } catch {
       addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
     } finally {

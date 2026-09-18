@@ -9,6 +9,11 @@ export async function POST(req) {
   }
 
   const body = await req.json()
-  const result = await chatWithCoach(user.id, body.message, body.history || [])
+  const result = await chatWithCoach(
+    user.id,
+    body.message,
+    body.history || [],
+    body.conversation_id || null
+  )
   return NextResponse.json(result)
 }
