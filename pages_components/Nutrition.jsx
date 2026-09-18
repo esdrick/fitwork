@@ -526,7 +526,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       </div>
 
                       {/* Targets del Plan */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', background: 'var(--gray-800)', padding: '10px', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', background: 'var(--gray-800)', padding: '12px 10px', borderRadius: 'var(--radius-sm)', textAlign: 'center', margin: '14px 0' }}>
                         <div>
                           <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--gold)' }}>{activePlan.target_calories}</div>
                           <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>kcal</div>
@@ -548,26 +548,35 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       {/* Selector de Días del Plan */}
                       {dayKeys.length > 0 && (
                         <div style={{
-                          display: 'flex', gap: '8px', borderBottom: '1px solid var(--gray-800)',
-                          paddingBottom: '10px', overflowX: 'auto', WebkitOverflowScrolling: 'touch',
-                          margin: '0 -4px', padding: '0 4px 10px', scrollbarWidth: 'none'
+                          margin: '18px 0 14px',
+                          borderBottom: '1px solid var(--gray-800)',
+                          paddingBottom: '14px',
                         }}>
-                          {dayKeys.map(dk => (
-                            <button
-                              key={dk}
-                              onClick={() => setSelectedPlanDayKey(dk)}
-                              style={{
-                                padding: '8px 16px', fontSize: '12px', fontWeight: 700, borderRadius: '8px',
-                                border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-                                minWidth: '72px', textAlign: 'center', transition: 'all 0.2s ease',
-                                background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
-                                color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
-                                boxShadow: dk === currentDayKey ? '0 2px 8px rgba(200,169,110,0.3)' : 'none'
-                              }}
-                            >
-                              {dk}
-                            </button>
-                          ))}
+                          <div style={{
+                            display: 'flex',
+                            gap: '8px',
+                            overflowX: 'auto',
+                            WebkitOverflowScrolling: 'touch',
+                            padding: '4px 2px',
+                            scrollbarWidth: 'none',
+                          }}>
+                            {dayKeys.map(dk => (
+                              <button
+                                key={dk}
+                                onClick={() => setSelectedPlanDayKey(dk)}
+                                style={{
+                                  padding: '8px 16px', fontSize: '12px', fontWeight: 700, borderRadius: '8px',
+                                  border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
+                                  minWidth: '76px', textAlign: 'center', transition: 'all 0.2s ease',
+                                  background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
+                                  color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
+                                  boxShadow: dk === currentDayKey ? '0 2px 8px rgba(200,169,110,0.3)' : 'none'
+                                }}
+                              >
+                                {dk}
+                              </button>
+                            ))}
+                          </div>
                         </div>
                       )}
 
