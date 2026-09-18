@@ -152,6 +152,38 @@ function RoutineCreatedCard({ action, onNavigate }) {
   )
 }
 
+function RoutineUpdatedCard({ action, onNavigate }) {
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.08)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <CheckCircle size={14} color="var(--gold)" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)' }}>Rutina actualizada</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {action.name} · {action.day} · {action.exercise_count} ejercicios
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: 'var(--gold)',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
 function NutritionPlanCreatedCard({ action, onNavigate }) {
   return (
     <div style={{
@@ -764,6 +796,12 @@ export default function CoachChatPage({ navigateTo }) {
               {msg.actions?.map((action, j) =>
                 action.type === 'routine_created' ? (
                   <RoutineCreatedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('routines')}
+                  />
+                ) : action.type === 'routine_updated' ? (
+                  <RoutineUpdatedCard
                     key={j}
                     action={action}
                     onNavigate={() => navigateTo('routines')}

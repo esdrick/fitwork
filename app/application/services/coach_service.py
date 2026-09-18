@@ -53,9 +53,14 @@ COMO COACH ADAPTATIVO:
 _TOOLS_PROMPT = """
 CAPACIDADES DEL COACH: PLANIFICAR Y GUARDAR RUTINAS Y PLANES DE ALIMENTACIÓN
 
-━━ RUTINAS DE ENTRENAMIENTO ━━
+━━ RUTINAS DE ENTRENAMIENTO (NUEVAS) ━━
 - Muestra el plan detallado diferenciando Fuerza, HIIT e Isométricos.
 - Termina con: "¿Guardo esta rutina en tu plan? 💾"
+
+━━ AGREGAR O ACTUALIZAR EJERCICIOS EN RUTINA EXISTENTE ━━
+- Si el usuario pide agregar ejercicios, modificar o armar un día dentro de una rutina ya existente (ej: "Agrega Sentadilla Búlgara al Miércoles de mi rutina Torso-Pierna" o "Tengo estos ejercicios para el Viernes en mi rutina"):
+- Emite: [{"type":"add_to_routine","routine_name":"NOMBRE_RUTINA_EXISTENTE","day":"DÍA","exercises":[{"name":"Sentadilla Búlgara","sets":3,"reps":12,"execution_mode":"sets_reps"}],"mode":"append"}]
+- Usa mode "append" para sumar o mode "replace" para sustituir ese día.
 
 ━━ PLANES DE ALIMENTACIÓN / DIETAS ━━
 - Diseña el menú indicando las comidas (Desayuno, Almuerzo, Merienda, Cena) con alimentos, porciones sencillas y macros/calorías estimadas por día.
@@ -64,9 +69,11 @@ CAPACIDADES DEL COACH: PLANIFICAR Y GUARDAR RUTINAS Y PLANES DE ALIMENTACIÓN
 ━━ REGLAS ESTRICTAS DEL BLOQUE ---ACTIONS--- ━━
 1. NUNCA EMITAS EL BLOQUE ---ACTIONS--- EN EL PRIMER MENSAJE DE PLANIFICACIÓN O PROPUESTA.
 2. En la primera propuesta, sólo muestra la rutina/dieta en texto y pregunta si la deseas guardar.
-3. SOLO EMITE EL BLOQUE ---ACTIONS--- SI EL MENSAJE DEL USUARIO ES UNA CONFIRMACIÓN EXPÍICITA PARA GUARDAR (ej: "sí", "guárdala", "guárdalo", "dale", "ok", "registra", "guardar").
+3. SOLO EMITE EL BLOQUE ---ACTIONS--- SI EL MENSAJE DEL USUARIO ES UNA CONFIRMACIÓN EXPÍICITA PARA GUARDAR (ej: "sí", "guárdala", "guárdalo", "dale", "ok", "registra", "guardar", "agrega", "añade").
    Formato para rutina:
    [{"type":"create_routine","name":"NOMBRE","description":"descripción","schedule":{"Lunes":[{"name":"Burpees","execution_mode":"time_based","sets":4,"work_seconds":40,"rest_seconds":20}]}}]
+   Formato para agregar a rutina existente:
+   [{"type":"add_to_routine","routine_name":"NOMBRE","day":"Lunes","exercises":[{"name":"Press Militar","sets":3,"reps":10}],"mode":"append"}]
    Formato para nutrición:
    [{"type":"create_nutrition_plan","name":"Plan Nutricional Semanal","description":"descripción","target_calories":2100,"target_protein_g":150,"target_carbs_g":200,"target_fat_g":60,"meals_by_day":{"Lunes":[{"name":"Desayuno","food_name":"3 huevos revueltos","portion":"1 ración","calories":450,"protein_g":28,"carbs_g":35,"fat_g":18}]}}]
 4. EXCEPCIÓN: Si el usuario pega explícitamente una rutina o dieta externa y en ese mismo mensaje dice "guarda esta rutina" o "registra este plan", emite ---ACTIONS--- de inmediato.
@@ -683,6 +690,98 @@ class CoachService:
                     await self.db.rollback()
                 continue
 
+            if action_type in ("add_to_routine", "update_routine_day"):
+                try:
+                    from app.domain.routine import Routine
+                    from app.domain.exercise import Exercise
+                    from app.application.services.routine_service import RoutineService
+                    from app.application.dto.routine_dto import RoutineUpdate
+
+                    routine_name = (action.get("routine_name") or action.get("name") or "").strip()
+                    routine_id = action.get("routine_id")
+
+                    routines_res = await self.db.execute(
+                        select(Routine).where(Routine.user_id == user_id).options(selectinload(Routine.exercises))
+                    )
+                    user_routines = routines_res.scalars().all()
+
+                    target_routine = None
+                    if routine_id:
+                        target_routine = next((r for r in user_routines if r.id == routine_id), None)
+                    if not target_routine and routine_name:
+                        target_routine = next((r for r in user_routines if r.name.lower() == routine_name.lower()), None)
+                        if not target_routine:
+                            target_routine = next((r for r in user_routines if routine_name.lower() in r.name.lower() or r.name.lower() in routine_name.lower()), None)
+                    if not target_routine and len(user_routines) == 1:
+                        target_routine = user_routines[0]
+
+                    if target_routine:
+                        day_es = (action.get("day") or "Lunes").strip()
+                        day_key = _DAY_TO_EN.get(day_es.lower(), "monday")
+
+                        schedule_data = {
+                            "description": "",
+                            "schedule": {d: [] for d in _ALL_DAYS_EN},
+                            "day_descriptions": {d: "" for d in _ALL_DAYS_EN}
+                        }
+                        if target_routine.description:
+                            try:
+                                parsed_blob = json.loads(target_routine.description)
+                                if isinstance(parsed_blob, dict) and "schedule" in parsed_blob:
+                                    schedule_data["description"] = parsed_blob.get("description", "")
+                                    schedule_data["schedule"].update(parsed_blob.get("schedule", {}))
+                                    schedule_data["day_descriptions"].update(parsed_blob.get("day_descriptions", {}))
+                            except Exception:
+                                pass
+
+                        new_entries = []
+                        raw_ex_items = action.get("exercises") or []
+                        for item in raw_ex_items:
+                            entry = await resolve_item_to_entry(item)
+                            if entry:
+                                new_entries.append(entry)
+
+                        if new_entries:
+                            mode = action.get("mode", "append")
+                            if mode == "replace":
+                                schedule_data["schedule"][day_key] = new_entries
+                            else:
+                                schedule_data["schedule"][day_key] = list(schedule_data["schedule"].get(day_key, [])) + new_entries
+
+                            en_to_es = {"monday": "Lunes", "tuesday": "Martes", "wednesday": "Miércoles", "thursday": "Jueves", "friday": "Viernes", "saturday": "Sábado", "sunday": "Domingo"}
+                            active_days_es = [en_to_es[d] for d in _ALL_DAYS_EN if schedule_data["schedule"].get(d)]
+                            updated_days_str = ", ".join(active_days_es) if active_days_es else target_routine.day_of_week
+
+                            all_ex_ids = list(set([
+                                int(e["exercise_id"])
+                                for entries_list in schedule_data["schedule"].values()
+                                for e in entries_list
+                                if "exercise_id" in e and str(e["exercise_id"]).isdigit()
+                            ]))
+
+                            routine_update = RoutineUpdate(
+                                description=json.dumps(schedule_data, ensure_ascii=False),
+                                day_of_week=updated_days_str,
+                                exercise_ids=all_ex_ids
+                            )
+                            await RoutineService(self.db).update_routine(target_routine.id, routine_update)
+
+                            logger.warning(
+                                "Coach: rutina '%s' actualizada id=%s día=%s con %d ejercicios nuevos",
+                                target_routine.name, target_routine.id, en_to_es.get(day_key, day_es), len(new_entries)
+                            )
+                            results.append({
+                                "type": "routine_updated",
+                                "id": target_routine.id,
+                                "name": target_routine.name,
+                                "day": en_to_es.get(day_key, day_es),
+                                "exercise_count": len(new_entries),
+                            })
+                except Exception:
+                    logger.warning("Coach: error actualizando rutina %s", action, exc_info=True)
+                    await self.db.rollback()
+                continue
+
             if action_type != "create_routine":
                 continue
 
@@ -774,8 +873,12 @@ class CoachService:
 
 
         if results and len(clean_text) < 10:
-            names = " y ".join(f'**{r["name"]}**' for r in results)
-            clean_text = f"✅ ¡Listo! Creé {names} en tu plan."
+            upd = next((r for r in results if r["type"] == "routine_updated"), None)
+            if upd:
+                clean_text = f"✅ ¡Listo! Añadí los ejercicios al día **{upd['day']}** de tu rutina **{upd['name']}**."
+            else:
+                names = " y ".join(f'**{r["name"]}**' for r in results)
+                clean_text = f"✅ ¡Listo! Creé {names} en tu plan."
 
         return clean_text, results
 
