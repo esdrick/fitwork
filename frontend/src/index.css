@@ -429,13 +429,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     right: 0;
     width: 100%;
     z-index: 450;
-    background: rgba(14, 14, 14, 0.96);
+    background: var(--nav-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     padding: 10px 16px;
     margin: 0;
-    border-top: 1px solid var(--gray-800);
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
+    border-top: 1px solid var(--nav-border);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
     display: flex;
     justify-content: space-between;
     gap: 12px;
