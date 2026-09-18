@@ -289,11 +289,30 @@ export function AuthProvider({ children }) {
   }
 
   const sendPasswordReset = async (email) => {
-    const siteUrl = getSiteUrl()
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${siteUrl}/auth/callback?next=reset-password`,
+    const { error } = await supabase.auth.resetPasswordForEmail(email)
+    if (error) throw new Error(error.message)
+  }
+
+  const verifyPasswordResetOtp = async (email, token) => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'recovery',
     })
     if (error) throw new Error(error.message)
+    return data
+  }
+
+  const resetPasswordWithOtp = async (email, token, newPassword) => {
+    const { error: otpError } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'recovery',
+    })
+    if (otpError) throw new Error(otpError.message)
+    const { data, error: pwdError } = await supabase.auth.updateUser({ password: newPassword })
+    if (pwdError) throw new Error(pwdError.message)
+    return data
   }
 
   const updatePassword = async (newPassword) => {
@@ -341,11 +360,13 @@ export function AuthProvider({ children }) {
       register,
       verifySignupOtp,
       resendOtp,
+      sendPasswordReset,
+      verifyPasswordResetOtp,
+      resetPasswordWithOtp,
       logout,
       updateUser,
       deleteAccount,
       completeOnboarding,
-      sendPasswordReset,
       updatePassword,
       isAuthenticated: !!user,
       recoveryMode,

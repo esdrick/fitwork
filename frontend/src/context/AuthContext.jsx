@@ -244,9 +244,33 @@ export function AuthProvider({ children }) {
       options: { data: { full_name } },
     })
     if (error) throw new Error(error.message)
-    if (!data.session) {
-      throw new Error('CONFIRM_EMAIL')
+    return data
+  }
+
+  const verifySignupOtp = async (email, token) => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'signup',
+    })
+    if (error) {
+      const { data: fallbackData, error: fallbackError } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: 'email',
+      })
+      if (fallbackError) throw new Error(error.message || fallbackError.message)
+      return fallbackData
     }
+    return data
+  }
+
+  const resendOtp = async (email, type = 'signup') => {
+    const { error } = await supabase.auth.resend({
+      type,
+      email,
+    })
+    if (error) throw new Error(error.message)
   }
 
   const logout = async () => {
@@ -255,10 +279,30 @@ export function AuthProvider({ children }) {
   }
 
   const sendPasswordReset = async (email) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
+    const { error } = await supabase.auth.resetPasswordForEmail(email)
+    if (error) throw new Error(error.message)
+  }
+
+  const verifyPasswordResetOtp = async (email, token) => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'recovery',
     })
     if (error) throw new Error(error.message)
+    return data
+  }
+
+  const resetPasswordWithOtp = async (email, token, newPassword) => {
+    const { error: otpError } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: 'recovery',
+    })
+    if (otpError) throw new Error(otpError.message)
+    const { data, error: pwdError } = await supabase.auth.updateUser({ password: newPassword })
+    if (pwdError) throw new Error(pwdError.message)
+    return data
   }
 
   const updatePassword = async (newPassword) => {
@@ -304,11 +348,15 @@ export function AuthProvider({ children }) {
       user,
       login,
       register,
+      verifySignupOtp,
+      resendOtp,
+      sendPasswordReset,
+      verifyPasswordResetOtp,
+      resetPasswordWithOtp,
       logout,
       updateUser,
       deleteAccount,
       completeOnboarding,
-      sendPasswordReset,
       updatePassword,
       isAuthenticated: !!user,
       recoveryMode,

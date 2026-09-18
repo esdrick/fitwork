@@ -26,6 +26,15 @@ async def check_username(username: str, db: AsyncSession = Depends(get_db)):
     return {"available": result.scalar_one_or_none() is None}
 
 
+@router.get("/check-email")
+async def check_email(email: str, db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import select, func
+    from app.domain.user import User as UserModel
+    clean_email = email.strip().lower()
+    result = await db.execute(select(UserModel).where(func.lower(UserModel.email) == clean_email))
+    return {"exists": result.scalar_one_or_none() is not None}
+
+
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_active_user)):
     return current_user
