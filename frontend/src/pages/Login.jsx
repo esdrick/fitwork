@@ -109,18 +109,31 @@ export default function Login() {
       }
       setLoading(true)
       try {
-        // Validar si el correo existe antes de enviar
-        const emailCheck = await authService.checkEmail(formData.email)
-        if (!emailCheck?.exists) {
-          setError('No existe ninguna cuenta registrada con este correo electrónico.')
-          return
+        // Validar si el correo existe antes de enviar (si el backend está disponible)
+        try {
+          const emailCheck = await authService.checkEmail(formData.email)
+          if (emailCheck && emailCheck.exists === false) {
+            setError('No existe ninguna cuenta registrada con este correo electrónico.')
+            setLoading(false)
+            return
+          }
+        } catch (checkErr) {
+          console.warn('[Auth] Check email endpoint unreachable, continuing with Supabase reset:', checkErr?.message)
         }
+
         await sendPasswordReset(formData.email)
         setMode('verify_reset_otp')
         setResendTimer(60)
         setInfo(`Hemos enviado un código PIN de 6 dígitos a ${formData.email}`)
       } catch (err) {
-        setError(err.message || 'Error al enviar el código de recuperación')
+        const msg = err.message || ''
+        if (msg.includes('550') || msg.toLowerCase().includes('testing email') || msg.toLowerCase().includes('only send')) {
+          setError('Modo de prueba de Resend: Solo puedes enviar correos a la dirección con la que te registraste en Resend. Para enviar a otros correos, debes verificar tu dominio en resend.com/domains.')
+        } else if (msg.toLowerCase().includes('rate limit') || msg.toLowerCase().includes('over_email_send_rate_limit')) {
+          setError('Se ha alcanzado el límite de envíos por minuto. Por favor espera unos momentos.')
+        } else {
+          setError(err.message || 'Error al enviar el código de recuperación')
+        }
       } finally {
         setLoading(false)
       }
