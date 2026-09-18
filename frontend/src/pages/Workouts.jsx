@@ -997,7 +997,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     const isPastDay = activeDate.toDateString() !== new Date().toDateString()
 
     return (
-      <div>
+      <div className="active-workout-view">
         <div className="active-header">
           <div>
             <div className="active-title">{selectedRoutine.name}</div>

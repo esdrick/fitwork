@@ -427,25 +427,31 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 @media (max-width: 768px) {
   .footer-actions {
-    position: sticky;
-    bottom: calc(65px + env(safe-area-inset-bottom, 0px));
-    z-index: 99;
-    background: rgba(18, 18, 18, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    padding: 12px 16px;
-    margin-top: 20px;
-    margin-left: -16px;
-    margin-right: -16px;
+    position: fixed;
+    bottom: max(62px, calc(62px + env(safe-area-inset-bottom, 0px)));
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 450;
+    background: rgba(14, 14, 14, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 10px 16px;
+    margin: 0;
     border-top: 1px solid var(--gray-800);
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
     display: flex;
     justify-content: space-between;
     gap: 12px;
+    box-sizing: border-box;
   }
   .footer-actions .btn {
     flex: 1;
   }
+}
+
+.active-workout-view {
+  padding-bottom: 90px;
 }
 
 .empty-sub { font-size: 13px; color: var(--gray-500); margin-top: 4px; }
