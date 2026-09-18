@@ -14,7 +14,7 @@ export default function Login() {
     new_password: '',
     confirm_new_password: '',
   })
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', ''])
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '', '', ''])
   const otpInputsRef = useRef([])
   const [resendTimer, setResendTimer] = useState(0)
 
@@ -46,7 +46,7 @@ export default function Login() {
     setMode(m)
     setError('')
     setInfo('')
-    setOtpDigits(['', '', '', '', '', ''])
+    setOtpDigits(['', '', '', '', '', '', '', ''])
   }
 
   const handleOtpChange = (index, value) => {
@@ -55,7 +55,7 @@ export default function Login() {
     newDigits[index] = value.slice(-1)
     setOtpDigits(newDigits)
 
-    if (value && index < 5) {
+    if (value && index < 7) {
       otpInputsRef.current[index + 1]?.focus()
     }
   }
@@ -69,10 +69,14 @@ export default function Login() {
   const handleOtpPaste = (e) => {
     e.preventDefault()
     const pasted = e.clipboardData.getData('text').trim()
-    if (/^\d{6}$/.test(pasted)) {
+    if (/^\d{6,8}$/.test(pasted)) {
       const digits = pasted.split('')
-      setOtpDigits(digits)
-      otpInputsRef.current[5]?.focus()
+      const newDigits = ['', '', '', '', '', '', '', '']
+      digits.forEach((d, i) => {
+        if (i < 8) newDigits[i] = d
+      })
+      setOtpDigits(newDigits)
+      otpInputsRef.current[Math.min(digits.length - 1, 7)]?.focus()
     }
   }
 
@@ -124,7 +128,7 @@ export default function Login() {
         await sendPasswordReset(formData.email)
         setMode('verify_reset_otp')
         setResendTimer(60)
-        setInfo(`Hemos enviado un código PIN de 6 dígitos a ${formData.email}`)
+        setInfo(`Hemos enviado un código PIN a ${formData.email}`)
       } catch (err) {
         const msg = err.message || ''
         if (msg.includes('550') || msg.toLowerCase().includes('testing email') || msg.toLowerCase().includes('only send')) {
@@ -144,7 +148,7 @@ export default function Login() {
     if (mode === 'verify_reset_otp') {
       const code = otpDigits.join('')
       if (code.length < 6) {
-        setError('Por favor ingresa el código completo de 6 dígitos')
+        setError('Por favor ingresa el código PIN completo')
         return
       }
       if (!formData.new_password || formData.new_password.length < 6) {
@@ -179,7 +183,7 @@ export default function Login() {
     if (mode === 'verify_signup_otp') {
       const code = otpDigits.join('')
       if (code.length < 6) {
-        setError('Por favor ingresa el código completo de 6 dígitos')
+        setError('Por favor ingresa el código PIN completo')
         return
       }
       setLoading(true)
@@ -398,17 +402,18 @@ export default function Login() {
           {isOtpMode ? (
             <div>
               <p style={{ fontSize: '13px', color: 'var(--gray-300)', textAlign: 'center', marginBottom: '16px' }}>
-                Ingresa el código PIN de 6 dígitos que enviamos a{' '}
+                Ingresa el código PIN que enviamos a{' '}
                 <strong style={{ color: 'var(--gold)' }}>{formData.email}</strong>
               </p>
 
-              {/* Casillas de 6 dígitos */}
+              {/* Casillas de dígitos */}
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'center',
-                  gap: '8px',
+                  gap: '6px',
                   marginBottom: '18px',
+                  flexWrap: 'nowrap',
                 }}
                 onPaste={handleOtpPaste}
               >
@@ -423,9 +428,9 @@ export default function Login() {
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     style={{
-                      width: '44px',
-                      height: '52px',
-                      fontSize: '22px',
+                      width: '38px',
+                      height: '48px',
+                      fontSize: '20px',
                       fontWeight: 600,
                       textAlign: 'center',
                       background: 'var(--gray-900)',
