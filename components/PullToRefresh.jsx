@@ -82,7 +82,7 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
           aria-label={refreshing ? 'Actualizando' : 'Suelta para actualizar'}
           style={{
             position: 'fixed',
-            top: HEADER_HEIGHT + 10,
+            top: 'calc(68px + env(safe-area-inset-top, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 200,

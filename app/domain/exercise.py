@@ -14,4 +14,5 @@ class Exercise(Base):
     is_system = Column(Boolean, default=False, nullable=False, server_default="0")
     exercise_type = Column(String, default="strength", nullable=False, server_default="strength")
     metric_type = Column(String, default="reps_weight", nullable=False, server_default="reps_weight")
+    gif_url = Column(String, nullable=True)
 

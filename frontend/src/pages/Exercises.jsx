@@ -19,7 +19,7 @@ export default function Exercises({ navigateTo, onLogout }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExercise, setEditingExercise] = useState(null)
   const [viewingExercise, setViewingExercise] = useState(null)
-  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '', exercise_type: 'strength', metric_type: 'reps_weight' })
+  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '', gif_url: '', exercise_type: 'strength', metric_type: 'reps_weight' })
   const [saving, setSaving] = useState(false)
 
   useEffect(() => { loadExercises() }, [])
@@ -48,7 +48,7 @@ export default function Exercises({ navigateTo, onLogout }) {
 
   const openCreateModal = () => {
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '', exercise_type: 'functional', metric_type: 'reps_weight' })
+    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '', gif_url: '', exercise_type: 'functional', metric_type: 'reps_weight' })
     setIsModalOpen(true)
   }
 
@@ -59,6 +59,7 @@ export default function Exercises({ navigateTo, onLogout }) {
       muscle_group: exercise.muscle_group,
       description: exercise.description || '',
       youtube_video_id: exercise.youtube_video_id || '',
+      gif_url: exercise.gif_url || '',
       exercise_type: exercise.exercise_type || 'strength',
       metric_type: exercise.metric_type || 'reps_weight',
     })
@@ -68,7 +69,7 @@ export default function Exercises({ navigateTo, onLogout }) {
   const closeModal = () => {
     setIsModalOpen(false)
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '', exercise_type: 'strength', metric_type: 'reps_weight' })
+    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '', gif_url: '', exercise_type: 'strength', metric_type: 'reps_weight' })
   }
 
 
@@ -354,7 +355,7 @@ export default function Exercises({ navigateTo, onLogout }) {
                 </div>
 
 
-                <div style={{ marginBottom: '24px' }}>
+                <div style={{ marginBottom: '16px' }}>
                   <label className="label">ID de video YouTube (opcional)</label>
                   <input
                     type="text"
@@ -364,7 +365,21 @@ export default function Exercises({ navigateTo, onLogout }) {
                     placeholder="Ej: dQw4w9WgXcQ"
                   />
                   <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    El enlace buscará el ejercicio en YouTube automáticamente
+                    Si se deja vacío, el sistema buscará el clip del ejercicio automáticamente
+                  </p>
+                </div>
+
+                <div style={{ marginBottom: '24px' }}>
+                  <label className="label">URL de GIF o Imagen demostrativa (opcional)</label>
+                  <input
+                    type="url"
+                    value={formData.gif_url}
+                    onChange={(e) => setFormData({ ...formData, gif_url: e.target.value })}
+                    className="input"
+                    placeholder="https://.../tecnica.gif"
+                  />
+                  <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '4px' }}>
+                    Enlace directo a animación GIF o ilustración biomecánica
                   </p>
                 </div>
 

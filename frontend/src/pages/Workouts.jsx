@@ -54,30 +54,59 @@ function RestTimer({ isRunning, onToggle, onReset }) {
   const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`
 
   return (
-    <div className="timer">
-      <div className="timer-header">
-        <span className="timer-label"><Timer />CRONÓMETRO</span>
-        <span className="timer-display">{fmt(elapsed)}</span>
+    <div className="rest-timer-card">
+      <div className="rest-timer-main">
+        <div className="rest-timer-info">
+          <div className="rest-timer-label">
+            <Timer size={13} style={{ color: isRunning ? 'var(--gold)' : 'var(--gray-400)' }} />
+            <span>CRONÓMETRO DE DESCANSO</span>
+          </div>
+          <div className={`rest-timer-display${isRunning ? ' active' : ''}`}>
+            {fmt(elapsed)}
+          </div>
+        </div>
+
+        <div className="rest-timer-actions">
+          <button
+            type="button"
+            onClick={onToggle}
+            className={`rest-timer-btn-primary ${isRunning ? 'running' : ''}`}
+          >
+            {isRunning ? (
+              <>
+                <Pause size={14} />
+                <span>Pausar</span>
+              </>
+            ) : (
+              <>
+                <Play size={14} fill="currentColor" />
+                <span>Iniciar</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => { onReset(); setElapsed(0) }}
+            className="rest-timer-btn-secondary"
+            title="Reiniciar a 00:00"
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
       </div>
-      <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:'10px'}}>
+
+      <div className="rest-timer-presets">
         {[
           { label: 'Fuerza',      time: '3–5 min' },
           { label: 'Hipertrofia', time: '2–3 min' },
           { label: 'Resistencia', time: '30–60 s' },
           { label: 'HIIT',        time: '10–30 s' },
         ].map(({ label, time }) => (
-          <span key={label} style={{fontSize:'10px',color:'var(--gray-400)',background:'var(--gray-800)',borderRadius:'4px',padding:'2px 7px',whiteSpace:'nowrap'}}>
-            <span style={{color:'var(--gray-300)',fontWeight:600}}>{label}</span> {time}
-          </span>
+          <div key={label} className="rest-timer-chip">
+            <span className="chip-name">{label}</span>
+            <span className="chip-time">{time}</span>
+          </div>
         ))}
-      </div>
-      <div className="timer-actions">
-        <button onClick={onToggle} className={`timer-toggle${isRunning ? ' running' : ''}`}>
-          {isRunning ? <Square size={16} /> : <Play size={16} />}
-        </button>
-        <button onClick={() => { onReset(); setElapsed(0) }} className="timer-reset">
-          <RotateCcw size={14} />
-        </button>
       </div>
     </div>
   )
@@ -195,6 +224,24 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
   useEffect(() => { loadData() }, [weekOffset])
 
+  const persistProgress = (nextSets, targetDate = workoutTargetDate, routine = selectedRoutine, startTime = workoutStartTime, activeWkId = activeWorkout?.id) => {
+    if (!routine || !nextSets || Object.keys(nextSets).length === 0) return
+    const dateKey = (targetDate || new Date()).toDateString()
+    const saved = {
+      routineId: routine.id,
+      startTime: startTime ? (startTime instanceof Date ? startTime.toISOString() : startTime) : null,
+      exerciseSets: nextSets,
+      activeWorkoutId: activeWkId ?? null,
+      targetDate: targetDate ? (targetDate instanceof Date ? targetDate.toISOString() : targetDate) : null
+    }
+    const raw = localStorage.getItem('workoutInProgress')
+    let all = {}
+    try { all = JSON.parse(raw) || {} } catch {}
+    all[dateKey] = saved
+    localStorage.setItem('workoutInProgress', JSON.stringify(all))
+    setSavedProgressMap(all)
+  }
+
   // Load all in-progress workouts from localStorage after routines are ready
   useEffect(() => {
     if (routines.length === 0) return
@@ -210,7 +257,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       }
       const valid = {}
       Object.entries(all).forEach(([key, p]) => {
-        if (routines.find(r => r.id === p.routineId)) valid[key] = p
+        if (routines.find(r => String(r.id) === String(p.routineId))) valid[key] = p
       })
       setSavedProgressMap(valid)
       localStorage.setItem('workoutInProgress', JSON.stringify(valid))
@@ -220,16 +267,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   // Auto-save active workout state keyed by its target date
   useEffect(() => {
     if (view !== 'active' || !selectedRoutine || Object.keys(exerciseSets).length === 0) return
-    const dateKey = (workoutTargetDate || new Date()).toDateString()
-    const all = JSON.parse(localStorage.getItem('workoutInProgress') || '{}')
-    all[dateKey] = {
-      routineId: selectedRoutine.id,
-      startTime: workoutStartTime?.toISOString() ?? null,
-      exerciseSets,
-      activeWorkoutId: activeWorkout?.id ?? null,
-      targetDate: workoutTargetDate?.toISOString() ?? null
-    }
-    localStorage.setItem('workoutInProgress', JSON.stringify(all))
+    persistProgress(exerciseSets)
   }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
 
   const parseRoutines = (routinesData) => routinesData.map(r => {
@@ -283,9 +321,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     const dayOfWeek = getDayOfWeek(targetDate)
     const dayEx = routine.schedule?.[dayOfWeek] || []
     if (!dayEx.length) { setError(`Sin ejercicios para ${getDayLabel(dayOfWeek)}`); return }
+
+    const dateKey = targetDate.toDateString()
+    const existing = savedProgressMap[dateKey]
+    if (existing && String(existing.routineId) === String(routine.id) && Object.keys(existing.exerciseSets || {}).length > 0) {
+      restoreProgress(existing)
+      return
+    }
+
     setSelectedRoutine(routine)
     setWorkoutTargetDate(targetDate)
-    setWorkoutStartTime(new Date())
+    const sTime = new Date()
+    setWorkoutStartTime(sTime)
     const init = {}
     dayEx.forEach((ex, i) => {
       const mode = ex.execution_mode || (isCardioEx(ex.exercise_id) ? 'distance_time' : 'sets_reps')
@@ -299,7 +346,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       } else if (mode === 'distance_time' || isCardioEx(ex.exercise_id)) {
         init[i] = [{ duration_minutes: ex.duration_minutes || 30, distance_meters: ex.distance_meters || 0, completed: false }]
       } else {
-        const count = parseInt(ex.sets) || 3
+        const count = parseInt(ex.sets) || 1
         const list = []
         for (let s = 0; s < count; s++) {
           list.push({ reps: ex.reps || 10, weight: '', rpe: '', completed: false })
@@ -309,12 +356,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     })
     setExerciseSets(init)
     setActiveWorkout({ routine_id: routine.id, exercises: dayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
+    persistProgress(init, targetDate, routine, sTime, null)
     setView('active')
   }
 
-
   const handleStartWorkoutClick = (routine) => {
     if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
+    const dateKey = new Date().toDateString()
+    const existing = savedProgressMap[dateKey]
+    if (existing && String(existing.routineId) === String(routine.id) && Object.keys(existing.exerciseSets || {}).length > 0) {
+      restoreProgress(existing)
+      return
+    }
     startWorkout(routine, new Date())
   }
 
@@ -338,9 +391,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     })
     todayEx.forEach((ex, i) => {
       if (!loaded[i]) {
+        const count = parseInt(ex.sets) || 1
         loaded[i] = isCardioEx(ex.exercise_id)
           ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
-          : [{ reps: ex.reps, weight: '', rpe: '', completed: false }]
+          : Array.from({ length: count }, () => ({ reps: ex.reps || 10, weight: '', rpe: '', completed: false }))
       }
     })
     setExerciseSets(loaded)
@@ -350,7 +404,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
   const restoreProgress = (progress) => {
     if (!progress) return
-    const routine = routines.find(r => r.id === progress.routineId)
+    const routine = routines.find(r => String(r.id) === String(progress.routineId))
     if (!routine) { discardProgress(progress); return }
     setSelectedRoutine(routine)
     setExerciseSets(progress.exerciseSets)
@@ -376,19 +430,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
   const pauseWorkout = () => {
     if (selectedRoutine && Object.keys(exerciseSets).length > 0) {
-      const dateKey = (workoutTargetDate || new Date()).toDateString()
-      const saved = {
-        routineId: selectedRoutine.id,
-        startTime: workoutStartTime?.toISOString() ?? null,
-        exerciseSets,
-        activeWorkoutId: activeWorkout?.id ?? null,
-        targetDate: workoutTargetDate?.toISOString() ?? null
-      }
-      setSavedProgressMap(prev => {
-        const next = { ...prev, [dateKey]: saved }
-        localStorage.setItem('workoutInProgress', JSON.stringify(next))
-        return next
-      })
+      persistProgress(exerciseSets)
     }
     setView('list')
     setActiveWorkout(null)
@@ -402,19 +444,32 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   const addSet = (ei) => {
-    const cur = exerciseSets[ei] || []
-    const last = cur[cur.length - 1]
-    setExerciseSets(p => ({ ...p, [ei]: [...cur, { reps: last?.reps || 10, weight: last?.weight || '', rpe: '', completed: false }] }))
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const last = cur[cur.length - 1]
+      const next = { ...p, [ei]: [...cur, { reps: last?.reps || 10, weight: last?.weight || '', rpe: '', completed: false }] }
+      persistProgress(next)
+      return next
+    })
   }
-  const updateSet = (ei, si, field, val) => setExerciseSets(p => ({ ...p, [ei]: p[ei].map((s,i) => i === si ? { ...s, [field]: val } : s) }))
+  const updateSet = (ei, si, field, val) => {
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const updated = cur.map((s, i) => i === si ? { ...s, [field]: val } : s)
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
+  }
   const toggleSetComplete = (ei, si) => {
-    const wasCompleted = exerciseSets[ei][si].completed
-    updateSet(ei, si, 'completed', !wasCompleted)
-    if (!wasCompleted) {
+    const cur = exerciseSets[ei] || []
+    const wasCompleted = !!cur[si]?.completed
+    const nextCompleted = !wasCompleted
+    updateSet(ei, si, 'completed', nextCompleted)
+    if (nextCompleted) {
       vibrateSuccess()
       const activeDayOfWeek = getDayOfWeek(workoutTargetDate || new Date())
       const ex = selectedRoutine?.schedule?.[activeDayOfWeek]?.[ei]
-      const cur = exerciseSets[ei] || []
 
       // Iniciar cronómetro de descanso dinámico
       const targetRest = parseInt(ex?.rest_seconds) || 60
@@ -426,15 +481,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         setNumber: si + 1,
         totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length)
       })
-
-      if (cur.length < (ex?.sets || 0) && cur.length < 10) {
-        setExerciseSets(p => ({ ...p, [ei]: [...p[ei], { reps: ex?.reps || cur[cur.length-1]?.reps || 10, weight: cur[cur.length-1]?.weight || '', rpe: '', completed: false }] }))
-      }
     } else {
       vibrateTap()
     }
   }
-  const removeSet = (ei, si) => setExerciseSets(p => ({ ...p, [ei]: p[ei].filter((_,i) => i !== si) }))
+  const removeSet = (ei, si) => {
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const next = { ...p, [ei]: cur.filter((_, i) => i !== si) }
+      persistProgress(next)
+      return next
+    })
+  }
 
   // Converts a Date to a local datetime string without timezone offset
   // so PostgreSQL TIMESTAMP WITHOUT TIME ZONE stores the correct local day.
@@ -609,7 +667,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
         {/* Banner de éxito tras guardar */}
         {successMessage && (
-          <div className="alert" style={{borderColor:'var(--green,#4caf50)',background:'rgba(76,175,80,0.08)'}}>
+          <div className="alert" style={{borderColor:'var(--green,#4caf50)',background:'rgba(76,175,80,0.08)',margin:0}}>
             <div className="alert-title" style={{color:'var(--green,#4caf50)'}}>
               <CheckCircle2 size={14} style={{display:'inline',marginRight:6}} />
               ¡Listo!
@@ -620,7 +678,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
         {/* Banner de pausa solo si es el entrenamiento de HOY */}
         {todayProgress && (() => {
-          const pausedRoutine = routines.find(r => r.id === todayProgress.routineId)
+          const pausedRoutine = routines.find(r => String(r.id) === String(todayProgress.routineId))
           if (!pausedRoutine) return null
           const pausedDay = getDayOfWeek(new Date())
           const pausedExList = pausedRoutine.schedule?.[pausedDay] || []
@@ -632,7 +690,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             ? Math.floor((Date.now() - new Date(todayProgress.startTime)) / 60000)
             : null
           return (
-            <div className="alert" style={{borderColor:'var(--gold)',padding:'14px 16px',position:'relative'}}>
+            <div className="alert" style={{borderColor:'var(--gold)',padding:'16px',position:'relative',margin:0}}>
               {/* X para descartar — esquina superior derecha */}
               <button
                 onClick={() => discardProgress(todayProgress)}
@@ -643,22 +701,22 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 <X size={15} />
               </button>
 
-              <div style={{display:'flex',alignItems:'center',gap:12,paddingRight:28}}>
+              <div style={{display:'flex',alignItems:'center',gap:14,paddingRight:28}}>
                 {/* Botón continuar — icono Play */}
                 <button
                   onClick={() => restoreProgress(todayProgress)}
                   className="play-btn"
-                  style={{flexShrink:0,width:44,height:44}}
+                  style={{flexShrink:0,width:48,height:48}}
                   title="Continuar entrenamiento"
                 >
-                  <Play size={20} />
+                  <Play size={22} />
                 </button>
 
                 <div style={{flex:1,minWidth:0}}>
-                  <div className="alert-title" style={{color:'var(--gold)',marginBottom:4}}>
+                  <div className="alert-title" style={{color:'var(--gold)',marginBottom:4,fontSize:14}}>
                     Entrenamiento en progreso
                   </div>
-                  <div className="routine-name" style={{fontSize:16,marginBottom:4}}>
+                  <div className="routine-name" style={{fontSize:16,marginBottom:6}}>
                     {pausedRoutine.name}
                   </div>
                   <div className="routine-meta" style={{display:'flex',flexWrap:'wrap',gap:'2px 12px',marginBottom:pausedMuscles.length > 0 ? 6 : 0}}>
@@ -672,9 +730,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     )}
                   </div>
                   {pausedMuscles.length > 0 && (
-                    <div style={{display:'flex',flexWrap:'wrap',gap:3}}>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
                       {pausedMuscles.map(mg => (
-                        <span key={mg} style={{fontSize:10,padding:'1px 6px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
+                        <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
                           {mg}
                         </span>
                       ))}
@@ -1026,7 +1084,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               )}
             </div>
           </div>
-          <button className="icon-btn" onClick={() => { setView('list'); setActiveWorkout(null) }}>
+          <button className="icon-btn" onClick={pauseWorkout} title="Pausar entrenamiento">
             <X size={18} />
           </button>
         </div>
@@ -1053,7 +1111,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             const sets = exerciseSets[ei] || []
             const mode = ex.execution_mode || (isCardioEx(ex.exercise_id) ? 'distance_time' : 'sets_reps')
             const done = sets.filter(s => s.completed).length
-            const allDone = done === sets.length && sets.length > 0
+            const targetSetsCount = parseInt(ex.sets) || (sets.length > 0 ? sets.length : 1)
+            const allDone = mode === 'distance_time' ? (sets[0]?.completed) : (done >= targetSetsCount && done > 0 && sets.every(s => s.completed))
             const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, distance_meters: ex.distance_meters || 0, completed: false }
 
             let headerSpec = `${ex.sets || 3} series × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s descanso`
@@ -1064,10 +1123,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             }
 
             return (
-              <div key={ei} className="exercise-block">
+              <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
                 <div className="exercise-head">
                   <div>
-                    <div style={{display:'flex',alignItems:'baseline',gap:'8px'}}>
+                    <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
                       <span
                         className="exercise-name"
                         style={{marginBottom:0, cursor:'pointer'}}
@@ -1075,6 +1134,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                       >
                         {getExerciseName(ex.exercise_id)}
                       </span>
+                      {allDone && (
+                        <span className="exercise-completion-badge">
+                          <CheckCircle2 size={12} />
+                          COMPLETADO
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setViewingExercise(getExerciseObj(ex.exercise_id))}
@@ -1113,10 +1178,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         className="input"
                         type="number"
                         min="1"
+                        disabled={cardioEntry.completed}
                         placeholder={ex.duration_minutes || 30}
                         value={cardioEntry.duration_minutes || ''}
                         onChange={e => updateSet(ei, 0, 'duration_minutes', e.target.value)}
-                        disabled={cardioEntry.completed}
+                        style={{ cursor: cardioEntry.completed ? 'not-allowed' : 'text' }}
                       />
                     </div>
                     <div>
@@ -1125,10 +1191,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         className="input"
                         type="number"
                         min="0"
+                        disabled={cardioEntry.completed}
                         placeholder={ex.distance_meters || 0}
                         value={cardioEntry.distance_meters || ''}
                         onChange={e => updateSet(ei, 0, 'distance_meters', e.target.value)}
-                        disabled={cardioEntry.completed}
+                        style={{ cursor: cardioEntry.completed ? 'not-allowed' : 'text' }}
                       />
                     </div>
                     <button
@@ -1140,7 +1207,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     </button>
                   </div>
                 ) : (
-
                   <>
                     {sets.length > 0 && (
                       <div className="exercise-set-header">
@@ -1155,25 +1221,38 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                       <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
                         <div className="exercise-row-num">{si+1}</div>
                         {/* Stepper KG */}
-                        <div style={{ display: 'flex', alignItems: 'stretch', height: '36px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'stretch',
+                          height: '36px',
+                          background: set.completed ? 'var(--gray-900, #14171d)' : 'var(--gray-800)',
+                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
+                          borderRadius: 'var(--radius-sm)',
+                          overflow: 'hidden',
+                          flex: 1,
+                          minWidth: 0
+                        }}>
                           <button
                             type="button"
                             disabled={set.completed}
                             onClick={() => {
+                              if (set.completed) return
                               const val = parseFloat(set.weight) || 0
                               const newVal = Math.max(0, Math.round((val - 2.5) * 10) / 10)
                               updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
                             }}
                             style={{
-                              width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
-                              border: 'none', borderRight: '1px solid var(--gray-700)',
+                              flex: 1.3, height: '100%', minWidth: 0,
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
+                              border: 'none',
+                              borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
+                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
+                              fontSize: '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
-                            title="Restar 2.5 kg"
+                            title={set.completed ? "Desmarca la serie para modificar" : "Restar 2.5 kg"}
                           >
                             −
                           </button>
@@ -1181,107 +1260,156 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             type="number"
                             step="0.5"
                             placeholder="—"
+                            disabled={set.completed}
                             value={set.weight}
                             onChange={e => updateSet(ei, si, 'weight', e.target.value)}
-                            disabled={set.completed}
-                            style={{ textAlign: 'center', flex: 1, width: '100%', minWidth: 0, background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '13px', fontWeight: 700, padding: '0 2px', outline: 'none' }}
+                            style={{
+                              textAlign: 'center', flex: 0.8, width: '100%', minWidth: 0,
+                              background: 'transparent', border: 'none',
+                              color: set.completed ? 'var(--gray-400)' : 'var(--white)',
+                              fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
+                              cursor: set.completed ? 'not-allowed' : 'text'
+                            }}
                           />
                           <button
                             type="button"
                             disabled={set.completed}
                             onClick={() => {
+                              if (set.completed) return
                               const val = parseFloat(set.weight) || 0
                               const newVal = Math.round((val + 2.5) * 10) / 10
                               updateSet(ei, si, 'weight', String(newVal))
                             }}
                             style={{
-                              width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
-                              border: 'none', borderLeft: '1px solid var(--gray-700)',
+                              flex: 1.3, height: '100%', minWidth: 0,
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
+                              border: 'none',
+                              borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
+                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
+                              fontSize: '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
-                            title="Sumar 2.5 kg"
+                            title={set.completed ? "Desmarca la serie para modificar" : "Sumar 2.5 kg"}
                           >
                             +
                           </button>
                         </div>
 
                         {/* Stepper REPS */}
-                        <div style={{ display: 'flex', alignItems: 'stretch', height: '36px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flex: 1, minWidth: 0 }}>
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'stretch',
+                          height: '36px',
+                          background: set.completed ? 'var(--gray-900, #14171d)' : 'var(--gray-800)',
+                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
+                          borderRadius: 'var(--radius-sm)',
+                          overflow: 'hidden',
+                          flex: 1,
+                          minWidth: 0
+                        }}>
                           <button
                             type="button"
                             disabled={set.completed}
                             onClick={() => {
+                              if (set.completed) return
                               const val = parseInt(set.reps) || 0
                               const newVal = Math.max(1, val - 1)
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
-                              border: 'none', borderRight: '1px solid var(--gray-700)',
+                              flex: 1.3, height: '100%', minWidth: 0,
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
+                              border: 'none',
+                              borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
+                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
+                              fontSize: '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
-                            title="Restar 1 rep"
+                            title={set.completed ? "Desmarca la serie para modificar" : "Restar 1 rep"}
                           >
                             −
                           </button>
                           <input
                             type="number"
                             placeholder="—"
+                            disabled={set.completed}
                             value={set.reps}
                             onChange={e => updateSet(ei, si, 'reps', e.target.value)}
-                            disabled={set.completed}
-                            style={{ textAlign: 'center', flex: 1, width: '100%', minWidth: 0, background: 'transparent', border: 'none', color: 'var(--white)', fontSize: '13px', fontWeight: 700, padding: '0 2px', outline: 'none' }}
+                            style={{
+                              textAlign: 'center', flex: 0.8, width: '100%', minWidth: 0,
+                              background: 'transparent', border: 'none',
+                              color: set.completed ? 'var(--gray-400)' : 'var(--white)',
+                              fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
+                              cursor: set.completed ? 'not-allowed' : 'text'
+                            }}
                           />
                           <button
                             type="button"
                             disabled={set.completed}
                             onClick={() => {
+                              if (set.completed) return
                               const val = parseInt(set.reps) || 0
                               const newVal = val + 1
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
-                              border: 'none', borderLeft: '1px solid var(--gray-700)',
+                              flex: 1.3, height: '100%', minWidth: 0,
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
+                              border: 'none',
+                              borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
+                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
+                              fontSize: '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
-                            title="Sumar 1 rep"
+                            title={set.completed ? "Desmarca la serie para modificar" : "Sumar 1 rep"}
                           >
                             +
                           </button>
                         </div>
-                        <input className="input-small" type="number" placeholder="—" min="1" max="10" value={set.rpe} onChange={e => updateSet(ei,si,'rpe',e.target.value)} disabled={set.completed} />
+                        <input
+                          className="input-small"
+                          type="number"
+                          placeholder="—"
+                          min="1"
+                          max="10"
+                          disabled={set.completed}
+                          value={set.rpe}
+                          onChange={e => updateSet(ei,si,'rpe',e.target.value)}
+                          style={{ cursor: set.completed ? 'not-allowed' : 'text' }}
+                        />
                         <button className={`exercise-row-check-btn${set.completed ? ' done' : ''}`} onClick={() => toggleSetComplete(ei,si)}>
                           {set.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
                         </button>
-                        {!set.completed && sets.length > 1 && (
+                        {sets.length > 1 && (
                           <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)}>
                             <X size={13} />
                           </button>
                         )}
                       </div>
                     ))}
+
+                    {allDone && (
+                      <div className="exercise-completion-banner">
+                        <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+                        <span>Ejercicio completado ({done}/{sets.length} series)</span>
+                      </div>
+                    )}
+
                     {sets.length >= 10 ? (
                       <div className="add-set add-set-limit">Límite de 10 series alcanzado</div>
                     ) : (
                       <button
+                        type="button"
                         className="add-set"
                         onClick={() => addSet(ei)}
-                        disabled={sets.length > 0 && !sets[sets.length - 1]?.completed}
                       >
-                        {sets.length > 0 && !sets[sets.length - 1]?.completed ? 'Completa la serie actual primero' : '+ AGREGAR SET'}
+                        + AGREGAR SERIE
                       </button>
                     )}
                   </>
@@ -1438,10 +1566,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container">
         {view === 'list' && (
-          <>
-            <div className="page-title">ENTRENAMIENTOS</div>
-            <div className="page-subtitle">Registra y sigue tu progreso</div>
-          </>
+          <div style={{ marginBottom: '24px' }}>
+            <h1 className="page-title">ENTRENAMIENTOS</h1>
+            <p className="page-subtitle">Registra y sigue tu progreso</p>
+          </div>
         )}
 
         {error && (

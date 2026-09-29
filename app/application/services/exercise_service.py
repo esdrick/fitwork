@@ -15,6 +15,7 @@ class ExerciseService:
             muscle_group=exercise_data.muscle_group,
             description=exercise_data.description,
             youtube_video_id=exercise_data.youtube_video_id,
+            gif_url=exercise_data.gif_url,
             created_by=created_by,
             is_system=False,
             exercise_type=exercise_data.exercise_type or "strength",
@@ -65,6 +66,7 @@ class ExerciseService:
         exercise.muscle_group = exercise_data.muscle_group
         exercise.description = exercise_data.description
         exercise.youtube_video_id = exercise_data.youtube_video_id
+        exercise.gif_url = exercise_data.gif_url
         if exercise_data.exercise_type:
             exercise.exercise_type = exercise_data.exercise_type
         if exercise_data.metric_type:

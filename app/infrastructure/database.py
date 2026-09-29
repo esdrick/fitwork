@@ -46,6 +46,7 @@ async def create_tables():
             await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS active_routine_id INTEGER"))
             await conn.execute(text("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS exercise_type VARCHAR DEFAULT 'strength'"))
             await conn.execute(text("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS metric_type VARCHAR DEFAULT 'reps_weight'"))
+            await conn.execute(text("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS gif_url VARCHAR"))
             await conn.execute(text("ALTER TABLE sets ADD COLUMN IF NOT EXISTS duration_seconds INTEGER"))
             await conn.execute(text("ALTER TABLE sets ADD COLUMN IF NOT EXISTS distance_meters FLOAT"))
             await conn.execute(text("ALTER TABLE sets ADD COLUMN IF NOT EXISTS calories INTEGER"))
@@ -56,6 +57,7 @@ async def create_tables():
             columns_to_add = [
                 ("exercises", "exercise_type", "TEXT DEFAULT 'strength'"),
                 ("exercises", "metric_type", "TEXT DEFAULT 'reps_weight'"),
+                ("exercises", "gif_url", "TEXT"),
                 ("sets", "duration_seconds", "INTEGER"),
                 ("sets", "distance_meters", "REAL"),
                 ("sets", "calories", "INTEGER"),

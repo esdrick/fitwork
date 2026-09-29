@@ -1,3 +1,5 @@
+import { getExerciseGif, BASE_GIF_URL } from './exerciseGifs.js'
+
 // ─── GUÍA ANATÓMICA Y CATÁLOGO DE EJERCICIOS FITWORK ─────────────────────────
 
 export const MUSCLE_PARTS = {
@@ -64,6 +66,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL, EQUIPMENT_TYPES.BENCH],
     primaryMuscles: [MUSCLE_PARTS.CHEST, MUSCLE_PARTS.UPPER_CHEST],
     secondaryMuscles: [MUSCLE_PARTS.FRONT_DELTS, MUSCLE_PARTS.TRICEPS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/barbell-bench-press.gif',
     instructions: [
       'Acuéstate sobre el banco manteniendo 4 puntos de apoyo: pies firmes en el suelo, glúteos, parte alta de la espalda y cabeza.',
       'Sujeta la barra con un agarre ligeramente más ancho que la anchura de tus hombros y retrae las escápulas.',
@@ -78,6 +81,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL, EQUIPMENT_TYPES.BENCH],
     primaryMuscles: [MUSCLE_PARTS.UPPER_CHEST, MUSCLE_PARTS.FRONT_DELTS],
     secondaryMuscles: [MUSCLE_PARTS.CHEST, MUSCLE_PARTS.TRICEPS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-incline-bench-press.gif',
     instructions: [
       'Ajusta el banco a una inclinación de 30° a 45° para focalizar el haz clavicular del pectoral.',
       'Eleva las mancuernas a la altura de los hombros con las palmas mirando hacia el frente.',
@@ -92,6 +96,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL, EQUIPMENT_TYPES.BENCH],
     primaryMuscles: [MUSCLE_PARTS.CHEST],
     secondaryMuscles: [MUSCLE_PARTS.FRONT_DELTS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/dumbbell-fly.gif',
     instructions: [
       'En banco plano, sostén las mancuernas sobre tu pecho con una ligera flexión constante en los codos.',
       'Abre los brazos en arco amplio hacia los lados hasta notar el estiramiento pectoral.',
@@ -105,6 +110,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.CHEST, MUSCLE_PARTS.TRICEPS],
     secondaryMuscles: [MUSCLE_PARTS.FRONT_DELTS, MUSCLE_PARTS.ABS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/chest-dip.gif',
     instructions: [
       'Sujétate en las barras paralelas con los brazos extendidos y el core firme.',
       'Inclina el torso ligeramente hacia adelante (aprox. 30°) para enfatizar el pecho.',
@@ -119,6 +125,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.CHEST],
     secondaryMuscles: [MUSCLE_PARTS.TRICEPS, MUSCLE_PARTS.FRONT_DELTS, MUSCLE_PARTS.ABS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/pectorals/push-up.gif',
     instructions: [
       'Coloca las manos en el suelo a la anchura de los hombros y el cuerpo en línea recta de cabeza a talones.',
       'Baja el pecho hacia el suelo manteniendo los codos a unos 45° del cuerpo.',
@@ -134,6 +141,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.LATS, MUSCLE_PARTS.TRAPS],
     secondaryMuscles: [MUSCLE_PARTS.BICEPS, MUSCLE_PARTS.FOREARMS, MUSCLE_PARTS.REAR_DELTS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/pull-up.gif',
     instructions: [
       'Cuélgate de la barra con agarre prono (palmas hacia fuera) ligeramente más ancho que los hombros.',
       'Inicia el movimiento deprimiendo las escápulas hacia abajo y atrás.',
@@ -148,6 +156,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.CABLE, EQUIPMENT_TYPES.MACHINE],
     primaryMuscles: [MUSCLE_PARTS.LATS],
     secondaryMuscles: [MUSCLE_PARTS.BICEPS, MUSCLE_PARTS.REAR_DELTS, MUSCLE_PARTS.TRAPS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/lats/cable-lat-pulldown-full-range-of-motion.gif',
     instructions: [
       'Siéntate ajustando los rodillos firmemente sobre tus muslos.',
       'Toma la barra ancha con agarre prono e inclina el torso levemente hacia atrás (10-15°).',
@@ -162,6 +171,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL],
     primaryMuscles: [MUSCLE_PARTS.LATS, MUSCLE_PARTS.TRAPS],
     secondaryMuscles: [MUSCLE_PARTS.REAR_DELTS, MUSCLE_PARTS.BICEPS, MUSCLE_PARTS.LOWER_BACK],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/barbell-bent-over-row.gif',
     instructions: [
       'Párate con los pies a la anchura de las caderas, flexiona levemente las rodillas e inclina el torso a unos 45° manteniendo la espalda neutral.',
       'Sujeta la barra con agarre prono o supino.',
@@ -176,6 +186,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.CABLE, EQUIPMENT_TYPES.MACHINE],
     primaryMuscles: [MUSCLE_PARTS.LATS, MUSCLE_PARTS.TRAPS],
     secondaryMuscles: [MUSCLE_PARTS.BICEPS, MUSCLE_PARTS.REAR_DELTS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/upper-back/cable-seated-row.gif',
     instructions: [
       'Siéntate con las rodillas ligeramente flexionadas y el torso erguido.',
       'Tira del agarre hacia tu ombligo manteniendo los codos pegados al cuerpo.',
@@ -189,6 +200,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL],
     primaryMuscles: [MUSCLE_PARTS.HAMSTRINGS, MUSCLE_PARTS.GLUTES, MUSCLE_PARTS.LOWER_BACK],
     secondaryMuscles: [MUSCLE_PARTS.TRAPS, MUSCLE_PARTS.LATS, MUSCLE_PARTS.FOREARMS, MUSCLE_PARTS.QUADS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-deadlift.gif',
     instructions: [
       'Coloca los pies a la anchura de las caderas con la barra sobre la mitad de los cordones de tus zapatillas.',
       'Bisagra de cadera hacia atrás, sujeta la barra y lleva las espinillas hasta que toquen la barra.',
@@ -205,6 +217,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL],
     primaryMuscles: [MUSCLE_PARTS.QUADS, MUSCLE_PARTS.GLUTES],
     secondaryMuscles: [MUSCLE_PARTS.HAMSTRINGS, MUSCLE_PARTS.CALVES, MUSCLE_PARTS.LOWER_BACK, MUSCLE_PARTS.ABS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-full-squat.gif',
     instructions: [
       'Coloca la barra sobre los trapecios y separa los pies a la anchura de los hombros con las puntas ligeramente hacia afuera.',
       'Toma aire al diafragma, aprieta el abdomen y flexiona caderas y rodillas simultáneamente.',
@@ -219,6 +232,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.MACHINE],
     primaryMuscles: [MUSCLE_PARTS.QUADS, MUSCLE_PARTS.GLUTES],
     secondaryMuscles: [MUSCLE_PARTS.HAMSTRINGS, MUSCLE_PARTS.CALVES],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/sled-45-leg-press.gif',
     instructions: [
       'Apoya la espalda y los glúteos firmemente en el respaldo de la máquina.',
       'Coloca los pies a la anchura de los hombros en la plataforma.',
@@ -233,6 +247,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL],
     primaryMuscles: [MUSCLE_PARTS.QUADS, MUSCLE_PARTS.GLUTES],
     secondaryMuscles: [MUSCLE_PARTS.HAMSTRINGS, MUSCLE_PARTS.CALVES, MUSCLE_PARTS.ABS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/dumbbell-lunge.gif',
     instructions: [
       'Da un paso amplio hacia adelante con una pierna.',
       'Desciende verticalmente hasta que ambas rodillas formen ángulos cercanos a 90°.',
@@ -247,6 +262,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL, EQUIPMENT_TYPES.BENCH],
     primaryMuscles: [MUSCLE_PARTS.GLUTES],
     secondaryMuscles: [MUSCLE_PARTS.HAMSTRINGS, MUSCLE_PARTS.QUADS, MUSCLE_PARTS.LOWER_BACK],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/glutes/barbell-glute-bridge.gif',
     instructions: [
       'Apoya la parte media de la espalda sobre el banco y sitúa la barra con almohadilla sobre tu cadera.',
       'Coloca los pies planos en el suelo separados al ancho de los hombros.',
@@ -261,6 +277,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.MACHINE],
     primaryMuscles: [MUSCLE_PARTS.HAMSTRINGS],
     secondaryMuscles: [MUSCLE_PARTS.CALVES, MUSCLE_PARTS.GLUTES],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/hamstrings/lever-lying-leg-curl.gif',
     instructions: [
       'Acomódate en la máquina ajustando el rodillo justo por encima de los talones.',
       'Flexiona las piernas contrayendo los isquiosurales llevando los talones hacia los glúteos.',
@@ -274,6 +291,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.MACHINE],
     primaryMuscles: [MUSCLE_PARTS.QUADS],
     secondaryMuscles: [],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/quads/lever-leg-extension.gif',
     instructions: [
       'Siéntate con la espalda bien pegada al respaldo y las rodillas alineadas con el eje de la máquina.',
       'Extiende las piernas con fuerza hasta la horizontal concentrando la tensión en los cuádriceps.',
@@ -287,6 +305,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.MACHINE, EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.CALVES],
     secondaryMuscles: [],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/calves/barbell-standing-calf-raise.gif',
     instructions: [
       'Apoya la punta de los pies en el borde de una plataforma elevada con los talones suspendidos.',
       'Baja los talones profundamente para lograr el máximo estiramiento del tríceps sural.',
@@ -302,6 +321,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BARBELL],
     primaryMuscles: [MUSCLE_PARTS.FRONT_DELTS, MUSCLE_PARTS.SIDE_DELTS],
     secondaryMuscles: [MUSCLE_PARTS.TRICEPS, MUSCLE_PARTS.UPPER_CHEST, MUSCLE_PARTS.TRAPS, MUSCLE_PARTS.ABS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/barbell-standing-wide-military-press.gif',
     instructions: [
       'De pie o sentado, sujeta la barra a la altura de las clavículas con agarre prono a la anchura de hombros.',
       'Glúteos y abdomen bien firmes para no arquear la espalda.',
@@ -316,6 +336,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL],
     primaryMuscles: [MUSCLE_PARTS.SIDE_DELTS],
     secondaryMuscles: [MUSCLE_PARTS.FRONT_DELTS, MUSCLE_PARTS.TRAPS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-lateral-raise.gif',
     instructions: [
       'De pie con una mancuerna en cada mano y los codos con una sutil flexión fija.',
       'Eleva los brazos hacia los lados en el plano escapular (unos 30° adelantados) hasta la altura de los hombros.',
@@ -330,6 +351,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL],
     primaryMuscles: [MUSCLE_PARTS.REAR_DELTS],
     secondaryMuscles: [MUSCLE_PARTS.TRAPS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/delts/dumbbell-rear-lateral-raise.gif',
     instructions: [
       'Inclina el torso hacia adelante a 45° o apóyate sobre un banco inclinado.',
       'Abre los brazos hacia los lados con los codos ligeramente flexionados liderando el movimiento.',
@@ -345,6 +367,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.DUMBBELL],
     primaryMuscles: [MUSCLE_PARTS.BICEPS],
     secondaryMuscles: [MUSCLE_PARTS.FOREARMS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/biceps/dumbbell-biceps-curl.gif',
     instructions: [
       'De pie con los codos pegados a los costados y una mancuerna en cada mano.',
       'Flexiona los antebrazos hacia arriba supinando la muñeca (palma hacia arriba).',
@@ -358,6 +381,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.CABLE],
     primaryMuscles: [MUSCLE_PARTS.TRICEPS],
     secondaryMuscles: [],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/triceps/cable-pushdown.gif',
     instructions: [
       'Frente a la polea con cuerda o barra recta, fija los codos firmemente a los costados del torso.',
       'Empuja hacia abajo extendiendo los codos por completo.',
@@ -367,12 +391,43 @@ export const EXERCISE_GUIDE_CATALOG = {
   },
 
   // Core
+  'ab wheel': {
+    region: 'CORE',
+    category: 'FUNCIONAL',
+    equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
+    primaryMuscles: [MUSCLE_PARTS.ABS, MUSCLE_PARTS.LOWER_BACK],
+    secondaryMuscles: [MUSCLE_PARTS.LATS, MUSCLE_PARTS.CHEST, MUSCLE_PARTS.FRONT_DELTS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/wheel-rollerout.gif',
+    instructions: [
+      'Apóyate de rodillas sobre una colchoneta sujetando con firmeza las empuñaduras de la rueda abdominal.',
+      'Rueda hacia el frente manteniendo el abdomen bloqueado y la espalda protegida con una ligera curvatura natural sin hiperextensión lumbar.',
+      'Avanza hasta el punto donde sientas tensión máxima en el core manteniendo el control total.',
+      'Tracciona desde el recto abdominal y los dorsales para retornar suavemente a la posición de inicio.'
+    ],
+    mistakesToAvoid: 'No permitas que la zona lumbar colapse hacia abajo ni tires con la cadera antes que con el core.'
+  },
+  'rueda abdominal': {
+    region: 'CORE',
+    category: 'FUNCIONAL',
+    equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
+    primaryMuscles: [MUSCLE_PARTS.ABS, MUSCLE_PARTS.LOWER_BACK],
+    secondaryMuscles: [MUSCLE_PARTS.LATS, MUSCLE_PARTS.CHEST, MUSCLE_PARTS.FRONT_DELTS],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/wheel-rollerout.gif',
+    instructions: [
+      'Apóyate de rodillas sobre una colchoneta sujetando con firmeza las empuñaduras de la rueda abdominal.',
+      'Rueda hacia el frente manteniendo el abdomen bloqueado y la espalda protegida sin hiperextensión lumbar.',
+      'Avanza hasta el punto donde sientas tensión máxima en el core manteniendo el control total.',
+      'Tracciona desde el recto abdominal y los dorsales para retornar a la posición inicial.'
+    ],
+    mistakesToAvoid: 'No arquees la zona lumbar al extenderte; mantén la pelvis en ligera retroversión.'
+  },
   'plancha': {
     region: 'CORE',
     category: 'ISOMÉTRICO',
     equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.ABS],
     secondaryMuscles: [MUSCLE_PARTS.OBLIQUES, MUSCLE_PARTS.LOWER_BACK, MUSCLE_PARTS.GLUTES],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/front-plank-with-twist.gif',
     instructions: [
       'Apoya los antebrazos y las puntas de los pies en el suelo con los codos debajo de los hombros.',
       'Mantén el cuerpo completamente recto en línea paralela al suelo.',
@@ -386,6 +441,7 @@ export const EXERCISE_GUIDE_CATALOG = {
     equipment: [EQUIPMENT_TYPES.BODYWEIGHT],
     primaryMuscles: [MUSCLE_PARTS.ABS],
     secondaryMuscles: [MUSCLE_PARTS.OBLIQUES],
+    gifUrl: 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@v1.1.0/abs/crunch-floor.gif',
     instructions: [
       'Acuéstate boca arriba con las rodillas flexionadas y pies en el suelo.',
       'Coloca las manos en el pecho o a los lados de la cabeza sin tirar del cuello.',
@@ -411,12 +467,21 @@ export const EXERCISE_GUIDE_CATALOG = {
   }
 }
 
+// ─── RESOLUTOR INTELIGENTE DE GIFS DE TÉCNICA ────────────────────────────────
+export function resolveExerciseGif(exercise) {
+  if (!exercise) return null
+  if (exercise.gif_url) return exercise.gif_url
+  return getExerciseGif(exercise.name, exercise.muscle_group)
+}
+
 // ─── INFERENCIA INTELIGENTE PARA CUALQUIER EJERCICIO ─────────────────────────
 export function getExerciseGuideInfo(exercise) {
   if (!exercise) return null
 
   const name = String(exercise.name || '').toLowerCase().trim()
   const muscleGroup = String(exercise.muscle_group || '').toLowerCase().trim()
+
+  const specificGif = exercise.gif_url || resolveExerciseGif(exercise)
 
   // 1. Intentar coincidencia directa o parcial en el catálogo
   for (const [key, data] of Object.entries(EXERCISE_GUIDE_CATALOG)) {
@@ -426,7 +491,8 @@ export function getExerciseGuideInfo(exercise) {
         name: exercise.name,
         muscleGroupLabel: exercise.muscle_group,
         description: exercise.description || data.instructions[0],
-        youtubeVideoId: exercise.youtube_video_id || null,
+        youtubeVideoId: exercise.youtube_video_id || data.youtubeVideoId || null,
+        gifUrl: specificGif || data.gifUrl || null,
         equipment: inferEquipment(exercise, data.equipment),
       }
     }
@@ -440,6 +506,7 @@ export function getExerciseGuideInfo(exercise) {
     muscleGroupLabel: exercise.muscle_group,
     description: exercise.description || fallback.instructions[0],
     youtubeVideoId: exercise.youtube_video_id || null,
+    gifUrl: specificGif || null,
     equipment: inferEquipment(exercise, fallback.equipment),
   }
 }
