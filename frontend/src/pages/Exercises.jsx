@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { cacheSet, cacheGet } from '../services/dataCache'
+import ExerciseDetailModal from '../components/ExerciseDetailModal'
 
 export default function Exercises({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -17,6 +18,7 @@ export default function Exercises({ navigateTo, onLogout }) {
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExercise, setEditingExercise] = useState(null)
+  const [viewingExercise, setViewingExercise] = useState(null)
   const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '', exercise_type: 'strength', metric_type: 'reps_weight' })
   const [saving, setSaving] = useState(false)
 
@@ -208,9 +210,14 @@ export default function Exercises({ navigateTo, onLogout }) {
         ) : (
           <div className="grid-1 grid-md-2 grid-lg-3">
             {filteredExercises.map((exercise) => (
-              <div key={exercise.id} className="card">
-                <div className="card-header">
-                  <div>
+              <div
+                key={exercise.id}
+                className="card"
+                style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
+                onClick={() => setViewingExercise(exercise)}
+              >
+                <div className="card-header" style={{ marginBottom: '8px' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <h3 className="card-heading">{exercise.name}</h3>
                     <span className="badge badge-gold" style={{ marginTop: '8px', display: 'inline-flex' }}>
                       {exercise.muscle_group}
@@ -219,7 +226,7 @@ export default function Exercises({ navigateTo, onLogout }) {
                       <p className="card-desc" style={{ marginTop: '8px' }}>{exercise.description}</p>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: '4px' }}>
+                  <div style={{ display: 'flex', gap: '4px' }} onClick={e => e.stopPropagation()}>
                     {!exercise.is_system && (
                       <button
                         type="button"
@@ -242,16 +249,25 @@ export default function Exercises({ navigateTo, onLogout }) {
                     )}
                   </div>
                 </div>
-                <a
-                  href={getYoutubeSearchUrl(exercise.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
                   className="card-link"
+                  style={{
+                    marginTop: 'auto',
+                    background: 'none',
+                    border: 'none',
+                    borderTop: '1px solid var(--card-border)',
+                    width: '100%',
+                    paddingTop: '12px'
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setViewingExercise(exercise)
+                  }}
                 >
                   <Video className="w-4 h-4" />
-                  Ver ejecución
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                  Ver técnica y anatomía
+                </button>
               </div>
             ))}
           </div>
@@ -378,6 +394,17 @@ export default function Exercises({ navigateTo, onLogout }) {
               </form>
             </div>
           </div>
+        )}
+
+        {viewingExercise && (
+          <ExerciseDetailModal
+            exercise={viewingExercise}
+            onClose={() => setViewingExercise(null)}
+            onAskCoach={(ex) => {
+              setViewingExercise(null)
+              navigateTo('coach')
+            }}
+          />
         )}
       </main>
     </div>

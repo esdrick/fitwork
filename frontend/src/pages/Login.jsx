@@ -254,8 +254,8 @@ export default function Login() {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: 'rgba(200,169,110,0.12)',
-              border: '1px solid rgba(200,169,110,0.25)',
+              background: 'var(--gold-tint)',
+              border: '1px solid var(--gold-border)',
               marginBottom: '16px',
             }}
           >

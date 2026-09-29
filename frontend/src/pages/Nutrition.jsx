@@ -350,7 +350,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const macroChartData = dailyStats ? [
     { name: 'Proteína', value: dailyStats.total_protein, color: 'var(--gold)' },
     { name: 'Carbs', value: dailyStats.total_carbs, color: '#4a9d5c' },
-    { name: 'Grasas', value: dailyStats.total_fat, color: '#8a7048' },
+    { name: 'Grasas', value: dailyStats.total_fat, color: '#f59e0b' },
   ].filter(d => d.value > 0) : []
 
   const mealsByType = MEAL_TYPES.map(type => ({
@@ -490,7 +490,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         style={{
                           padding: '8px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
                           border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(200,169,110,0.15)' : 'var(--gray-800)',
+                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold-tint)' : 'var(--gray-800)',
                           color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
                           whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                         }}
@@ -516,7 +516,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.name}</span>
-                              <span style={{ fontSize: '10px', fontWeight: 700, color: '#000', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
+                              <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--btn-text)', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
                             </div>
                             {activePlan.description && (
                               <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>{activePlan.description}</p>
@@ -569,8 +569,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                   cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                                   transition: 'all 0.2s ease',
                                   background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
-                                  color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
-                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(200,169,110,0.3)' : 'none'
+                                  color: dk === currentDayKey ? 'var(--btn-text)' : 'var(--gray-300)',
+                                  boxShadow: dk === currentDayKey ? '0 2px 10px var(--gold-border)' : 'none'
                                 }}
                               >
                                 {dk}
@@ -599,7 +599,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             return (
                               <div key={idx} className="card" style={{ padding: '16px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(200,169,110,0.12)', padding: '3px 8px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'var(--gold-tint)', padding: '3px 8px', borderRadius: '4px' }}>
                                     {categoryLabel}
                                   </span>
                                   <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-800)', padding: '3px 10px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
@@ -961,14 +961,14 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         display: 'flex', alignItems: 'center',
                         padding: '12px 8px', borderBottom: '1px solid var(--gray-800)',
                         cursor: 'pointer', borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'rgba(200,169,110,0.06)' : 'transparent',
+                        background: isSelected ? 'var(--gold-tint)' : 'transparent',
                         transition: 'background 150ms'
                       }}
                     >
                       <div style={{ flex: 1 }}>
                         <p style={{ fontSize: '14px', color: 'var(--white)', fontWeight: 500, textTransform: 'capitalize', display: 'flex', alignItems: 'center', gap: '8px' }}>
                           {dayLabel}
-                          {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-display)', letterSpacing: '0.5px' }}>HOY</span>}
+                          {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--btn-text)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-display)', letterSpacing: '0.5px' }}>HOY</span>}
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>
                           {day.meals_count} {day.meals_count === 1 ? 'comida' : 'comidas'} · P:{Math.round(day.total_protein)}g C:{Math.round(day.total_carbs)}g G:{Math.round(day.total_fat)}g
@@ -1312,7 +1312,7 @@ function USDAFoodItem({ food, onImport, onSelect }) {
             {Math.round(food.calories_per_100g)} kcal/100g · P:{Math.round(food.protein_per_100g)}g C:{Math.round(food.carbs_per_100g)}g G:{Math.round(food.fat_per_100g)}g
           </p>
         </div>
-        <span style={{ fontSize: '11px', background: 'rgba(200,169,110,0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ fontSize: '11px', background: 'var(--gold-tint)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Globe className="w-3 h-3" /> USDA
         </span>
       </div>

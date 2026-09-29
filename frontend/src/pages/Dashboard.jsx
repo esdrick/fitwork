@@ -29,8 +29,7 @@ import {
   RefreshCw,
   Heart,
   Zap,
-  Bot,
-  Gem,
+  Sparkles,
 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '../context/ThemeContext'
@@ -358,8 +357,8 @@ export default function Dashboard({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('wellness')} className="icon-btn hide-mobile" title="Bienestar">
             <Heart className="w-5 h-5" />
           </button>
-          <button onClick={() => navigateTo('coach')} className="icon-btn hide-mobile" title="FitCoach IA" style={{ color: 'var(--gold)' }}>
-            <Bot className="w-5 h-5" />
+          <button onClick={() => navigateTo('coach')} className="icon-btn hide-mobile" title="FitCoach IA">
+            <Sparkles className="w-5 h-5" />
           </button>
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -467,57 +466,15 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 <ChevronRight className="btn-arrow w-6 h-6" />
               </button>
 
-              <button
-                onClick={() => navigateTo('coach')}
-                className="btn btn-full"
-                style={{
-                  border: '1px solid var(--gold)',
-                  background: 'linear-gradient(135deg, rgba(212,175,55,0.14) 0%, rgba(212,175,55,0.04) 100%)',
-                  boxShadow: '0 0 16px rgba(212,175,55,0.12), inset 0 1px 0 rgba(212,175,55,0.2)',
-                }}
-              >
+              <button onClick={() => navigateTo('coach')} className="btn btn-full">
                 <div className="btn-content">
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <div className="btn-icon" style={{
-                      background: 'linear-gradient(135deg, #d4af37 0%, #f5d87a 50%, #b8960c 100%)',
-                      color: '#1a1400',
-                    }}>
-                      <Bot className="w-6 h-6" />
-                    </div>
-                    <div style={{
-                      position: 'absolute',
-                      bottom: '-3px',
-                      right: '-3px',
-                      width: '16px',
-                      height: '16px',
-                      borderRadius: '50%',
-                      background: 'var(--gray-900)',
-                      border: '1px solid var(--gold)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                      <Gem size={9} color="var(--gold)" />
-                    </div>
-                  </div>
+                  <div className="btn-icon"><Sparkles className="w-6 h-6" /></div>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div className="btn-title" style={{ color: 'var(--gold)' }}>FITCOACH</div>
-                      <span style={{
-                        fontSize: '9px',
-                        fontWeight: 700,
-                        letterSpacing: '0.8px',
-                        color: '#1a1400',
-                        background: 'linear-gradient(135deg, #d4af37, #f5d87a)',
-                        padding: '2px 5px',
-                        borderRadius: '4px',
-                        lineHeight: 1,
-                      }}>IA</span>
-                    </div>
+                    <div className="btn-title">FITCOACH</div>
                     <p className="btn-sub">Análisis y rutinas con IA</p>
                   </div>
                 </div>
-                <ChevronRight className="btn-arrow w-6 h-6" style={{ color: 'var(--gold)' }} />
+                <ChevronRight className="btn-arrow w-6 h-6" />
               </button>
             </div>
 
@@ -610,7 +567,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       </div>
                     ) : todayDisplayState === 'inprogress' ? (
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(200,169,110,0.1)', border: '1px solid rgba(200,169,110,0.3)', borderRadius: 'var(--radius-sm)', padding: '14px', marginBottom: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--gold-tint)', border: '1px solid var(--gold-border)', borderRadius: 'var(--radius-sm)', padding: '14px', marginBottom: '12px' }}>
                           <Timer style={{ color: 'var(--gold)', width: '24px', height: '24px', flexShrink: 0 }} />
                           <div>
                             <p style={{ fontFamily: 'var(--font-display)', fontSize: '16px', letterSpacing: '1px', color: 'var(--gold)', lineHeight: 1 }}>EN CURSO</p>
@@ -761,7 +718,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                             formatter={(value) => [`${value.toLocaleString()} kg`, 'Volumen']}
                             contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '8px', color: '#f5f4f0' }}
                           />
-                          <Bar dataKey="volume" fill="#c8a96e" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="volume" fill="var(--gold)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -806,7 +763,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                       formatter={(value) => [`${value} kg`, 'Peso maximo']}
                                       contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '8px', color: '#f5f4f0' }}
                                     />
-                                    <Line type="monotone" dataKey="weight" stroke="#c8a96e" strokeWidth={2} dot={{ fill: '#c8a96e', r: 4 }} activeDot={{ r: 6, fill: '#f5f4f0' }} />
+                                    <Line type="monotone" dataKey="weight" stroke="var(--gold)" strokeWidth={2} dot={{ fill: 'var(--gold)', r: 4 }} activeDot={{ r: 6, fill: 'var(--white)' }} />
                                   </LineChart>
                                 </ResponsiveContainer>
                               </div>
@@ -868,7 +825,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     <button key={d} onClick={() => handleMuscleMapPeriod(d)} style={{
                       padding: '4px 10px', fontSize: 11, borderRadius: 'var(--radius-sm)',
                       border: muscleMapDays === d ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                      background: muscleMapDays === d ? 'rgba(200,169,110,0.12)' : 'transparent',
+                      background: muscleMapDays === d ? 'var(--gold-tint)' : 'transparent',
                       color: muscleMapDays === d ? 'var(--gold)' : 'var(--gray-400)',
                       cursor: 'pointer', transition: 'all var(--transition)',
                     }}>

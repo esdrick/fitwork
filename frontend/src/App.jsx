@@ -11,37 +11,66 @@ import Profile from './pages/Profile'
 import Wellness from './pages/Wellness'
 import CoachChatPage from './pages/CoachChatPage'
 import { OfflineBanner } from './components/OfflineBanner'
-import { Dumbbell, LayoutDashboard, Calendar, Utensils, Bot } from 'lucide-react'
+import { Dumbbell, Home, Calendar, Apple, Sparkles } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
 
 function BottomNavBar({ currentTab, navigateTo }) {
-  const tabs = [
-    { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
-    { id: 'workouts', label: 'Entrenar', icon: Dumbbell },
-    { id: 'routines', label: 'Rutinas', icon: Calendar },
-    { id: 'nutrition', label: 'Nutrición', icon: Utensils },
-    { id: 'coach', label: 'FitCoach', icon: Bot, badge: 'IA' },
+  const leftTabs = [
+    { id: 'dashboard', label: 'Inicio', icon: Home },
+    { id: 'workouts', label: 'Training', icon: Dumbbell },
   ]
+  const rightTabs = [
+    { id: 'routines', label: 'Rutinas', icon: Calendar },
+    { id: 'nutrition', label: 'Nutrición', icon: Apple },
+  ]
+  const isCoachActive = currentTab === 'coach'
 
   return (
-    <nav className="mobile-bottom-nav">
-      {tabs.map(({ id, label, icon: Icon, badge }) => {
-        const isActive = currentTab === id
-        return (
+    <div className="floating-nav-wrapper">
+      <nav className="floating-bottom-nav">
+        {leftTabs.map(({ id, label, icon: Icon }) => {
+          const isActive = currentTab === id
+          return (
+            <button
+              key={id}
+              onClick={() => navigateTo(id)}
+              className={`nav-tab-btn ${isActive ? 'active' : ''}`}
+              aria-label={label}
+            >
+              <Icon size={22} strokeWidth={isActive ? 2.3 : 1.75} />
+              <span className="nav-tab-label">{label}</span>
+            </button>
+          )
+        })}
+
+        {/* Center elevated button: FitCoach IA */}
+        <div className="center-tab-wrapper">
           <button
-            key={id}
-            onClick={() => navigateTo(id)}
-            className={`bottom-nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => navigateTo('coach')}
+            className={`center-action-btn ${isCoachActive ? 'active' : ''}`}
+            aria-label="FitCoach IA"
+            title="FitCoach IA"
           >
-            <div className="nav-icon-wrapper">
-              <Icon size={19} />
-              {badge && <span className="nav-badge">{badge}</span>}
-            </div>
-            <span className="nav-label">{label}</span>
+            <Sparkles size={24} strokeWidth={2.4} />
           </button>
-        )
-      })}
-    </nav>
+        </div>
+
+        {rightTabs.map(({ id, label, icon: Icon }) => {
+          const isActive = currentTab === id
+          return (
+            <button
+              key={id}
+              onClick={() => navigateTo(id)}
+              className={`nav-tab-btn ${isActive ? 'active' : ''}`}
+              aria-label={label}
+            >
+              <Icon size={22} strokeWidth={isActive ? 2.3 : 1.75} />
+              <span className="nav-tab-label">{label}</span>
+            </button>
+          )
+        })}
+      </nav>
+    </div>
   )
 }
 
@@ -242,6 +271,8 @@ function ResetPasswordPage() {
 function App() {
   const { isAuthenticated, loading, logout, user, recoveryMode, serverError, retryAuth } = useAuth()
   const [currentPage, setCurrentPage] = useState('dashboard')
+  const [previousPage, setPreviousPage] = useState('dashboard')
+  const [isWorkoutActive, setIsWorkoutActive] = useState(false)
 
   if (loading) {
     return <PageSkeleton onRefresh={retryAuth} />
@@ -264,12 +295,16 @@ function App() {
   }
 
   // Navegación simple entre páginas
-  const navigateTo = (page) => setCurrentPage(page)
+  const navigateTo = (page) => {
+    setPreviousPage(currentPage)
+    setCurrentPage(page)
+    setIsWorkoutActive(false)
+  }
 
   let page
   switch (currentPage) {
     case 'workouts':
-      page = <Workouts navigateTo={navigateTo} onLogout={logout} />
+      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} />
       break
     case 'routines':
       page = <Routines navigateTo={navigateTo} onLogout={logout} />
@@ -287,10 +322,10 @@ function App() {
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
       break
     case 'profile':
-      page = <Profile navigateTo={navigateTo} onLogout={logout} />
+      page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
       break
     case 'coach':
-      page = <CoachChatPage navigateTo={navigateTo} />
+      page = <CoachChatPage navigateTo={navigateTo} previousPage={previousPage} />
       break
     case 'dashboard':
     default:
@@ -300,7 +335,7 @@ function App() {
   return (
     <>
       {page}
-      {currentPage !== 'coach' && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
+      {currentPage !== 'coach' && !isWorkoutActive && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
       <OfflineBanner />
     </>
   )

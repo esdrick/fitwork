@@ -360,7 +360,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                     style={{
                       flex: 1, padding: '10px 4px', borderRadius: 'var(--radius-sm)',
                       border: mood === opt.value ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                      background: mood === opt.value ? 'rgba(200,169,110,0.12)' : 'var(--gray-800)',
+                      background: mood === opt.value ? 'var(--gold-tint)' : 'var(--gray-800)',
                       cursor: 'pointer', fontSize: 24, lineHeight: 1,
                       transition: 'all var(--transition)',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
@@ -453,7 +453,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                     display: 'inline-block', padding: '3px 12px', borderRadius: 20,
                     fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1,
                     background: recovery.status === 'óptimo' ? 'rgba(39,174,96,0.15)' :
-                                recovery.status === 'moderado' ? 'rgba(200,169,110,0.15)' :
+                                recovery.status === 'moderado' ? 'var(--gold-tint)' :
                                 'rgba(192,57,43,0.15)',
                     color: recoveryColor, border: `1px solid ${recoveryColor}`, marginBottom: 10,
                   }}>

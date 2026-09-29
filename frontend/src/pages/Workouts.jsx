@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Plus,
   Play,
+  Pause,
   Square,
   RotateCcw,
   ChevronLeft,
@@ -37,6 +38,7 @@ import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { useHaptic } from '../hooks/useHaptic'
+import ExerciseDetailModal from '../components/ExerciseDetailModal'
 
 
 // ─── CRONÓMETRO ───────────────────────────────────────────────────────────────
@@ -82,7 +84,7 @@ function RestTimer({ isRunning, onToggle, onReset }) {
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-export default function Workouts({ navigateTo, onLogout }) {
+export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }) {
   const { user } = useAuth()
   const [workouts, setWorkouts] = useState([])
   const [routines, setRoutines] = useState([])
@@ -97,6 +99,7 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [selectedWorkout, setSelectedWorkout] = useState(null)
   const [workoutDetail, setWorkoutDetail] = useState(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [viewingExercise, setViewingExercise] = useState(null)
 
   const [activeRoutineId, setActiveRoutineId] = useState(() => {
     const stored = localStorage.getItem('activeRoutineId')
@@ -109,10 +112,13 @@ export default function Workouts({ navigateTo, onLogout }) {
   useEffect(() => {
     if (view === 'active') {
       requestWakeLock()
+      onActiveWorkoutChange?.(true)
     } else {
       releaseWakeLock()
+      onActiveWorkoutChange?.(false)
     }
-  }, [view, requestWakeLock, releaseWakeLock])
+    return () => onActiveWorkoutChange?.(false)
+  }, [view, requestWakeLock, releaseWakeLock, onActiveWorkoutChange])
 
   useEffect(() => {
     if (user?.active_routine_id !== undefined) {
@@ -264,6 +270,7 @@ export default function Workouts({ navigateTo, onLogout }) {
 
   const getExerciseName = id => exercises.find(e => e.id === parseInt(id))?.name || 'Ejercicio'
   const getExerciseMuscleGroup = id => exercises.find(e => e.id === parseInt(id))?.muscle_group || ''
+  const getExerciseObj = id => exercises.find(e => e.id === parseInt(id)) || { id, name: getExerciseName(id), muscle_group: getExerciseMuscleGroup(id) || 'General' }
   const isCardioEx = id => getExerciseMuscleGroup(id) === 'Cardio'
   const getDayOfWeek = date => ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][date.getDay()]
   const getDayLabel = v => DAYS_OF_WEEK.find(d => d.value === v)?.label || v
@@ -932,7 +939,14 @@ export default function Workouts({ navigateTo, onLogout }) {
               <div key={i} className="exercise-block">
                 <div className="exercise-head">
                   <div>
-                    <div className="exercise-name">{ex.exercise?.name || getExerciseName(ex.exercise_id)}</div>
+                    <div
+                      className="exercise-name"
+                      style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      onClick={() => setViewingExercise(ex.exercise || getExerciseObj(ex.exercise_id))}
+                    >
+                      {ex.exercise?.name || getExerciseName(ex.exercise_id)}
+                      <Info size={13} style={{ color: 'var(--gold)', opacity: 0.8 }} />
+                    </div>
                   </div>
                   <div className="sets-count">
                     {histCardio ? `${ex.sets?.[0]?.reps || 0} MIN` : `${ex.sets?.length || 0} SERIES`}
@@ -1006,7 +1020,7 @@ export default function Workouts({ navigateTo, onLogout }) {
               {elapsed}min · {getDayLabel(activeDayOfWeek)}
               {isPastDay && <span className="badge" style={{marginLeft:8,background:'var(--gray-700)',color:'var(--gray-300)',fontSize:'9px'}}>REGISTRO RETROACTIVO</span>}
               {isLocked && (
-                <span className="badge" style={{marginLeft:8,background:'rgba(200,169,110,0.15)',color:'var(--gold)',border:'1px solid var(--gold-dim)',fontSize:'10px',display:'inline-flex',alignItems:'center',gap:3}}>
+                <span className="badge" style={{marginLeft:8,background:'var(--gold-tint)',color:'var(--gold)',border:'1px solid var(--gold-dim)',fontSize:'10px',display:'inline-flex',alignItems:'center',gap:3}}>
                   <Lock size={10} /> PANTALLA SIEMPRE ENCENDIDA
                 </span>
               )}
@@ -1054,16 +1068,33 @@ export default function Workouts({ navigateTo, onLogout }) {
                 <div className="exercise-head">
                   <div>
                     <div style={{display:'flex',alignItems:'baseline',gap:'8px'}}>
-                      <span className="exercise-name" style={{marginBottom:0}}>{getExerciseName(ex.exercise_id)}</span>
-                      <a
-                        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11px',color:'#e57373',textDecoration:'none',flexShrink:0}}
+                      <span
+                        className="exercise-name"
+                        style={{marginBottom:0, cursor:'pointer'}}
+                        onClick={() => setViewingExercise(getExerciseObj(ex.exercise_id))}
                       >
-                        <Video size={12} />
-                        Ver
-                      </a>
+                        {getExerciseName(ex.exercise_id)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setViewingExercise(getExerciseObj(ex.exercise_id))}
+                        style={{
+                          display:'inline-flex',
+                          alignItems:'center',
+                          gap:'4px',
+                          fontSize:'11px',
+                          color:'var(--gold)',
+                          background:'var(--gold-tint)',
+                          border:'1px solid var(--gold-border)',
+                          borderRadius:'10px',
+                          padding:'2px 8px',
+                          cursor:'pointer',
+                          flexShrink:0
+                        }}
+                      >
+                        <Video size={11} />
+                        Técnica
+                      </button>
                     </div>
                     <div className="exercise-rowspec">
                       {headerSpec}
@@ -1135,7 +1166,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
                               border: 'none', borderRight: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
@@ -1165,7 +1196,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
                               border: 'none', borderLeft: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
@@ -1190,7 +1221,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
                               border: 'none', borderRight: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
@@ -1219,7 +1250,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               width: '20px', height: '100%', flexShrink: 0,
-                              background: set.completed ? 'transparent' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'transparent' : 'var(--gold-tint)',
                               border: 'none', borderLeft: '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: 'var(--gold)', fontSize: '13px', fontWeight: 'bold',
@@ -1297,7 +1328,10 @@ export default function Workouts({ navigateTo, onLogout }) {
         )}
 
         <div className="footer-actions">
-          <button className="btn btn-secondary" onClick={pauseWorkout}>PAUSAR</button>
+          <button className="btn btn-secondary" onClick={pauseWorkout}>
+            <Pause size={16} />
+            PAUSAR
+          </button>
           <button className="btn" onClick={saveWorkout} disabled={saving}>
             {saving ? <RotateCcw size={16} style={{animation:'spin 1s linear infinite'}} /> : <CheckCircle2 size={16} />}
             {activeWorkout?.id ? 'GUARDAR CAMBIOS' : 'FINALIZAR'}
@@ -1307,7 +1341,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         {/* Floating Rest Countdown Bar */}
         {(isRestActive || restSecondsLeft > 0) && (
           <div style={{
-            position: 'fixed', bottom: 'calc(135px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
+            position: 'fixed', bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
             zIndex: 999, width: 'calc(100% - 32px)', maxWidth: '480px',
             background: 'rgba(18, 18, 18, 0.95)', backdropFilter: 'blur(12px)',
             border: '1px solid var(--gold)', borderRadius: '16px',
@@ -1344,7 +1378,7 @@ export default function Workouts({ navigateTo, onLogout }) {
               <button
                 type="button"
                 onClick={() => setRestSecondsLeft(prev => prev + 30)}
-                style={{ flex: 1, padding: '6px 8px', background: 'rgba(200,169,110,0.12)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--gold-tint)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
               >
                 +30s
               </button>
@@ -1427,6 +1461,17 @@ export default function Workouts({ navigateTo, onLogout }) {
           : view === 'active' ? renderActiveView()
           : view === 'detail' ? renderDetailView()
           : null}
+
+        {viewingExercise && (
+          <ExerciseDetailModal
+            exercise={viewingExercise}
+            onClose={() => setViewingExercise(null)}
+            onAskCoach={() => {
+              setViewingExercise(null)
+              navigateTo('coach')
+            }}
+          />
+        )}
       </main>
       </PullToRefresh>
     </div>

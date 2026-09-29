@@ -366,7 +366,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
   )
 }
 
-export default function Profile({ navigateTo, onLogout }) {
+export default function Profile({ navigateTo, onLogout, previousPage }) {
   const { user, updateUser, deleteAccount } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
@@ -398,6 +398,9 @@ export default function Profile({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
+          <button onClick={() => navigateTo(previousPage || 'dashboard')} className="icon-btn" title="Volver">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
           <Dumbbell className="w-8 h-8" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
@@ -412,11 +415,6 @@ export default function Profile({ navigateTo, onLogout }) {
       </header>
 
       <main className="main-container">
-        <button className="back-btn" onClick={() => navigateTo('dashboard')}>
-          <ArrowLeft className="w-4 h-4" />
-          Volver
-        </button>
-
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
           <div>
             <h1 className="page-title">MI PERFIL</h1>
