@@ -1242,7 +1242,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
                             }}
                             style={{
-                              flex: 1.3, height: '100%', minWidth: 0,
+                              flex: 1, height: '100%', minWidth: 0,
                               background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
@@ -1264,7 +1264,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             value={set.weight}
                             onChange={e => updateSet(ei, si, 'weight', e.target.value)}
                             style={{
-                              textAlign: 'center', flex: 0.8, width: '100%', minWidth: 0,
+                              textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
                               color: set.completed ? 'var(--gray-400)' : 'var(--white)',
                               fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
@@ -1281,7 +1281,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               updateSet(ei, si, 'weight', String(newVal))
                             }}
                             style={{
-                              flex: 1.3, height: '100%', minWidth: 0,
+                              flex: 1, height: '100%', minWidth: 0,
                               background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
@@ -1319,7 +1319,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              flex: 1.3, height: '100%', minWidth: 0,
+                              flex: 1, height: '100%', minWidth: 0,
                               background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
@@ -1340,7 +1340,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             value={set.reps}
                             onChange={e => updateSet(ei, si, 'reps', e.target.value)}
                             style={{
-                              textAlign: 'center', flex: 0.8, width: '100%', minWidth: 0,
+                              textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
                               color: set.completed ? 'var(--gray-400)' : 'var(--white)',
                               fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
@@ -1357,7 +1357,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
                             style={{
-                              flex: 1.3, height: '100%', minWidth: 0,
+                              flex: 1, height: '100%', minWidth: 0,
                               background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
@@ -1386,8 +1386,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <button className={`exercise-row-check-btn${set.completed ? ' done' : ''}`} onClick={() => toggleSetComplete(ei,si)}>
                           {set.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
                         </button>
-                        {sets.length > 1 && (
-                          <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)}>
+                        {sets.length > 1 && !set.completed && (
+                          <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)} title="Eliminar serie">
                             <X size={13} />
                           </button>
                         )}
