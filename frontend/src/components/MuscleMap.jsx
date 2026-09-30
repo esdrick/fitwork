@@ -18,20 +18,20 @@ export default function MuscleMap({
 
   const getMuscleFill = (muscleKey) => {
     if (isPrimary(muscleKey)) {
-      return '#fdd209' // Amarillo Fitness Park vibrante
+      return 'var(--muscle-active-bg, #fdd209)'
     }
     if (isSecondary(muscleKey)) {
-      return 'rgba(253, 210, 9, 0.45)' // Dorado/ámbar secundario
+      return 'var(--muscle-secondary-bg, rgba(253, 210, 9, 0.45))'
     }
-    return 'var(--muscle-inactive-bg, #27282d)' // Grafito inactivo
+    return 'var(--muscle-inactive-bg, #27282d)'
   }
 
   const getMuscleStroke = (muscleKey) => {
     if (isPrimary(muscleKey)) {
-      return '#ffe247'
+      return 'var(--muscle-active-stroke, #ffe247)'
     }
     if (isSecondary(muscleKey)) {
-      return '#ca8a04'
+      return 'var(--muscle-secondary-stroke, #ca8a04)'
     }
     return 'var(--muscle-inactive-stroke, #383a42)'
   }
@@ -50,7 +50,7 @@ export default function MuscleMap({
 
   const getFilter = (muscleKey) => {
     if (isPrimary(muscleKey)) {
-      return 'drop-shadow(0 0 5px rgba(253, 210, 9, 0.55))'
+      return 'drop-shadow(0 0 5px var(--gold-border))'
     }
     return 'none'
   }
@@ -76,7 +76,7 @@ export default function MuscleMap({
         marginBottom: '10px',
         fontSize: '12px',
         fontWeight: 600,
-        color: hoveredMuscle ? '#fdd209' : 'var(--gray-400)',
+        color: hoveredMuscle ? 'var(--gold)' : 'var(--gray-400)',
         letterSpacing: '0.4px',
         textAlign: 'center',
         transition: 'color 0.2s ease'
@@ -101,8 +101,8 @@ export default function MuscleMap({
           <svg viewBox="0 0 160 340" style={{ width: '100%', height: 'auto', maxHeight: '280px', overflow: 'visible' }}>
             {/* Silueta base del cuerpo */}
             {/* Cabeza y cuello */}
-            <circle cx="80" cy="24" r="14" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1.2" />
-            <path d="M74,38 L86,38 L88,48 L72,48 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <circle cx="80" cy="24" r="14" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1.2" />
+            <path d="M74,38 L86,38 L88,48 L72,48 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
 
             {/* Trapecio Frontal */}
             <g
@@ -243,7 +243,7 @@ export default function MuscleMap({
             </g>
 
             {/* Caderas / Pelvis base */}
-            <path d="M66,120 L94,120 L96,140 L80,146 L64,140 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <path d="M66,120 L94,120 L96,140 L80,146 L64,140 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
 
             {/* Cuádriceps (Muslos) */}
             <g
@@ -270,8 +270,8 @@ export default function MuscleMap({
             </g>
 
             {/* Rodillas */}
-            <circle cx="66" cy="222" r="5" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
-            <circle cx="94" cy="222" r="5" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <circle cx="66" cy="222" r="5" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <circle cx="94" cy="222" r="5" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
 
             {/* Gemelos / Tibiales Frontales */}
             <g
@@ -298,8 +298,8 @@ export default function MuscleMap({
             </g>
 
             {/* Pies */}
-            <path d="M56,296 C50,305 52,312 60,314 L68,314 L68,296 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
-            <path d="M104,296 C110,305 108,312 100,314 L92,314 L92,296 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <path d="M56,296 C50,305 52,312 60,314 L68,314 L68,296 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <path d="M104,296 C110,305 108,312 100,314 L92,314 L92,296 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
           </svg>
         </div>
 
@@ -310,8 +310,8 @@ export default function MuscleMap({
           </span>
           <svg viewBox="0 0 160 340" style={{ width: '100%', height: 'auto', maxHeight: '280px', overflow: 'visible' }}>
             {/* Cabeza posterior */}
-            <circle cx="80" cy="24" r="14" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1.2" />
-            <path d="M74,38 L86,38 L88,48 L72,48 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <circle cx="80" cy="24" r="14" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1.2" />
+            <path d="M74,38 L86,38 L88,48 L72,48 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
 
             {/* Trapecio Dorsal */}
             <g
@@ -474,8 +474,8 @@ export default function MuscleMap({
             </g>
 
             {/* Hueco poplíteo rodilla posterior */}
-            <circle cx="66" cy="224" r="4" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
-            <circle cx="94" cy="224" r="4" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
+            <circle cx="66" cy="224" r="4" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
+            <circle cx="94" cy="224" r="4" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
 
             {/* Gemelos Posteriores (Gastrocnemio y Sóleo) */}
             <g
@@ -502,12 +502,12 @@ export default function MuscleMap({
             </g>
 
             {/* Talones de Aquiles */}
-            <rect x="63" y="286" width="6" height="18" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
-            <rect x="91" y="286" width="6" height="18" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
+            <rect x="63" y="286" width="6" height="18" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
+            <rect x="91" y="286" width="6" height="18" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="0.8" />
 
             {/* Pies posteriores */}
-            <path d="M58,304 C52,310 54,316 66,316 L66,304 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
-            <path d="M102,304 C108,310 106,316 94,316 L94,304 Z" fill="#1e1f24" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <path d="M58,304 C52,310 54,316 66,316 L66,304 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
+            <path d="M102,304 C108,310 106,316 94,316 L94,304 Z" fill="var(--muscle-inactive-bg, #1e1f24)" stroke="var(--muscle-inactive-stroke, #383a42)" strokeWidth="1" />
           </svg>
         </div>
       </div>
@@ -527,12 +527,12 @@ export default function MuscleMap({
         color: 'var(--gray-400)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#fdd209', boxShadow: '0 0 6px rgba(253, 210, 9, 0.6)' }} />
+          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--muscle-active-bg, var(--gold))', boxShadow: '0 0 6px var(--gold-border)' }} />
           <span>Músculo Principal</span>
         </div>
         {secondaryMuscles.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'rgba(253, 210, 9, 0.45)', border: '1px solid #ca8a04' }} />
+            <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--muscle-secondary-bg)', border: '1px solid var(--muscle-secondary-stroke)' }} />
             <span>Músculo Secundario</span>
           </div>
         )}

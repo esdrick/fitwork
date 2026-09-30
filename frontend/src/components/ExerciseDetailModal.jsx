@@ -143,7 +143,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                 overflow: 'hidden',
                 borderRadius: 'var(--radius-md, 12px)',
                 border: '1px solid var(--card-border)',
-                background: '#0d1117',
+                background: 'var(--gray-900)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -157,14 +157,14 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: 'rgba(0, 0, 0, 0.75)',
+                  background: 'var(--card-bg)',
                   backdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(253, 210, 9, 0.4)',
+                  border: '1px solid var(--gold-border)',
                   borderRadius: '9999px',
                   padding: '3px 10px',
                   fontSize: '10px',
                   fontWeight: 700,
-                  color: 'var(--gold, #fdd209)',
+                  color: 'var(--gold)',
                   letterSpacing: '0.6px',
                   textTransform: 'uppercase',
                   zIndex: 2
@@ -182,7 +182,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   justifyContent: 'center',
                   borderRadius: 'var(--radius-sm, 8px)',
                   overflow: 'hidden',
-                  background: 'radial-gradient(circle at center, rgba(253, 210, 9, 0.05) 0%, rgba(0,0,0,0.6) 80%)'
+                  background: 'radial-gradient(circle at center, var(--gold-tint) 0%, var(--card-bg) 80%)'
                 }}>
                   <img
                     src={gifUrl}
@@ -205,7 +205,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingTop: '10px',
-                  borderTop: '1px solid rgba(255, 255, 255, 0.08)'
+                  borderTop: '1px solid var(--card-border)'
                 }}>
                   <span style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
                     Demostración biomecánica continua
@@ -266,14 +266,14 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                     width: '56px',
                     height: '56px',
                     borderRadius: '50%',
-                    background: '#fdd209',
-                    color: '#000000',
+                    background: 'var(--gold)',
+                    color: 'var(--btn-text)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 6px 24px rgba(253, 210, 9, 0.6)'
+                    boxShadow: '0 6px 24px var(--gold-border)'
                   }}>
-                    <Play size={24} fill="#000000" style={{ marginLeft: '3px' }} />
+                    <Play size={24} fill="var(--btn-text)" style={{ marginLeft: '3px' }} />
                   </div>
                   <span style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
                     Reproducir Vídeo de Técnica

@@ -36,39 +36,51 @@
   --nav-text: rgba(255, 255, 255, 0.65);
   --nav-text-hover: #ffffff;
   --nav-text-active: #fdd209;
+  --muscle-inactive-bg: #1e1f24;
+  --muscle-inactive-stroke: #383a42;
+  --muscle-active-bg: #fdd209;
+  --muscle-active-stroke: #ffe247;
+  --muscle-secondary-bg: rgba(253, 210, 9, 0.45);
+  --muscle-secondary-stroke: #ca8a04;
 }
 
-/* Light mode - Fitness Park Gym Yellow (#FDD209) */
+/* Light mode - Refined High-Contrast Athletic Amber Palette */
 [data-theme="light"] {
   color-scheme: light;
   --black: #f8f9fa;
   --gray-900: #ffffff;
-  --gray-800: #f5f5f7;
-  --gray-700: #e5e5ea;
-  --gray-600: #d1d1d6;
-  --gray-500: #8e8e93;
-  --gray-400: #636366;
-  --gray-300: #1c1c1e;
-  --white: #111111;
-  --gold: #fdd209;
-  --gold-dim: #e5bc00;
-  --gold-tint: rgba(253, 210, 9, 0.16);
-  --gold-border: rgba(229, 188, 0, 0.45);
-  --btn-text: #000000;
+  --gray-800: #f1f5f9;
+  --gray-700: #e2e8f0;
+  --gray-600: #cbd5e1;
+  --gray-500: #64748b;
+  --gray-400: #475569;
+  --gray-300: #1e293b;
+  --white: #0f172a;
+  --gold: #d97706;
+  --gold-dim: #b45309;
+  --gold-tint: rgba(217, 119, 6, 0.10);
+  --gold-border: rgba(217, 119, 6, 0.30);
+  --btn-text: #ffffff;
   --shadow: 0 1px 3px rgba(0,0,0,0.06);
   --surface-blur: blur(20px) saturate(180%);
-  --header-bg: #ffffff;
-  --card-bg: rgba(255, 255, 255, 0.75);
+  --header-bg: rgba(255, 255, 255, 0.88);
+  --card-bg: rgba(255, 255, 255, 0.88);
   --card-border: rgba(0, 0, 0, 0.08);
-  --card-border-hover: rgba(202, 138, 4, 0.35);
-  --card-shadow: 0 8px 28px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --card-shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(202, 138, 4, 0.2), inset 0 1px 0 rgba(255, 255, 255, 1);
-  --nav-bg: rgba(255, 255, 255, 0.72);
+  --card-border-hover: rgba(217, 119, 6, 0.40);
+  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+  --card-shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(217, 119, 6, 0.25);
+  --nav-bg: rgba(255, 255, 255, 0.85);
   --nav-border: rgba(0, 0, 0, 0.09);
-  --nav-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05);
-  --nav-text: rgba(0, 0, 0, 0.55);
-  --nav-text-hover: #000000;
-  --nav-text-active: #ca8a04;
+  --nav-shadow: 0 12px 32px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --nav-text: rgba(15, 23, 42, 0.60);
+  --nav-text-hover: #0f172a;
+  --nav-text-active: #d97706;
+  --muscle-inactive-bg: #e2e8f0;
+  --muscle-inactive-stroke: #cbd5e1;
+  --muscle-active-bg: #d97706;
+  --muscle-active-stroke: #b45309;
+  --muscle-secondary-bg: rgba(217, 119, 6, 0.35);
+  --muscle-secondary-stroke: #d97706;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -77,7 +89,7 @@ html { overflow-x: clip; background-color: var(--black); }
 body {
   font-family: var(--font-body);
   background: var(--black);
-  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(253, 210, 9, 0.04), transparent);
+  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, var(--gold-tint), transparent);
   background-attachment: fixed;
   color: var(--white);
   line-height: 1.5;
@@ -404,33 +416,33 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .btn.btn-full:hover .btn-arrow { transform: translateX(4px); color: var(--gold); }
 
 [data-theme="light"] .btn-secondary {
-  border-color: #ca8a04;
-  color: #78350f;
-  background: rgba(253, 210, 9, 0.1);
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--gold-tint);
 }
 [data-theme="light"] .btn-secondary:hover {
   background: var(--gold) !important;
-  color: #000000 !important;
+  color: var(--btn-text) !important;
   border-color: var(--gold) !important;
 }
 
 [data-theme="light"] .btn-icon {
-  background: rgba(253, 210, 9, 0.18);
-  color: #854d0e;
+  background: var(--gold-tint);
+  color: var(--gold);
 }
 [data-theme="light"] .btn.btn-full:hover .btn-icon {
   background: var(--gold);
-  color: #000000;
+  color: var(--btn-text);
 }
 
 [data-theme="light"] .stat-icon {
-  background: rgba(253, 210, 9, 0.18);
-  color: #854d0e;
+  background: var(--gold-tint);
+  color: var(--gold);
 }
 
 [data-theme="light"] .btn,
 [data-theme="light"] .btn-primary {
-  border-color: #e5bc00;
+  border-color: var(--gold);
 }
 
 .pr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -830,15 +842,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   }
 
   .footer-actions .btn:not(.btn-secondary) {
-    background: #fdd209;
-    color: #000000;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 6px 22px rgba(253, 210, 9, 0.45);
+    background: var(--gold);
+    color: var(--btn-text);
+    border: 1px solid var(--gold-border);
+    box-shadow: 0 6px 22px var(--gold-border);
   }
 
   .footer-actions .btn:not(.btn-secondary):hover {
-    background: #e5bc00;
-    box-shadow: 0 8px 26px rgba(253, 210, 9, 0.55);
+    background: var(--gold-dim);
+    box-shadow: 0 8px 26px var(--gold-border);
   }
 }
 
@@ -1288,21 +1300,21 @@ body:has(.active-workout-view) .floating-nav-wrapper {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: #fdd209;
-  color: #000000;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: var(--gold);
+  color: var(--btn-text);
+  border: 1px solid var(--gold-border);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 18px rgba(253, 210, 9, 0.5);
+  box-shadow: 0 4px 18px var(--gold-border);
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .center-action-btn:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.08);
 }
 
 .center-action-btn:active {
@@ -1311,7 +1323,7 @@ body:has(.active-workout-view) .floating-nav-wrapper {
 }
 
 .center-action-btn.active {
-  box-shadow: 0 0 0 3px rgba(253, 210, 9, 0.45), 0 8px 24px rgba(253, 210, 9, 0.6);
+  box-shadow: 0 0 0 3px var(--gold-border), 0 8px 24px var(--gold-border);
 }
 
 @media (max-width: 767px) {

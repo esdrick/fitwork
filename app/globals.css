@@ -23,22 +23,22 @@
   --nav-border: var(--gray-700);
 }
 
-/* Light mode */
+/* Light mode - Refined High-Contrast Athletic Amber Palette */
 [data-theme="light"] {
-  --black: #ffffff;
+  --black: #f8f9fa;
   --gray-900: #ffffff;
-  --gray-800: #f5f5f7;
-  --gray-700: #e5e5ea;
-  --gray-600: #d1d1d6;
-  --gray-500: #8e8e93;
-  --gray-400: #636366;
-  --gray-300: #1c1c1e;
-  --white: #1a1814;
-  --gold: #b8922e;
-  --gold-dim: #a07828;
+  --gray-800: #f1f5f9;
+  --gray-700: #e2e8f0;
+  --gray-600: #cbd5e1;
+  --gray-500: #64748b;
+  --gray-400: #475569;
+  --gray-300: #1e293b;
+  --white: #0f172a;
+  --gold: #d97706;
+  --gold-dim: #b45309;
   --shadow: 0 1px 3px rgba(0,0,0,0.06);
-  --header-bg: rgba(255, 255, 255, 0.96);
-  --nav-bg: rgba(255, 255, 255, 0.98);
+  --header-bg: rgba(255, 255, 255, 0.92);
+  --nav-bg: rgba(255, 255, 255, 0.95);
   --nav-border: rgba(0, 0, 0, 0.08);
 }
 
