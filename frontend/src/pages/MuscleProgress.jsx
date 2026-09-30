@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
 import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
-import { MUSCLE_PARTS, MUSCLE_LABELS } from '../data/exerciseGuideData'
+import { MUSCLE_PARTS, MUSCLE_LABELS, getExerciseGuideInfo } from '../data/exerciseGuideData'
 import MuscleMap from '../components/MuscleMap'
 import ExerciseDetailModal from '../components/ExerciseDetailModal'
 import { useTheme } from '../context/ThemeContext'
@@ -87,7 +87,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
   const [loading, setLoading] = useState(true)
   const [workouts, setWorkouts] = useState([])
   const [exercises, setExercises] = useState([])
-  const [selectedPeriod, setSelectedPeriod] = useState('week') // 'week' | 'month' | 'all'
+  const [selectedPeriod, setSelectedPeriod] = useState('all') // Default to 'all' so users immediately see their historical progress
   const [selectedMuscleKey, setSelectedMuscleKey] = useState(MUSCLE_PARTS.CHEST)
   const [viewingExercise, setViewingExercise] = useState(null)
 
@@ -101,12 +101,27 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [workoutsData, exercisesData] = await Promise.all([
+      const [workoutsSummary, exercisesData] = await Promise.all([
         workoutService.getAll().catch(() => []),
         exerciseService.getAll().catch(() => [])
       ])
-      setWorkouts(workoutsData || [])
-      setExercises(exercisesData || [])
+
+      const summaryList = Array.isArray(workoutsSummary) ? workoutsSummary : []
+      // Cargar detalles completos de los entrenamientos si no traen la propiedad exercises
+      const detailedWorkouts = await Promise.all(
+        summaryList.map(async (w) => {
+          if (w && Array.isArray(w.exercises) && w.exercises.length > 0) return w
+          try {
+            const detail = await workoutService.getById(w.id)
+            return detail || w
+          } catch {
+            return w
+          }
+        })
+      )
+
+      setWorkouts(detailedWorkouts || [])
+      setExercises(Array.isArray(exercisesData) ? exercisesData : [])
     } catch (err) {
       console.error('Error cargando historial de entrenamientos:', err)
     } finally {
@@ -145,6 +160,72 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
     return workouts
   }, [workouts, selectedPeriod])
 
+  // Función auxiliar para deducir las claves anatómicas de un ejercicio
+  const getMuscleKeysForExercise = useCallback((exObj, we) => {
+    const name = (exObj?.name || we?.exercise_name || we?.name || '').toLowerCase().trim()
+    const mg = (exObj?.muscle_group || we?.muscle_group || '').toLowerCase().trim()
+
+    // 1. Intentar obtener los músculos primarios del catálogo anatómico
+    try {
+      const guide = getExerciseGuideInfo(exObj || { name, muscle_group: mg })
+      if (guide?.primaryMuscles && Array.isArray(guide.primaryMuscles) && guide.primaryMuscles.length > 0) {
+        return guide.primaryMuscles
+      }
+    } catch {
+      // Ignorar si no está en catálogo
+    }
+
+    // 2. Mapeo por grupo muscular del ejercicio
+    const matched = []
+    Object.entries(MUSCLE_TO_GROUP_MAP).forEach(([partKey, groupName]) => {
+      const gn = groupName.toLowerCase()
+      if (mg && (gn === mg || mg.includes(gn) || gn.includes(mg))) {
+        matched.push(partKey)
+      }
+    })
+    if (matched.length > 0) return matched
+
+    // 3. Reconocimiento inteligente de términos en el nombre del ejercicio
+    if (name.includes('banca') || name.includes('pecho') || name.includes('chest') || name.includes('push up') || name.includes('flexion') || name.includes('apertura') || name.includes('cruce') || name.includes('contractor') || name.includes('pec deck')) {
+      return [MUSCLE_PARTS.CHEST]
+    }
+    if (name.includes('dominada') || name.includes('dorsal') || name.includes('remo') || name.includes('lat') || name.includes('espalda') || name.includes('jalon') || name.includes('pulldown')) {
+      return [MUSCLE_PARTS.LATS]
+    }
+    if (name.includes('sentadilla') || name.includes('squat') || name.includes('prensa') || name.includes('cuad') || name.includes('extension de pierna') || name.includes('leg extension') || name.includes('zancada') || name.includes('lunge')) {
+      return [MUSCLE_PARTS.QUADS]
+    }
+    if (name.includes('peso muerto') || name.includes('deadlift') || name.includes('femoral') || name.includes('curl femoral') || name.includes('leg curl') || name.includes('isquio')) {
+      return [MUSCLE_PARTS.HAMSTRINGS]
+    }
+    if (name.includes('militar') || name.includes('hombro') || name.includes('lateral') || name.includes('press militar') || name.includes('pajaros') || name.includes('elevacion lateral') || name.includes('arnold') || name.includes('deltoides')) {
+      return [MUSCLE_PARTS.FRONT_DELTS]
+    }
+    if (name.includes('biceps') || name.includes('bíceps') || name.includes('curl de') || name.includes('martillo') || name.includes('predicador') || name.includes('concentrado')) {
+      return [MUSCLE_PARTS.BICEPS]
+    }
+    if (name.includes('triceps') || name.includes('tríceps') || name.includes('fondos') || name.includes('frances') || name.includes('polea triceps') || name.includes('copa') || name.includes('patada')) {
+      return [MUSCLE_PARTS.TRICEPS]
+    }
+    if (name.includes('gluteo') || name.includes('glúteo') || name.includes('hip thrust') || name.includes('patada de gluteo') || name.includes('abductor')) {
+      return [MUSCLE_PARTS.GLUTES]
+    }
+    if (name.includes('gemelo') || name.includes('pantorrilla') || name.includes('talones') || name.includes('soleo')) {
+      return [MUSCLE_PARTS.CALVES]
+    }
+    if (name.includes('abs') || name.includes('abdominal') || name.includes('plank') || name.includes('plancha') || name.includes('crunch') || name.includes('rueda')) {
+      return [MUSCLE_PARTS.ABS]
+    }
+    if (name.includes('trapecio') || name.includes('encogimiento') || name.includes('shrug')) {
+      return [MUSCLE_PARTS.TRAPS]
+    }
+    if (name.includes('antebrazo') || name.includes('forearm') || name.includes('muñeca')) {
+      return [MUSCLE_PARTS.FOREARMS]
+    }
+
+    return [MUSCLE_PARTS.CHEST]
+  }, [])
+
   // ─── ANÁLISIS DE CADA GRUPO MUSCULAR ───────────────────────────────────────
   const muscleStatsMap = useMemo(() => {
     const stats = {}
@@ -177,14 +258,11 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       if (Array.isArray(w?.exercises)) {
         w.exercises.forEach(we => {
           if (!we) return
-          const exId = we.exercise_id || we.exercise?.id
-          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null)
-          const mg = exObj?.muscle_group || ''
+          const exId = we.exercise_id || we.exercise?.id || we.id
+          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null) || { id: exId, name: we.exercise_name || we.name || 'Ejercicio', muscle_group: we.muscle_group || '' }
 
           // Identificar claves de músculos asociadas
-          const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
-            .filter(([_, groupName]) => groupName && mg && groupName.toLowerCase() === mg.toLowerCase())
-            .map(([partKey]) => partKey)
+          const matchedKeys = getMuscleKeysForExercise(exObj, we)
 
           matchedKeys.forEach(mKey => {
             if (!stats[mKey]) return
@@ -231,13 +309,10 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       if (Array.isArray(w?.exercises)) {
         w.exercises.forEach(we => {
           if (!we) return
-          const exId = we.exercise_id || we.exercise?.id
-          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null)
-          const mg = exObj?.muscle_group || ''
+          const exId = we.exercise_id || we.exercise?.id || we.id
+          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null) || { id: exId, name: we.exercise_name || we.name || 'Ejercicio', muscle_group: we.muscle_group || '' }
 
-          const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
-            .filter(([_, groupName]) => groupName && mg && groupName.toLowerCase() === mg.toLowerCase())
-            .map(([partKey]) => partKey)
+          const matchedKeys = getMuscleKeysForExercise(exObj, we)
 
           let exSetsCount = 0
           let exMaxWeight = 0
@@ -298,10 +373,22 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       touchedInThisSession.forEach(mKey => {
         if (stats[mKey]) stats[mKey].sessionsCount++
       })
-    })
+    });
 
     return stats
-  }, [workouts, filteredWorkouts, exercises])
+  }, [workouts, filteredWorkouts, exercises, getMuscleKeysForExercise])
+
+  // Auto-seleccionar el grupo muscular que tenga entrenamientos registrados si el actual tiene 0
+  useEffect(() => {
+    const statsList = Object.values(muscleStatsMap)
+    const currentHasSets = (muscleStatsMap[selectedMuscleKey]?.totalSets || 0) > 0
+    if (!currentHasSets) {
+      const topActive = [...statsList].sort((a, b) => b.totalSets - a.totalSets)[0]
+      if (topActive && topActive.totalSets > 0) {
+        setSelectedMuscleKey(topActive.key)
+      }
+    }
+  }, [muscleStatsMap, selectedMuscleKey])
 
   // Heatmap data para el SVG de MuscleMap
   const heatmapData = useMemo(() => {

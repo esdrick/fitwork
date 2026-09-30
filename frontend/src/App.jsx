@@ -283,12 +283,12 @@ function App() {
   const [previousPage, setPreviousPage] = useState('dashboard')
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
 
-  // Reset scroll to top when page changes (Must be declared before any early return)
+  // Reset scroll to top when page changes or authentication changes (Must be declared before any early return)
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     document.documentElement.scrollTop = 0
     document.body.scrollTop = 0
-  }, [currentPage])
+  }, [currentPage, isAuthenticated])
 
   if (loading) {
     return <PageSkeleton onRefresh={retryAuth} />

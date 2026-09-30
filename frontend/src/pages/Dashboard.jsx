@@ -105,6 +105,10 @@ export default function Dashboard({ navigateTo, onLogout }) {
   }, [user?.active_routine_id])
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+
     const cached = readDashboardCache()
     if (cached) {
       setExercises(cached.exercises || [])
@@ -466,11 +470,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 <ChevronRight className="btn-arrow w-6 h-6" />
               </button>
 
-              <button onClick={() => navigateTo('muscle_map')} className="btn btn-full" style={{ borderColor: 'var(--gold-border)' }}>
+              <button onClick={() => navigateTo('muscle_map')} className="btn btn-full">
                 <div className="btn-content">
-                  <div className="btn-icon" style={{ color: 'var(--gold)' }}><Zap className="w-6 h-6" /></div>
+                  <div className="btn-icon"><Zap className="w-6 h-6" /></div>
                   <div>
-                    <div className="btn-title" style={{ color: 'var(--gold)' }}>MAPA MUSCULAR</div>
+                    <div className="btn-title">MAPA MUSCULAR</div>
                     <p className="btn-sub">Progreso y anatomía 3D</p>
                   </div>
                 </div>
