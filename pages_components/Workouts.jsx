@@ -1662,19 +1662,22 @@ export default function Workouts({ navigateTo, onLogout }) {
                         key={si}
                         className={`exercise-row${set.completed ? ' done' : ''}`}
                         style={{
-                          border: isTargetSet ? '1.5px solid var(--gold)' : undefined,
-                          boxShadow: isTargetSet ? '0 0 12px rgba(200, 169, 110, 0.25)' : undefined,
-                          background: isTargetSet ? 'rgba(200, 169, 110, 0.05)' : undefined,
-                          transition: 'all 0.3s ease'
+                          borderRadius: isTargetSet ? '10px' : undefined,
+                          padding: isTargetSet ? '6px 8px' : '8px 0',
+                          margin: isTargetSet ? '3px 0' : undefined,
+                          border: isTargetSet ? '1px solid rgba(200, 169, 110, 0.45)' : undefined,
+                          borderLeft: isTargetSet ? '3.5px solid var(--gold)' : undefined,
+                          boxShadow: isTargetSet ? '0 4px 16px rgba(0, 0, 0, 0.25), 0 0 10px rgba(200, 169, 110, 0.12)' : undefined,
+                          background: isTargetSet ? 'linear-gradient(90deg, rgba(200, 169, 110, 0.12) 0%, rgba(200, 169, 110, 0.03) 100%)' : undefined,
+                          transition: 'all 0.25s ease'
                         }}
                       >
-                        <div className="exercise-row-num" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                          <span style={{ color: isTargetSet ? 'var(--gold)' : undefined, fontWeight: isTargetSet ? 800 : undefined }}>{si+1}</span>
-                          {isTargetSet && (
-                            <span style={{ fontSize: '7px', color: 'var(--gold)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.2px', marginTop: '-2px' }}>
-                              FOCO
-                            </span>
-                          )}
+                        <div className="exercise-row-num" style={{
+                          color: isTargetSet ? 'var(--gold)' : undefined,
+                          fontWeight: isTargetSet ? 800 : undefined,
+                          fontSize: isTargetSet ? '13px' : undefined
+                        }}>
+                          {si+1}
                         </div>
                         {/* Stepper KG */}
                         <div style={{
