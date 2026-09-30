@@ -1217,30 +1217,48 @@ body:has(.active-workout-view) .floating-nav-wrapper {
   pointer-events: auto;
   width: 100%;
   max-width: 480px;
-  height: 72px;
-  min-height: 72px;
-  background: linear-gradient(180deg, rgba(16, 20, 28, 0.96) 0%, rgba(8, 10, 14, 0.99) 100%);
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: none;
-  border-radius: 28px 28px 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 0 10px;
-  box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(255, 255, 255, 0.08);
+  height: 78px;
   position: relative;
+  filter: drop-shadow(0 -8px 26px rgba(0, 0, 0, 0.65));
 }
 
-[data-theme="light"] .floating-bottom-nav {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 245, 247, 0.98) 100%);
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-  border-left: 1px solid rgba(0, 0, 0, 0.06);
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
+.nav-curved-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+}
+
+.nav-svg-fill {
+  fill: url(#nav-grad-dark);
+}
+
+[data-theme="light"] .nav-svg-fill {
+  fill: url(#nav-grad-light);
+}
+
+.nav-svg-stroke {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="light"] .nav-svg-stroke {
+  stroke: rgba(0, 0, 0, 0.1);
+}
+
+.nav-content-row {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 
 .nav-tab-btn {
@@ -1254,89 +1272,75 @@ body:has(.active-workout-view) .floating-nav-wrapper {
   color: var(--nav-text, #94a3b8);
   cursor: pointer;
   flex: 1;
-  height: 100%;
-  padding: 8px 0 6px;
+  height: 52px;
+  padding: 4px 0 2px;
   transition: color 0.15s ease, transform 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .nav-tab-btn:hover {
-  color: var(--nav-text-hover);
+  color: var(--nav-text-hover, #cbd5e1);
 }
 
 .nav-tab-btn:active {
-  transform: scale(0.90);
+  transform: scale(0.92);
 }
 
 .nav-tab-btn.active {
-  color: var(--gold);
+  color: var(--gold, #FDD209);
 }
 
 .nav-tab-btn.active svg {
-  color: var(--gold);
+  color: var(--gold, #FDD209);
   filter: drop-shadow(0 0 8px rgba(253, 210, 9, 0.45));
 }
 
 .nav-tab-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
   line-height: 1;
   font-family: var(--font-body);
 }
 
 .nav-tab-btn.active .nav-tab-label {
   font-weight: 700;
-  color: var(--gold);
+  color: var(--gold, #FDD209);
 }
 
 /* Center Prominent Elevated Button (FitCoach IA / Fitness Park Yellow Badge) */
 .center-tab-wrapper {
   position: relative;
-  top: -20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 76px;
-}
-
-.center-tab-wrapper::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  background: #0d1118;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.65);
-  z-index: 1;
-}
-
-[data-theme="light"] .center-tab-wrapper::before {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+  flex: 0 0 68px;
+  height: 100%;
+  margin-bottom: 12px;
 }
 
 .center-action-btn {
   position: relative;
-  z-index: 2;
-  width: 60px;
-  height: 60px;
+  z-index: 5;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: var(--gold, #FDD209);
-  color: var(--btn-text, #000000);
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  color: #0b0f17;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 26px rgba(253, 210, 9, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 20px rgba(253, 210, 9, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35);
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.center-action-btn svg {
+  color: #0b0f17 !important;
 }
 
 .center-action-btn:hover {
@@ -1346,11 +1350,10 @@ body:has(.active-workout-view) .floating-nav-wrapper {
 
 .center-action-btn:active {
   transform: scale(0.92);
-  filter: brightness(0.92);
 }
 
 .center-action-btn.active {
-  box-shadow: 0 0 0 3px var(--gold-border), 0 8px 28px rgba(253, 210, 9, 0.6);
+  box-shadow: 0 0 0 3px rgba(253, 210, 9, 0.4), 0 6px 22px rgba(253, 210, 9, 0.6);
 }
 
 @media (max-width: 767px) {

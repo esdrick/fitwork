@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Onboarding from './pages/Onboarding'
@@ -19,6 +19,21 @@ import { useHaptic } from './hooks/useHaptic'
 
 function BottomNavBar({ currentTab, navigateTo }) {
   const { vibrateTap } = useHaptic()
+  const containerRef = useRef(null)
+  const [width, setWidth] = useState(390)
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        const clientW = containerRef.current.clientWidth || containerRef.current.offsetWidth
+        if (clientW > 0) setWidth(clientW)
+      }
+    }
+    updateWidth()
+    window.addEventListener('resize', updateWidth)
+    return () => window.removeEventListener('resize', updateWidth)
+  }, [])
+
   const leftTabs = [
     { id: 'dashboard', label: 'Inicio', icon: Home },
     { id: 'workouts', label: 'Training', icon: Dumbbell },
@@ -34,50 +49,85 @@ function BottomNavBar({ currentTab, navigateTo }) {
     navigateTo(id)
   }
 
+  // Exact Fitness Park continuous curved dome geometry
+  const W = width || 390
+  const cx = W / 2
+  const topY = 22 // Baseline top edge
+  const rCorner = 24 // Top corners radius
+  const bumpW = 44 // Transition start from center
+  const apexY = 1 // Peak of the dome curve
+
+  const pathD = `M 0 ${topY + rCorner} A ${rCorner} ${rCorner} 0 0 1 ${rCorner} ${topY} L ${cx - bumpW} ${topY} C ${cx - 26} ${topY}, ${cx - 30} ${apexY}, ${cx} ${apexY} C ${cx + 30} ${apexY}, ${cx + 26} ${topY}, ${cx + bumpW} ${topY} L ${W - rCorner} ${topY} A ${rCorner} ${rCorner} 0 0 1 ${W} ${topY + rCorner} L ${W} 130 L 0 130 Z`
+
+  const strokeD = `M 0.5 ${topY + rCorner} A ${rCorner} ${rCorner} 0 0 1 ${rCorner} ${topY + 0.5} L ${cx - bumpW} ${topY + 0.5} C ${cx - 26} ${topY + 0.5}, ${cx - 30} ${apexY + 0.5}, ${cx} ${apexY + 0.5} C ${cx + 30} ${apexY + 0.5}, ${cx + 26} ${topY + 0.5}, ${cx + bumpW} ${topY + 0.5} L ${W - rCorner} ${topY + 0.5} A ${rCorner} ${rCorner} 0 0 1 ${W - 0.5} ${topY + rCorner}`
+
   return (
     <div className="floating-nav-wrapper">
-      <nav className="floating-bottom-nav">
-        {leftTabs.map(({ id, label, icon: Icon }) => {
-          const isActive = currentTab === id
-          return (
-            <button
-              key={id}
-              onClick={() => handleTabClick(id)}
-              className={`nav-tab-btn ${isActive ? 'active' : ''}`}
-              aria-label={label}
-            >
-              <Icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
-              <span className="nav-tab-label">{label}</span>
-            </button>
-          )
-        })}
+      <nav ref={containerRef} className="floating-bottom-nav">
+        {/* SVG curved continuous backdrop */}
+        <svg
+          className="nav-curved-svg"
+          viewBox={`0 0 ${W} 130`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="nav-grad-dark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#151b27" stopOpacity="0.94" />
+              <stop offset="100%" stopColor="#080b10" stopOpacity="0.98" />
+            </linearGradient>
+            <linearGradient id="nav-grad-light" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+              <stop offset="100%" stopColor="#f3f4f6" stopOpacity="0.99" />
+            </linearGradient>
+          </defs>
+          <path d={pathD} className="nav-svg-fill" />
+          <path d={strokeD} className="nav-svg-stroke" fill="none" strokeWidth="1" />
+        </svg>
 
-        {/* Center elevated button: FitCoach IA (Fitness Park Style) */}
-        <div className="center-tab-wrapper">
-          <button
-            onClick={() => handleTabClick('coach')}
-            className={`center-action-btn ${isCoachActive ? 'active' : ''}`}
-            aria-label="FitCoach IA"
-            title="FitCoach IA"
-          >
-            <Sparkles size={28} strokeWidth={2.4} />
-          </button>
+        <div className="nav-content-row">
+          {leftTabs.map(({ id, label, icon: Icon }) => {
+            const isActive = currentTab === id
+            return (
+              <button
+                key={id}
+                onClick={() => handleTabClick(id)}
+                className={`nav-tab-btn ${isActive ? 'active' : ''}`}
+                aria-label={label}
+              >
+                <Icon size={22} strokeWidth={isActive ? 2.4 : 1.8} />
+                <span className="nav-tab-label">{label}</span>
+              </button>
+            )
+          })}
+
+          {/* Center elevated button (FitCoach IA / Fitness Park Style) */}
+          <div className="center-tab-wrapper">
+            <button
+              onClick={() => handleTabClick('coach')}
+              className={`center-action-btn ${isCoachActive ? 'active' : ''}`}
+              aria-label="FitCoach IA"
+              title="FitCoach IA"
+            >
+              <Sparkles size={26} strokeWidth={2.4} />
+            </button>
+          </div>
+
+          {rightTabs.map(({ id, label, icon: Icon }) => {
+            const isActive = currentTab === id
+            return (
+              <button
+                key={id}
+                onClick={() => handleTabClick(id)}
+                className={`nav-tab-btn ${isActive ? 'active' : ''}`}
+                aria-label={label}
+              >
+                <Icon size={22} strokeWidth={isActive ? 2.4 : 1.8} />
+                <span className="nav-tab-label">{label}</span>
+              </button>
+            )
+          })}
         </div>
-
-        {rightTabs.map(({ id, label, icon: Icon }) => {
-          const isActive = currentTab === id
-          return (
-            <button
-              key={id}
-              onClick={() => handleTabClick(id)}
-              className={`nav-tab-btn ${isActive ? 'active' : ''}`}
-              aria-label={label}
-            >
-              <Icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
-              <span className="nav-tab-label">{label}</span>
-            </button>
-          )
-        })}
       </nav>
     </div>
   )
