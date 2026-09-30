@@ -294,11 +294,21 @@ function App() {
     return <Onboarding />
   }
 
+  // Reset scroll to top when page changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [currentPage])
+
   // Navegación simple entre páginas
   const navigateTo = (page) => {
     setPreviousPage(currentPage)
     setCurrentPage(page)
     setIsWorkoutActive(false)
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
   }
 
   let page

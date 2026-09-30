@@ -144,6 +144,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const { vibrateTap, vibrateSuccess, vibrateTimerComplete, unlockAudio } = useHaptic()
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
     if (view === 'active') {
       requestWakeLock()
       unlockAudio?.()

@@ -52,6 +52,12 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     }
   }, [initialTab])
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [activeMainTab])
+
   const [goals, setGoals] = useState({ calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
   const [goalsProgress, setGoalsProgress] = useState(null)
   const [editingGoals, setEditingGoals] = useState(false)
