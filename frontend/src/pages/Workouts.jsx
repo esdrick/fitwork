@@ -36,7 +36,8 @@ import {
   ArrowLeftRight,
   Search,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  Info
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
