@@ -140,7 +140,20 @@ export default function Workouts({ navigateTo, onLogout }) {
   }, [user?.active_routine_id])
 
   const { theme, toggleTheme } = useTheme()
-  const [timerRunning, setTimerRunning] = useState(false)
+  const [showManualTimer, setShowManualTimer] = useState(false)
+  const [manualTimerElapsed, setManualTimerElapsed] = useState(0)
+  const [manualTimerRunning, setManualTimerRunning] = useState(false)
+
+  useEffect(() => {
+    let interval = null
+    if (manualTimerRunning) {
+      interval = setInterval(() => setManualTimerElapsed(p => p + 1), 1000)
+    }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [manualTimerRunning])
+
   const [exerciseSets, setExerciseSets] = useState({})
   const [activeExercises, setActiveExercises] = useState([])
   const [allWorkoutsHistory, setAllWorkoutsHistory] = useState([])
@@ -1457,17 +1470,38 @@ export default function Workouts({ navigateTo, onLogout }) {
           </div>
         </div>
 
-        <RestTimer
-          isRunning={timerRunning}
-          onToggle={() => setTimerRunning(p => !p)}
-          onReset={() => setTimerRunning(false)}
-        />
+        {/* Helper Action Bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0 8px' }}>
+          <button
+            type="button"
+            onClick={() => setShowManualTimer(true)}
+            style={{
+              background: manualTimerRunning ? 'rgba(200, 169, 110, 0.15)' : 'var(--gray-800)',
+              border: manualTimerRunning ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+              color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-300)',
+              borderRadius: '8px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer'
+            }}
+          >
+            <Timer size={13} style={{ color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-400)' }} />
+            <span>
+              {manualTimerRunning
+                ? `Cronómetro: ${String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:${String(manualTimerElapsed % 60).padStart(2, '0')}`
+                : 'Cronómetro manual'
+              }
+            </span>
+          </button>
 
-        <div style={{textAlign:'right',marginBottom:4}}>
           <button
             type="button"
             onClick={() => setShowRpeGuide(true)}
-            style={{background:'none',border:'none',color:'var(--gray-400)',fontSize:'12px',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:4,padding:'4px 0'}}
+            style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
           >
             <HelpCircle size={13} />
             ¿Qué es RPE?
@@ -2089,6 +2123,84 @@ export default function Workouts({ navigateTo, onLogout }) {
                     )
                   })
                 )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showManualTimer && (
+          <div className="modal-overlay" onClick={() => setShowManualTimer(false)}>
+            <div className="modal" style={{ maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 16 }} onClick={e => e.stopPropagation()}>
+              <div className="modal-header" style={{ marginBottom: 0 }}>
+                <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
+                  <Timer size={16} color="var(--gold)" />
+                  CRONÓMETRO MANUAL
+                </h2>
+                <button type="button" onClick={() => setShowManualTimer(false)} className="icon-btn"><X size={18} /></button>
+              </div>
+
+              <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 52, fontWeight: 700, color: manualTimerRunning ? 'var(--gold)' : 'var(--white)', letterSpacing: 2 }}>
+                  {String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:{String(manualTimerElapsed % 60).padStart(2, '0')}
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
+                  Útil para planchas, isométricos, descansos libres o cardio
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => setManualTimerRunning(p => !p)}
+                  className="btn"
+                  style={{
+                    flex: 2,
+                    background: manualTimerRunning ? 'rgba(200, 169, 110, 0.2)' : 'var(--gold)',
+                    color: manualTimerRunning ? 'var(--gold)' : 'var(--black)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6
+                  }}
+                >
+                  {manualTimerRunning ? <><Pause size={16} /> Pausar</> : <><Play size={16} fill="currentColor" /> Iniciar</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setManualTimerRunning(false); setManualTimerElapsed(0); }}
+                  className="btn btn-secondary"
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                >
+                  <RotateCcw size={15} /> 00:00
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                {[
+                  { label: '30s', sec: 30 },
+                  { label: '1m', sec: 60 },
+                  { label: '2m', sec: 120 },
+                  { label: '3m', sec: 180 },
+                ].map(({ label, sec }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => { setManualTimerElapsed(sec); setManualTimerRunning(true); }}
+                    style={{
+                      cursor: 'pointer',
+                      background: 'var(--gray-800)',
+                      border: '1px solid var(--gray-700)',
+                      borderRadius: 6,
+                      padding: '6px 4px',
+                      color: 'var(--gold)',
+                      fontWeight: 700,
+                      fontSize: 12,
+                      textAlign: 'center'
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
