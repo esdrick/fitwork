@@ -37,13 +37,13 @@ function getEquipmentIcon(iconName) {
 }
 
 export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
-  if (!exercise) return null
-
-  const info = getExerciseGuideInfo(exercise)
   const [isPlayingVideo, setIsPlayingVideo] = useState(false)
   const [mediaTab, setMediaTab] = useState('gif')
   const [imageError, setImageError] = useState(false)
 
+  if (!exercise) return null
+
+  const info = getExerciseGuideInfo(exercise)
   const youtubeId = exercise.youtube_video_id || info?.youtubeVideoId
   const gifUrl = !imageError ? (exercise.gif_url || info?.gifUrl) : null
   const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(exercise.name + ' tecnica gym ejecucion')}`

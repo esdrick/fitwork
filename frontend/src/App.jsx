@@ -283,6 +283,13 @@ function App() {
   const [previousPage, setPreviousPage] = useState('dashboard')
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
 
+  // Reset scroll to top when page changes (Must be declared before any early return)
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [currentPage])
+
   if (loading) {
     return <PageSkeleton onRefresh={retryAuth} />
   }
@@ -302,13 +309,6 @@ function App() {
   if (!user?.onboarding_completed) {
     return <Onboarding />
   }
-
-  // Reset scroll to top when page changes
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    document.documentElement.scrollTop = 0
-    document.body.scrollTop = 0
-  }, [currentPage])
 
   // Navegación simple entre páginas
   const navigateTo = (page) => {
