@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '@/services/workouts'
 import { routineService, DAYS_OF_WEEK } from '@/services/routines'
-import { exerciseService } from '@/services/exercises'
+import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import {
   Dumbbell,
@@ -31,7 +31,11 @@ import {
   Sun,
   Moon,
   Video,
-  HelpCircle
+  HelpCircle,
+  ArrowLeftRight,
+  Search,
+  Sparkles,
+  RefreshCw
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
@@ -138,6 +142,9 @@ export default function Workouts({ navigateTo, onLogout }) {
   const { theme, toggleTheme } = useTheme()
   const [timerRunning, setTimerRunning] = useState(false)
   const [exerciseSets, setExerciseSets] = useState({})
+  const [activeExercises, setActiveExercises] = useState([])
+  const [allWorkoutsHistory, setAllWorkoutsHistory] = useState([])
+  const [swapModal, setSwapModal] = useState({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
   const [showRpeGuide, setShowRpeGuide] = useState(false)
   const [workoutStartTime, setWorkoutStartTime] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -202,7 +209,7 @@ export default function Workouts({ navigateTo, onLogout }) {
 
   useEffect(() => { loadData() }, [weekOffset])
 
-  const persistProgress = (nextSets, targetDate = workoutTargetDate, routine = selectedRoutine, startTime = workoutStartTime, activeWkId = activeWorkout?.id) => {
+  const persistProgress = (nextSets, targetDate = workoutTargetDate, routine = selectedRoutine, startTime = workoutStartTime, activeWkId = activeWorkout?.id, currentActiveExercises = activeExercises) => {
     if (!routine || !nextSets || Object.keys(nextSets).length === 0) return
     const dateKey = (targetDate || new Date()).toDateString()
     const saved = {
@@ -210,7 +217,8 @@ export default function Workouts({ navigateTo, onLogout }) {
       startTime: startTime ? (startTime instanceof Date ? startTime.toISOString() : startTime) : null,
       exerciseSets: nextSets,
       activeWorkoutId: activeWkId ?? null,
-      targetDate: targetDate ? (targetDate instanceof Date ? targetDate.toISOString() : targetDate) : null
+      targetDate: targetDate ? (targetDate instanceof Date ? targetDate.toISOString() : targetDate) : null,
+      activeExercises: currentActiveExercises || []
     }
     const raw = localStorage.getItem('workoutInProgress')
     let all = {}
@@ -246,7 +254,7 @@ export default function Workouts({ navigateTo, onLogout }) {
   useEffect(() => {
     if (view !== 'active' || !selectedRoutine || Object.keys(exerciseSets).length === 0) return
     persistProgress(exerciseSets)
-  }, [exerciseSets, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
+  }, [exerciseSets, activeExercises, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
 
   const parseRoutines = (routinesData) => routinesData.map(r => {
     try {
@@ -262,22 +270,27 @@ export default function Workouts({ navigateTo, onLogout }) {
       const weekRange = getWeekRange(new Date())
       weekRange.startDate.setDate(weekRange.startDate.getDate() + weekOffset * 7)
       weekRange.endDate.setDate(weekRange.endDate.getDate() + weekOffset * 7)
-      const [workoutsData, routinesData, exercisesData] = await Promise.all([
+      const [workoutsData, allWorkouts, routinesData, exercisesData] = await Promise.all([
         workoutService.getByDateRange(weekRange.startDate.toISOString(), weekRange.endDate.toISOString()),
+        workoutService.getAll().catch(() => []),
         routineService.getAll(),
         exerciseService.getAll()
       ])
       setWorkouts(workoutsData)
+      setAllWorkoutsHistory(allWorkouts || [])
       setRoutines(parseRoutines(routinesData))
       setExercises(exercisesData)
       cacheSet('workouts_w' + weekOffset, workoutsData)
+      cacheSet('all_workouts_history', allWorkouts || [])
       cacheSet('routines_raw', routinesData)
       cacheSet('exercises', exercisesData)
     } catch {
       const cw = cacheGet('workouts_w' + weekOffset)
+      const ca = cacheGet('all_workouts_history')
       const cr = cacheGet('routines_raw')
       const ce = cacheGet('exercises')
       if (cw) setWorkouts(cw)
+      if (ca) setAllWorkoutsHistory(ca)
       if (cr) setRoutines(parseRoutines(cr))
       if (ce) setExercises(ce)
       if (!cw && !cr) setError('Error al cargar datos')
@@ -293,6 +306,33 @@ export default function Workouts({ navigateTo, onLogout }) {
     const today = new Date()
     return workouts.find(w => new Date(w.date).toDateString() === today.toDateString())
   }
+
+  // Get the most recent load / reps for an exercise from workout history
+  const getLastPerformanceForExercise = useCallback((exerciseId) => {
+    if (!exerciseId) return null
+    const eid = parseInt(exerciseId)
+    const historyList = (allWorkoutsHistory && allWorkoutsHistory.length > 0) ? allWorkoutsHistory : (workouts || [])
+    for (const w of historyList) {
+      const foundEx = w.exercises?.find(e => parseInt(e.exercise_id || e.exercise?.id) === eid)
+      if (foundEx && foundEx.sets?.length > 0) {
+        const validSets = foundEx.sets.filter(s => (s.weight !== undefined && s.weight !== null && s.weight !== '') || (s.reps && parseInt(s.reps) > 0))
+        if (validSets.length > 0) {
+          const maxWeightSet = validSets.reduce((max, s) => (parseFloat(s.weight) || 0) > (parseFloat(max.weight) || 0) ? s : max, validSets[0])
+          const lastSet = validSets[validSets.length - 1]
+          return {
+            lastWeight: lastSet.weight,
+            lastReps: lastSet.reps,
+            maxWeight: maxWeightSet.weight,
+            rpe: lastSet.rpe,
+            date: w.date,
+            setsCount: validSets.length,
+            sets: validSets
+          }
+        }
+      }
+    }
+    return null
+  }, [allWorkoutsHistory, workouts])
 
   const startWorkout = (routine, targetDate = new Date()) => {
     const dayOfWeek = getDayOfWeek(targetDate)
@@ -310,23 +350,46 @@ export default function Workouts({ navigateTo, onLogout }) {
     setWorkoutTargetDate(targetDate)
     const sTime = new Date()
     setWorkoutStartTime(sTime)
+
+    const initialActiveExercises = dayEx.map((ex, i) => ({
+      ...ex,
+      exercise_id: parseInt(ex.exercise_id),
+      original_exercise_id: parseInt(ex.exercise_id),
+      is_substituted: false,
+      order: i
+    }))
+    setActiveExercises(initialActiveExercises)
+
     const init = {}
-    dayEx.forEach((ex, i) => {
+    initialActiveExercises.forEach((ex, i) => {
       if (isCardioEx(ex.exercise_id)) {
         init[i] = [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
       } else {
+        const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
         const count = parseInt(ex.sets) || 1
-        init[i] = Array.from({ length: count }, () => ({
-          reps: ex.reps || 10,
-          weight: '',
-          rpe: '',
-          completed: false
-        }))
+        if (lastPerf && lastPerf.sets && lastPerf.sets.length > 0) {
+          init[i] = Array.from({ length: count }, (_, si) => {
+            const prevSet = lastPerf.sets[si] || lastPerf.sets[lastPerf.sets.length - 1]
+            return {
+              reps: prevSet?.reps || ex.reps || 10,
+              weight: prevSet?.weight !== undefined && prevSet?.weight !== null && prevSet?.weight !== '' ? String(prevSet.weight) : '',
+              rpe: '',
+              completed: false
+            }
+          })
+        } else {
+          init[i] = Array.from({ length: count }, () => ({
+            reps: ex.reps || 10,
+            weight: '',
+            rpe: '',
+            completed: false
+          }))
+        }
       }
     })
     setExerciseSets(init)
-    setActiveWorkout({ routine_id: routine.id, exercises: dayEx.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
-    persistProgress(init, targetDate, routine, sTime, null)
+    setActiveWorkout({ routine_id: routine.id, exercises: initialActiveExercises.map((ex,i) => ({ exercise_id: ex.exercise_id, order: i, sets: [] })) })
+    persistProgress(init, targetDate, routine, sTime, null, initialActiveExercises)
     setView('active')
   }
 
@@ -349,23 +412,33 @@ export default function Workouts({ navigateTo, onLogout }) {
     const todayEx = selectedRoutine.schedule?.[workoutDayOfWeek] || []
     setWorkoutTargetDate(workoutDate)
     setActiveWorkout({ id: workoutDetail.id, routine_id: workoutDetail.routine_id, date: workoutDetail.date, duration_minutes: workoutDetail.duration_minutes, exercises: workoutDetail.exercises })
+    
+    // Map workout detail exercises to activeExercises
+    const loadedActive = (workoutDetail.exercises || []).map((we, i) => {
+      const eid = parseInt(we.exercise_id || we.exercise?.id)
+      const matchingSchedule = todayEx.find(re => parseInt(re.exercise_id) === eid) || todayEx[i]
+      const origId = matchingSchedule ? parseInt(matchingSchedule.exercise_id) : eid
+      return {
+        ...(matchingSchedule || {}),
+        exercise_id: eid,
+        original_exercise_id: origId,
+        is_substituted: origId !== eid,
+        sets: we.sets?.length || matchingSchedule?.sets || 3,
+        reps: we.sets?.[0]?.reps || matchingSchedule?.reps || 10,
+        rest_seconds: matchingSchedule?.rest_seconds || 60,
+        order: i
+      }
+    })
+    setActiveExercises(loadedActive.length > 0 ? loadedActive : todayEx.map((ex, i) => ({
+      ...ex, exercise_id: parseInt(ex.exercise_id), original_exercise_id: parseInt(ex.exercise_id), is_substituted: false, order: i
+    })))
+
     const loaded = {}
     workoutDetail.exercises?.forEach((ex, exIdx) => {
       const eid = ex.exercise_id || ex.exercise?.id
-      const ri = todayEx.findIndex(re => parseInt(re.exercise_id) === parseInt(eid))
-      if (ri !== -1) {
-        loaded[ri] = isCardioEx(eid)
-          ? [{ duration_minutes: ex.sets?.[0]?.reps || todayEx[ri]?.duration_minutes || 30, completed: false }]
-          : ex.sets?.map(s => ({ reps: s.reps, weight: s.weight, rpe: s.rpe || '', completed: false })) || []
-      }
-    })
-    todayEx.forEach((ex, i) => {
-      if (!loaded[i]) {
-        const count = parseInt(ex.sets) || 1
-        loaded[i] = isCardioEx(ex.exercise_id)
-          ? [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
-          : Array.from({ length: count }, () => ({ reps: ex.reps || 10, weight: '', rpe: '', completed: false }))
-      }
+      loaded[exIdx] = isCardioEx(eid)
+        ? [{ duration_minutes: ex.sets?.[0]?.reps || 30, completed: false }]
+        : ex.sets?.map(s => ({ reps: s.reps, weight: s.weight, rpe: s.rpe || '', completed: false })) || []
     })
     setExerciseSets(loaded)
     setWorkoutStartTime(null)
@@ -379,7 +452,24 @@ export default function Workouts({ navigateTo, onLogout }) {
     setSelectedRoutine(routine)
     setExerciseSets(progress.exerciseSets)
     setWorkoutStartTime(progress.startTime ? new Date(progress.startTime) : null)
-    setWorkoutTargetDate(progress.targetDate ? new Date(progress.targetDate) : null)
+    const targetD = progress.targetDate ? new Date(progress.targetDate) : null
+    setWorkoutTargetDate(targetD)
+
+    // Restore activeExercises if saved, otherwise fallback to routine schedule
+    const dayOfWeek = getDayOfWeek(targetD || new Date())
+    const dayEx = routine.schedule?.[dayOfWeek] || []
+    if (progress.activeExercises && progress.activeExercises.length > 0) {
+      setActiveExercises(progress.activeExercises)
+    } else {
+      setActiveExercises(dayEx.map((ex, i) => ({
+        ...ex,
+        exercise_id: parseInt(ex.exercise_id),
+        original_exercise_id: parseInt(ex.exercise_id),
+        is_substituted: false,
+        order: i
+      })))
+    }
+
     setActiveWorkout(progress.activeWorkoutId
       ? { id: progress.activeWorkoutId, routine_id: routine.id }
       : { routine_id: routine.id, exercises: [] })
@@ -413,6 +503,157 @@ export default function Workouts({ navigateTo, onLogout }) {
     catch { setError('Error al eliminar') }
   }
 
+  const openSwapModal = (ei) => {
+    const currentEx = activeExercises[ei]
+    const currentMuscleGroup = getExerciseMuscleGroup(currentEx?.exercise_id) || ''
+    setSwapModal({
+      isOpen: true,
+      exerciseIndex: ei,
+      search: '',
+      selectedMuscleGroup: currentMuscleGroup
+    })
+  }
+
+  const handleSwapExercise = (newExercise) => {
+    if (swapModal.exerciseIndex === null) return
+    const ei = swapModal.exerciseIndex
+    const currentActive = activeExercises[ei]
+    const newExId = parseInt(newExercise.id)
+    const origId = currentActive.original_exercise_id || currentActive.exercise_id
+    const isSubstituted = newExId !== parseInt(origId)
+
+    const updatedExercise = {
+      ...currentActive,
+      exercise_id: newExId,
+      original_exercise_id: origId,
+      is_substituted: isSubstituted,
+    }
+
+    const newActiveExercises = [...activeExercises]
+    newActiveExercises[ei] = updatedExercise
+    setActiveExercises(newActiveExercises)
+
+    // Check last performance for the NEW exercise
+    const lastPerf = getLastPerformanceForExercise(newExId)
+    const count = parseInt(updatedExercise.sets) || (exerciseSets[ei]?.length || 3)
+
+    let newSets = []
+    if (isCardioEx(newExId)) {
+      newSets = [{ duration_minutes: updatedExercise.duration_minutes || 30, completed: false }]
+    } else if (lastPerf && lastPerf.sets && lastPerf.sets.length > 0) {
+      newSets = Array.from({ length: count }, (_, idx) => {
+        const matchingPrevSet = lastPerf.sets[idx] || lastPerf.sets[lastPerf.sets.length - 1]
+        return {
+          reps: matchingPrevSet?.reps || updatedExercise.reps || 10,
+          weight: matchingPrevSet?.weight !== undefined && matchingPrevSet?.weight !== null && matchingPrevSet?.weight !== '' ? String(matchingPrevSet.weight) : '',
+          rpe: '',
+          completed: false
+        }
+      })
+    } else {
+      newSets = Array.from({ length: count }, () => ({
+        reps: updatedExercise.reps || 10,
+        weight: '',
+        rpe: '',
+        completed: false
+      }))
+    }
+
+    const nextExerciseSets = { ...exerciseSets, [ei]: newSets }
+    setExerciseSets(nextExerciseSets)
+    persistProgress(nextExerciseSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
+    setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
+  }
+
+  const handleRevertExercise = (ei) => {
+    const currentActive = activeExercises[ei]
+    if (!currentActive?.is_substituted || !currentActive?.original_exercise_id) return
+    const origId = currentActive.original_exercise_id
+    const origExObj = exercises.find(e => e.id === origId)
+    if (origExObj) {
+      setSwapModal(prev => ({ ...prev, exerciseIndex: ei }))
+      // Perform revert
+      const updatedExercise = {
+        ...currentActive,
+        exercise_id: origId,
+        original_exercise_id: origId,
+        is_substituted: false,
+      }
+
+      const newActiveExercises = [...activeExercises]
+      newActiveExercises[ei] = updatedExercise
+      setActiveExercises(newActiveExercises)
+
+      const lastPerf = getLastPerformanceForExercise(origId)
+      const count = parseInt(updatedExercise.sets) || (exerciseSets[ei]?.length || 3)
+
+      let newSets = []
+      if (isCardioEx(origId)) {
+        newSets = [{ duration_minutes: updatedExercise.duration_minutes || 30, completed: false }]
+      } else if (lastPerf && lastPerf.sets && lastPerf.sets.length > 0) {
+        newSets = Array.from({ length: count }, (_, idx) => {
+          const matchingPrevSet = lastPerf.sets[idx] || lastPerf.sets[lastPerf.sets.length - 1]
+          return {
+            reps: matchingPrevSet?.reps || updatedExercise.reps || 10,
+            weight: matchingPrevSet?.weight !== undefined && matchingPrevSet?.weight !== null && matchingPrevSet?.weight !== '' ? String(matchingPrevSet.weight) : '',
+            rpe: '',
+            completed: false
+          }
+        })
+      } else {
+        newSets = Array.from({ length: count }, () => ({
+          reps: updatedExercise.reps || 10,
+          weight: '',
+          rpe: '',
+          completed: false
+        }))
+      }
+
+      const nextExerciseSets = { ...exerciseSets, [ei]: newSets }
+      setExerciseSets(nextExerciseSets)
+      persistProgress(nextExerciseSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
+    }
+  }
+
+  const copyFirstSetToAll = (ei) => {
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      if (!cur.length) return p
+      const base = cur[0]
+      const baseWeight = base.weight !== undefined && base.weight !== null ? String(base.weight) : ''
+      const baseReps = base.reps || 10
+      const updated = cur.map((s, idx) => {
+        if (idx === 0) return s
+        return {
+          ...s,
+          weight: baseWeight !== '' ? baseWeight : s.weight,
+          reps: baseReps || s.reps
+        }
+      })
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
+  }
+
+  const applyLastPerformanceToAll = (ei, lastPerf, targetReps) => {
+    if (!lastPerf) return
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const updated = cur.map((s, idx) => {
+        const matchingPrev = lastPerf.sets?.[idx] || lastPerf.sets?.[lastPerf.sets.length - 1]
+        return {
+          ...s,
+          weight: matchingPrev?.weight !== undefined && matchingPrev?.weight !== null ? String(matchingPrev.weight) : (lastPerf.lastWeight !== undefined ? String(lastPerf.lastWeight) : s.weight),
+          reps: matchingPrev?.reps || lastPerf.lastReps || targetReps || s.reps || 10
+        }
+      })
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
+  }
+
   const addSet = (ei) => {
     setExerciseSets(p => {
       const cur = p[ei] || []
@@ -433,13 +674,52 @@ export default function Workouts({ navigateTo, onLogout }) {
   }
   const toggleSetComplete = (ei, si) => {
     const cur = exerciseSets[ei] || []
-    const wasCompleted = !!cur[si]?.completed
+    const currentSet = cur[si] || {}
+    const wasCompleted = !!currentSet.completed
     const nextCompleted = !wasCompleted
-    updateSet(ei, si, 'completed', nextCompleted)
-    if (nextCompleted) {
-      const activeDayOfWeek = getDayOfWeek(workoutTargetDate || new Date())
-      const ex = selectedRoutine?.schedule?.[activeDayOfWeek]?.[ei]
 
+    const ex = activeExercises[ei] || selectedRoutine?.schedule?.[getDayOfWeek(workoutTargetDate || new Date())]?.[ei]
+    const lastPerf = getLastPerformanceForExercise(ex?.exercise_id)
+
+    setExerciseSets(p => {
+      const list = p[ei] || []
+      const updated = list.map((s, i) => {
+        if (i !== si) return s
+        if (!wasCompleted) {
+          // 1-Tap Auto-fill: Resolve ghost weight & reps if empty
+          let resolvedWeight = s.weight
+          if (resolvedWeight === '' || resolvedWeight === undefined || resolvedWeight === null) {
+            for (let prevIdx = si - 1; prevIdx >= 0; prevIdx--) {
+              if (list[prevIdx]?.weight !== '' && list[prevIdx]?.weight !== undefined && list[prevIdx]?.weight !== null) {
+                resolvedWeight = String(list[prevIdx].weight)
+                break
+              }
+            }
+            if (resolvedWeight === '' && lastPerf?.lastWeight !== undefined && lastPerf?.lastWeight !== null) {
+              resolvedWeight = String(lastPerf.lastWeight)
+            }
+          }
+
+          let resolvedReps = s.reps
+          if (resolvedReps === '' || resolvedReps === undefined || resolvedReps === null) {
+            resolvedReps = list[si - 1]?.reps || lastPerf?.lastReps || ex?.reps || 10
+          }
+
+          return {
+            ...s,
+            weight: resolvedWeight,
+            reps: resolvedReps,
+            completed: true
+          }
+        }
+        return { ...s, completed: false }
+      })
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
+
+    if (nextCompleted) {
       // Iniciar cronómetro de descanso dinámico
       const targetRest = parseInt(ex?.rest_seconds) || 60
       setTotalRestSeconds(targetRest)
@@ -461,6 +741,44 @@ export default function Workouts({ navigateTo, onLogout }) {
     })
   }
 
+  const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
+    if (!lastPerf || lastPerf.lastWeight === undefined || lastPerf.lastWeight === null) {
+      return {
+        type: 'initial',
+        title: 'Primera sesión',
+        text: 'Empieza con una carga moderada para calibrar tu esfuerzo (RPE 7–8).'
+      }
+    }
+    const targetReps = parseInt(ex.reps) || 10
+    const lastWeight = parseFloat(lastPerf.lastWeight) || 0
+    const lastReps = parseInt(lastPerf.lastReps) || 0
+    const lastRpe = parseFloat(lastPerf.lastRpe) || 8
+
+    if (lastReps >= targetReps) {
+      const step = lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5
+      const nextWeight = Math.round((lastWeight + step) * 10) / 10
+      if (lastRpe <= 8) {
+        return {
+          type: 'increase_weight',
+          title: '¡Listo para subir!',
+          text: `Sesión previa cumplida (${lastWeight} kg × ${lastReps}). Intenta ${targetReps} reps con ${nextWeight} kg (+${step} kg) o busca ${lastReps + 1} reps.`
+        }
+      } else {
+        return {
+          type: 'increase_reps',
+          title: 'Sobrecarga en repeticiones',
+          text: `Mantén ${lastWeight} kg e intenta añadir 1 rep (objetivo: ${lastReps + 1} reps con buena técnica).`
+        }
+      }
+    } else {
+      return {
+        type: 'consolidate',
+        title: 'Consolidar carga',
+        text: `Último registro: ${lastWeight} kg × ${lastReps} reps. Hoy busca llegar a las ${targetReps} reps antes de subir peso.`
+      }
+    }
+  }
+
   // Converts a Date to a local datetime string without timezone offset
   // so PostgreSQL TIMESTAMP WITHOUT TIME ZONE stores the correct local day.
   const toLocalISOString = (date) => {
@@ -471,9 +789,10 @@ export default function Workouts({ navigateTo, onLogout }) {
   const saveWorkout = async () => {
     const targetDate = workoutTargetDate || new Date()
     const targetDay = getDayOfWeek(targetDate)
-    const todayEx = selectedRoutine.schedule[targetDay]
     const isEditing = activeWorkout?.id != null
-    const wkExercises = todayEx.map((ex, i) => {
+    const exercisesToSave = activeExercises.length > 0 ? activeExercises : (selectedRoutine.schedule[targetDay] || [])
+
+    const wkExercises = exercisesToSave.map((ex, i) => {
       const sets = exerciseSets[i] || []
       let toInclude
       if (isCardioEx(ex.exercise_id)) {
@@ -487,6 +806,7 @@ export default function Workouts({ navigateTo, onLogout }) {
       }
       return { exercise_id: parseInt(ex.exercise_id), order: i, sets: toInclude }
     }).filter(ex => ex.sets.length > 0)
+
     if (!wkExercises.length) { setError('Completa al menos un set para guardar'); return }
     setSaving(true)
     try {
@@ -506,7 +826,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         return next
       })
       await loadData()
-      setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
+      setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       const newCount = (workouts.length || 0) + (isEditing ? 0 : 1)
       const msg = getCompletionMsg(newCount)
       setSuccessMessage(msg)
@@ -520,7 +840,7 @@ export default function Workouts({ navigateTo, onLogout }) {
           localStorage.setItem('workoutInProgress', JSON.stringify(next))
           return next
         })
-        setView('list'); setActiveWorkout(null); setExerciseSets({}); setWorkoutStartTime(null)
+        setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       } else {
         setError(err.response?.data?.detail || 'Error al guardar')
       }
@@ -1003,9 +1323,51 @@ export default function Workouts({ navigateTo, onLogout }) {
     if (!selectedRoutine) return null
     const activeDate = workoutTargetDate || new Date()
     const activeDayOfWeek = getDayOfWeek(activeDate)
-    const todayEx = selectedRoutine.schedule?.[activeDayOfWeek] || []
+    const todayEx = activeExercises.length > 0 ? activeExercises : (selectedRoutine.schedule?.[activeDayOfWeek] || [])
     const elapsed = workoutStartTime ? Math.floor((new Date() - workoutStartTime) / 60000) : 0
     const isPastDay = activeDate.toDateString() !== new Date().toDateString()
+
+    // Real-time HUD & Focus Target calculations
+    let totalSetsCount = 0
+    let completedSetsCount = 0
+    let totalVolumeKg = 0
+    let completedExercisesCount = 0
+    let firstPendingEi = -1
+    let firstPendingSi = -1
+
+    todayEx.forEach((ex, ei) => {
+      const sets = exerciseSets[ei] || []
+      const cardio = isCardioEx(ex.exercise_id)
+      const done = sets.filter(s => s.completed).length
+      totalSetsCount += sets.length
+      completedSetsCount += done
+      if (cardio ? sets[0]?.completed : (done > 0 && done >= (parseInt(ex.sets) || sets.length) && sets.every(s => s.completed))) {
+        completedExercisesCount++
+      }
+      sets.forEach(s => {
+        if (s.completed && s.weight && s.reps) {
+          totalVolumeKg += (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0)
+        }
+      })
+
+      if (firstPendingEi === -1) {
+        const sIdx = sets.findIndex(s => !s.completed)
+        if (sIdx !== -1) {
+          firstPendingEi = ei
+          firstPendingSi = sIdx
+        }
+      }
+    })
+
+    const workoutPct = totalSetsCount > 0 ? Math.round((completedSetsCount / totalSetsCount) * 100) : 0
+    const remainingExercises = Math.max(0, todayEx.length - completedExercisesCount)
+    const currentWeekWorkoutsCount = (workouts || []).length + (activeWorkout?.id ? 0 : 1)
+
+    const filteredSwapExercises = exercises.filter(ex => {
+      const searchMatch = !swapModal.search || ex.name.toLowerCase().includes(swapModal.search.toLowerCase())
+      const groupMatch = !swapModal.selectedMuscleGroup || ex.muscle_group === swapModal.selectedMuscleGroup
+      return searchMatch && groupMatch
+    })
 
     return (
       <div className="active-workout-view">
@@ -1021,6 +1383,78 @@ export default function Workouts({ navigateTo, onLogout }) {
           <button className="icon-btn" onClick={pauseWorkout} title="Pausar entrenamiento">
             <X size={18} />
           </button>
+        </div>
+
+        {/* Live Progress & Stats HUD */}
+        <div style={{
+          background: 'var(--gray-900, #161922)',
+          border: '1px solid var(--gray-800)',
+          borderRadius: '12px',
+          padding: '12px 14px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--white)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Trophy size={14} style={{ color: 'var(--gold)' }} />
+              <span>{workoutPct}% COMPLETADO</span>
+              <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--gray-400)' }}>
+                ({completedSetsCount}/{totalSetsCount} series)
+              </span>
+            </div>
+            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gold)' }}>
+              {remainingExercises === 0 ? '🎉 ¡Completado!' : `${remainingExercises} ej. restante${remainingExercises > 1 ? 's' : ''}`}
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div style={{ height: '6px', background: 'var(--gray-800)', borderRadius: '3px', overflow: 'hidden' }}>
+            <div style={{
+              height: '100%',
+              width: `${workoutPct}%`,
+              background: workoutPct === 100 ? '#4caf50' : 'linear-gradient(90deg, #c8a96e, #e2c88f)',
+              borderRadius: '3px',
+              transition: 'width 0.4s ease'
+            }} />
+          </div>
+
+          {/* Live Metrics Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', paddingTop: '2px' }}>
+            <div style={{
+              background: 'var(--gray-800)',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <Flame size={15} style={{ color: '#ff7043', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '9px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase' }}>Volumen Total</div>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)' }}>
+                  {totalVolumeKg > 0 ? `${totalVolumeKg.toLocaleString()} kg` : '0 kg'}
+                </div>
+              </div>
+            </div>
+
+            <div style={{
+              background: 'var(--gray-800)',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
+            }}>
+              <Calendar size={15} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '9px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase' }}>Racha Semanal</div>
+                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)' }}>
+                  Día {currentWeekWorkoutsCount} de la semana 🔥
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <RestTimer
@@ -1048,11 +1482,13 @@ export default function Workouts({ navigateTo, onLogout }) {
             const targetSetsCount = parseInt(ex.sets) || (sets.length > 0 ? sets.length : 1)
             const allDone = cardio ? (sets[0]?.completed) : (done >= targetSetsCount && done > 0 && sets.every(s => s.completed))
             const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
+            const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
+            const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf) : null
 
             return (
               <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
-                <div className="exercise-head">
-                  <div>
+                <div className="exercise-head" style={{ alignItems: 'flex-start' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
                       <span className="exercise-name" style={{marginBottom:0}}>{getExerciseName(ex.exercise_id)}</span>
                       {allDone && (
@@ -1061,6 +1497,89 @@ export default function Workouts({ navigateTo, onLogout }) {
                           COMPLETADO
                         </span>
                       )}
+                      {ex.is_substituted && (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          background: 'rgba(200, 169, 110, 0.15)',
+                          color: 'var(--gold)',
+                          border: '1px solid rgba(200, 169, 110, 0.3)',
+                          padding: '2px 7px',
+                          borderRadius: '6px'
+                        }}>
+                          <ArrowLeftRight size={10} />
+                          Sustituto
+                        </span>
+                      )}
+                    </div>
+
+                    {ex.is_substituted && (
+                      <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span>Original: <strong style={{ color: 'var(--gray-300)' }}>{getExerciseName(ex.original_exercise_id)}</strong></span>
+                        <button
+                          type="button"
+                          onClick={() => handleRevertExercise(ei)}
+                          style={{
+                            background: 'none', border: 'none', color: 'var(--gold)',
+                            fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', padding: 0
+                          }}
+                        >
+                          Restaurar
+                        </button>
+                      </div>
+                    )}
+
+                    {lastPerf && !cardio && (
+                      <div style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '11px',
+                        color: 'var(--gray-400)',
+                        marginTop: '4px',
+                        background: 'rgba(255,255,255,0.04)',
+                        padding: '2px 7px',
+                        borderRadius: '4px'
+                      }}>
+                        <Clock size={11} style={{ color: 'var(--gold)' }} />
+                        <span>Último: <strong style={{ color: 'var(--white)' }}>{lastPerf.lastWeight} kg</strong> × {lastPerf.lastReps} reps</span>
+                      </div>
+                    )}
+
+                    <div className="exercise-rowspec" style={{ marginTop: '3px' }}>
+                      {cardio
+                        ? `${ex.duration_minutes || 30} min objetivo`
+                        : `${ex.sets || 3} series × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s descanso`
+                      }
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => openSwapModal(ei)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          color: 'var(--gold)',
+                          background: 'rgba(200, 169, 110, 0.1)',
+                          border: '1px solid rgba(200, 169, 110, 0.25)',
+                          padding: '3px 7px',
+                          borderRadius: '6px',
+                          cursor: 'pointer'
+                        }}
+                        title="Sustituir por máquina, polea u otro ejercicio"
+                      >
+                        <ArrowLeftRight size={11} />
+                        Cambiar
+                      </button>
                       <a
                         href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
                         target="_blank"
@@ -1071,17 +1590,32 @@ export default function Workouts({ navigateTo, onLogout }) {
                         Ver
                       </a>
                     </div>
-                    <div className="exercise-rowspec">
-                      {cardio
-                        ? `${ex.duration_minutes || 30} min objetivo`
-                        : `${ex.sets} series × ${ex.reps} reps · ${ex.rest_seconds}s descanso`
-                      }
+                    <div className={`sets-count${allDone ? ' done' : ''}`}>
+                      {cardio ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
                     </div>
                   </div>
-                  <div className={`sets-count${allDone ? ' done' : ''}`}>
-                    {cardio ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
-                  </div>
                 </div>
+
+                {prog && (
+                  <div style={{
+                    marginTop: '8px',
+                    marginBottom: '8px',
+                    padding: '7px 10px',
+                    background: 'rgba(200, 169, 110, 0.08)',
+                    borderLeft: '3px solid var(--gold)',
+                    borderRadius: '0 6px 6px 0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '12px'
+                  }}>
+                    <Sparkles size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ color: 'var(--gold)', marginRight: '4px' }}>{prog.title}:</strong>
+                      <span style={{ color: 'var(--gray-300)' }}>{prog.text}</span>
+                    </div>
+                  </div>
+                )}
 
                 {cardio ? (
                   <div style={{display:'flex',gap:'12px',alignItems:'flex-end',padding:'8px 0 4px'}}>
@@ -1117,9 +1651,31 @@ export default function Workouts({ navigateTo, onLogout }) {
                         <span className="col-act"></span>
                       </div>
                     )}
-                    {sets.map((set, si) => (
-                      <div key={si} className={`exercise-row${set.completed ? ' done' : ''}`}>
-                        <div className="exercise-row-num">{si+1}</div>
+                    {sets.map((set, si) => {
+                      const prevWeight = sets[si - 1]?.weight || (si === 0 ? (lastPerf?.lastWeight || '') : '')
+                      const ghostWeight = set.weight !== '' ? '' : prevWeight
+                      const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || lastPerf?.lastReps || ex.reps || 10)
+                      const isTargetSet = ei === firstPendingEi && si === firstPendingSi && !set.completed
+
+                      return (
+                      <div
+                        key={si}
+                        className={`exercise-row${set.completed ? ' done' : ''}`}
+                        style={{
+                          border: isTargetSet ? '1.5px solid var(--gold)' : undefined,
+                          boxShadow: isTargetSet ? '0 0 12px rgba(200, 169, 110, 0.25)' : undefined,
+                          background: isTargetSet ? 'rgba(200, 169, 110, 0.05)' : undefined,
+                          transition: 'all 0.3s ease'
+                        }}
+                      >
+                        <div className="exercise-row-num" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                          <span style={{ color: isTargetSet ? 'var(--gold)' : undefined, fontWeight: isTargetSet ? 800 : undefined }}>{si+1}</span>
+                          {isTargetSet && (
+                            <span style={{ fontSize: '7px', color: 'var(--gold)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.2px', marginTop: '-2px' }}>
+                              FOCO
+                            </span>
+                          )}
+                        </div>
                         {/* Stepper KG */}
                         <div style={{
                           display: 'flex',
@@ -1137,7 +1693,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             disabled={set.completed}
                             onClick={() => {
                               if (set.completed) return
-                              const val = parseFloat(set.weight) || 0
+                              const val = parseFloat(set.weight || ghostWeight) || 0
                               const newVal = Math.max(0, Math.round((val - 2.5) * 10) / 10)
                               updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
                             }}
@@ -1159,10 +1715,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                           <input
                             type="number"
                             step="0.5"
-                            placeholder="—"
+                            placeholder={ghostWeight !== '' && ghostWeight !== undefined ? String(ghostWeight) : '—'}
                             disabled={set.completed}
                             value={set.weight}
                             onChange={e => updateSet(ei, si, 'weight', e.target.value)}
+                            title={set.weight === '' && ghostWeight ? `Sugerido: ${ghostWeight} kg (Toca ✓ para confirmar)` : undefined}
                             style={{
                               textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
@@ -1176,7 +1733,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             disabled={set.completed}
                             onClick={() => {
                               if (set.completed) return
-                              const val = parseFloat(set.weight) || 0
+                              const val = parseFloat(set.weight || ghostWeight) || 0
                               const newVal = Math.round((val + 2.5) * 10) / 10
                               updateSet(ei, si, 'weight', String(newVal))
                             }}
@@ -1214,7 +1771,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             disabled={set.completed}
                             onClick={() => {
                               if (set.completed) return
-                              const val = parseInt(set.reps) || 0
+                              const val = parseInt(set.reps || ghostReps) || 0
                               const newVal = Math.max(1, val - 1)
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
@@ -1235,10 +1792,11 @@ export default function Workouts({ navigateTo, onLogout }) {
                           </button>
                           <input
                             type="number"
-                            placeholder="—"
+                            placeholder={ghostReps !== '' && ghostReps !== undefined ? String(ghostReps) : '—'}
                             disabled={set.completed}
                             value={set.reps}
                             onChange={e => updateSet(ei, si, 'reps', e.target.value)}
+                            title={set.reps === '' && ghostReps ? `Sugerido: ${ghostReps} reps` : undefined}
                             style={{
                               textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
@@ -1252,7 +1810,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             disabled={set.completed}
                             onClick={() => {
                               if (set.completed) return
-                              const val = parseInt(set.reps) || 0
+                              const val = parseInt(set.reps || ghostReps) || 0
                               const newVal = val + 1
                               updateSet(ei, si, 'reps', String(newVal))
                             }}
@@ -1292,7 +1850,58 @@ export default function Workouts({ navigateTo, onLogout }) {
                           </button>
                         )}
                       </div>
-                    ))}
+                    )})}
+
+                    {/* Quick Actions Bar */}
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px', marginBottom: '8px' }}>
+                      {sets.length > 1 && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
+                        <button
+                          type="button"
+                          onClick={() => copyFirstSetToAll(ei)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            color: 'var(--gold)',
+                            background: 'rgba(200, 169, 110, 0.08)',
+                            border: '1px solid rgba(200, 169, 110, 0.25)',
+                            borderRadius: '6px',
+                            padding: '4px 8px',
+                            cursor: 'pointer'
+                          }}
+                          title="Copiar el peso y reps del Set 1 a todas las series"
+                        >
+                          <Sparkles size={11} />
+                          Replicar Serie 1
+                        </button>
+                      )}
+
+                      {lastPerf && (
+                        <button
+                          type="button"
+                          onClick={() => applyLastPerformanceToAll(ei, lastPerf, ex.reps)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            color: 'var(--gray-300)',
+                            background: 'var(--gray-800)',
+                            border: '1px solid var(--gray-700)',
+                            borderRadius: '6px',
+                            padding: '4px 8px',
+                            cursor: 'pointer'
+                          }}
+                          title={`Cargar cargas de la última sesión (${lastPerf.lastWeight} kg)`}
+                        >
+                          <Clock size={11} />
+                          Usar última sesión ({lastPerf.lastWeight} kg)
+                        </button>
+                      )}
+                    </div>
 
                     {allDone && (
                       <div className="exercise-completion-banner">
@@ -1318,6 +1927,169 @@ export default function Workouts({ navigateTo, onLogout }) {
             )
           })}
         </div>
+
+        {/* Swap Exercise Modal */}
+        {swapModal.isOpen && (
+          <div className="modal-overlay" onClick={() => setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })}>
+            <div className="modal" style={{ maxWidth: 440, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+              <div className="modal-header" style={{ marginBottom: 12 }}>
+                <div>
+                  <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
+                    <ArrowLeftRight size={16} color="var(--gold)" />
+                    SUSTITUIR EJERCICIO
+                  </h2>
+                  {swapModal.exerciseIndex !== null && activeExercises[swapModal.exerciseIndex] && (
+                    <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
+                      Reemplazar: <strong style={{ color: 'var(--white)' }}>{getExerciseName(activeExercises[swapModal.exerciseIndex].exercise_id)}</strong>
+                    </p>
+                  )}
+                </div>
+                <button type="button" onClick={() => setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })} className="icon-btn">
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Search Bar */}
+              <div style={{ position: 'relative', marginBottom: 10 }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Buscar máquina, polea o variante..."
+                  value={swapModal.search}
+                  onChange={e => setSwapModal(prev => ({ ...prev, search: e.target.value }))}
+                  style={{ paddingLeft: 32, fontSize: 13 }}
+                  autoFocus
+                />
+                {swapModal.search && (
+                  <button
+                    type="button"
+                    onClick={() => setSwapModal(prev => ({ ...prev, search: '' }))}
+                    style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Muscle Group Filter Chips */}
+              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 8, scrollbarWidth: 'none' }}>
+                <button
+                  type="button"
+                  onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 16,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    border: '1px solid',
+                    cursor: 'pointer',
+                    background: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
+                    color: swapModal.selectedMuscleGroup === '' ? '#000' : 'var(--gray-300)',
+                    borderColor: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
+                  }}
+                >
+                  Todos
+                </button>
+                {MUSCLE_GROUPS.map(mg => {
+                  const isSel = swapModal.selectedMuscleGroup === mg
+                  return (
+                    <button
+                      key={mg}
+                      type="button"
+                      onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 16,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        border: '1px solid',
+                        cursor: 'pointer',
+                        background: isSel ? 'var(--gold)' : 'var(--gray-800)',
+                        color: isSel ? '#000' : 'var(--gray-300)',
+                        borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
+                      }}
+                    >
+                      {mg}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Exercise List */}
+              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 180, maxHeight: 360, paddingRight: 4 }}>
+                {filteredSwapExercises.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--gray-400)', fontSize: 13 }}>
+                    No se encontraron ejercicios alternativos.
+                  </div>
+                ) : (
+                  filteredSwapExercises.map(ex => {
+                    const lastPerf = getLastPerformanceForExercise(ex.id)
+                    const isCurrentlySelected = swapModal.exerciseIndex !== null && activeExercises[swapModal.exerciseIndex]?.exercise_id === ex.id
+                    return (
+                      <div
+                        key={ex.id}
+                        onClick={() => handleSwapExercise(ex)}
+                        style={{
+                          padding: '10px 12px',
+                          background: isCurrentlySelected ? 'rgba(200, 169, 110, 0.12)' : 'var(--gray-800)',
+                          border: isCurrentlySelected ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {ex.name}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
+                              {ex.muscle_group}
+                            </span>
+                            {lastPerf ? (
+                              <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
+                                <Clock size={11} />
+                                Último: {lastPerf.lastWeight} kg × {lastPerf.lastReps} reps
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>
+                                Sin historial previo
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(200,169,110,0.15)',
+                            color: isCurrentlySelected ? '#000' : 'var(--gold)',
+                            border: '1px solid var(--gold)',
+                            cursor: 'pointer',
+                            flexShrink: 0
+                          }}
+                        >
+                          {isCurrentlySelected ? 'Actual' : 'Elegir'}
+                        </button>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {showRpeGuide && (
           <div className="modal-overlay" onClick={() => setShowRpeGuide(false)}>
