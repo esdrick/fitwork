@@ -168,10 +168,11 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       }
     })
 
-    const now = new Date()
+    const now = new Date();
 
     // 1. Recorrer TODO el historial para calcular última fecha y PR histórico
-    (workouts || []).forEach(w => {
+    const allWorkoutsList = Array.isArray(workouts) ? workouts : [];
+    allWorkoutsList.forEach(w => {
       const wDate = parseValidDate(w?.date)
       if (Array.isArray(w?.exercises)) {
         w.exercises.forEach(we => {
@@ -210,7 +211,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
           })
         })
       }
-    })
+    });
 
     // Calcular días desde último entreno
     Object.values(stats).forEach(s => {
@@ -218,10 +219,11 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
         const diffMs = now - s.lastTrainedDate
         s.daysSinceLast = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)))
       }
-    })
+    });
 
     // 2. Recorrer los entrenamientos del período seleccionado para métricas actuales
-    (filteredWorkouts || []).forEach(w => {
+    const periodWorkoutsList = Array.isArray(filteredWorkouts) ? filteredWorkouts : [];
+    periodWorkoutsList.forEach(w => {
       const wDate = parseValidDate(w?.date)
       const wDateStr = wDate ? wDate.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'Fecha'
       const touchedInThisSession = new Set()
