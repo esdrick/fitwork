@@ -466,6 +466,17 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 <ChevronRight className="btn-arrow w-6 h-6" />
               </button>
 
+              <button onClick={() => navigateTo('muscle_map')} className="btn btn-full" style={{ borderColor: 'var(--gold-border)' }}>
+                <div className="btn-content">
+                  <div className="btn-icon" style={{ color: 'var(--gold)' }}><Zap className="w-6 h-6" /></div>
+                  <div>
+                    <div className="btn-title" style={{ color: 'var(--gold)' }}>MAPA MUSCULAR</div>
+                    <p className="btn-sub">Progreso y anatomía 3D</p>
+                  </div>
+                </div>
+                <ChevronRight className="btn-arrow w-6 h-6" />
+              </button>
+
               <button onClick={() => navigateTo('coach')} className="btn btn-full">
                 <div className="btn-content">
                   <div className="btn-icon"><Sparkles className="w-6 h-6" /></div>

@@ -2465,9 +2465,29 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container">
         {view === 'list' && (
-          <div style={{ marginBottom: '24px' }}>
-            <h1 className="page-title">ENTRENAMIENTOS</h1>
-            <p className="page-subtitle">Registra y sigue tu progreso</p>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
+            <div>
+              <h1 className="page-title">ENTRENAMIENTOS</h1>
+              <p className="page-subtitle">Registra y sigue tu progreso</p>
+            </div>
+            <button
+              onClick={() => navigateTo('muscle_map')}
+              className="btn btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 14px',
+                fontSize: '11px',
+                letterSpacing: '1px',
+                borderColor: 'var(--gold-border)',
+                color: 'var(--gold)'
+              }}
+              title="Ver progreso y activación por músculo"
+            >
+              <Sparkles size={14} />
+              MAPA MUSCULAR
+            </button>
           </div>
         )}
 

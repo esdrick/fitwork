@@ -10,6 +10,7 @@ import Nutrition from './pages/Nutrition'
 import Profile from './pages/Profile'
 import Wellness from './pages/Wellness'
 import CoachChatPage from './pages/CoachChatPage'
+import MuscleProgress from './pages/MuscleProgress'
 import { OfflineBanner } from './components/OfflineBanner'
 import { Dumbbell, Home, Calendar, Apple, Sparkles } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
@@ -330,6 +331,9 @@ function App() {
       break
     case 'wellness':
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
+      break
+    case 'muscle_map':
+      page = <MuscleProgress navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
       break
     case 'profile':
       page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
