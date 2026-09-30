@@ -15,7 +15,10 @@ import { OfflineBanner } from './components/OfflineBanner'
 import { Dumbbell, Home, Calendar, Apple, Sparkles } from 'lucide-react'
 import PullToRefresh from './components/PullToRefresh'
 
+import { useHaptic } from './hooks/useHaptic'
+
 function BottomNavBar({ currentTab, navigateTo }) {
+  const { vibrateTap } = useHaptic()
   const leftTabs = [
     { id: 'dashboard', label: 'Inicio', icon: Home },
     { id: 'workouts', label: 'Training', icon: Dumbbell },
@@ -26,6 +29,11 @@ function BottomNavBar({ currentTab, navigateTo }) {
   ]
   const isCoachActive = currentTab === 'coach'
 
+  const handleTabClick = (id) => {
+    vibrateTap?.()
+    navigateTo(id)
+  }
+
   return (
     <div className="floating-nav-wrapper">
       <nav className="floating-bottom-nav">
@@ -34,25 +42,25 @@ function BottomNavBar({ currentTab, navigateTo }) {
           return (
             <button
               key={id}
-              onClick={() => navigateTo(id)}
+              onClick={() => handleTabClick(id)}
               className={`nav-tab-btn ${isActive ? 'active' : ''}`}
               aria-label={label}
             >
-              <Icon size={22} strokeWidth={isActive ? 2.3 : 1.75} />
+              <Icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
               <span className="nav-tab-label">{label}</span>
             </button>
           )
         })}
 
-        {/* Center elevated button: FitCoach IA */}
+        {/* Center elevated button: FitCoach IA (Fitness Park Style) */}
         <div className="center-tab-wrapper">
           <button
-            onClick={() => navigateTo('coach')}
+            onClick={() => handleTabClick('coach')}
             className={`center-action-btn ${isCoachActive ? 'active' : ''}`}
             aria-label="FitCoach IA"
             title="FitCoach IA"
           >
-            <Sparkles size={24} strokeWidth={2.4} />
+            <Sparkles size={28} strokeWidth={2.4} />
           </button>
         </div>
 
@@ -61,11 +69,11 @@ function BottomNavBar({ currentTab, navigateTo }) {
           return (
             <button
               key={id}
-              onClick={() => navigateTo(id)}
+              onClick={() => handleTabClick(id)}
               className={`nav-tab-btn ${isActive ? 'active' : ''}`}
               aria-label={label}
             >
-              <Icon size={22} strokeWidth={isActive ? 2.3 : 1.75} />
+              <Icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
               <span className="nav-tab-label">{label}</span>
             </button>
           )
