@@ -598,57 +598,205 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .modal-title { font-family: var(--font-display); font-size: 18px; letter-spacing: 1px; color: var(--white); }
 
-/* ─── MOBILE BOTTOM NAVIGATION BAR ───────────────────────────────────────── */
-.mobile-bottom-nav {
+/* ─── FLOATING BOTTOM NAVIGATION BAR (FITNESS PARK STYLE) ─────────────────── */
+.floating-nav-wrapper {
   position: fixed;
-  bottom: 0;
+  bottom: max(16px, env(safe-area-inset-bottom, 16px));
   left: 0;
   right: 0;
-  height: max(62px, calc(62px + env(safe-area-inset-bottom, 0px)));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--nav-bg, rgba(14, 14, 14, 0.94));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--nav-border, var(--gray-700));
   display: flex;
-  align-items: center;
-  justify-content: space-around;
+  justify-content: center;
   z-index: 500;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+  padding: 0 16px;
 }
 
 @media (min-width: 768px) {
-  .mobile-bottom-nav {
+  .floating-nav-wrapper {
     display: none !important;
   }
 }
 
-.bottom-nav-item {
-  flex: 1;
+.floating-bottom-nav {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 450px;
+  height: 104px;
+  position: relative;
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.16)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
+}
+
+[data-theme="light"] .floating-bottom-nav {
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.08)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.04));
+}
+
+.nav-curved-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  backdrop-filter: blur(45px) saturate(190%) contrast(95%);
+  -webkit-backdrop-filter: blur(45px) saturate(190%) contrast(95%);
+}
+
+.nav-svg-fill {
+  fill: url(#nav-grad-dark);
+}
+
+[data-theme="light"] .nav-svg-fill {
+  fill: url(#nav-grad-light);
+}
+
+.nav-svg-border {
+  stroke: url(#nav-border-outline-dark);
+}
+
+[data-theme="light"] .nav-svg-border {
+  stroke: url(#nav-border-outline-light);
+}
+
+.nav-svg-stroke {
+  stroke: url(#nav-stroke-top-dark);
+}
+
+[data-theme="light"] .nav-svg-stroke {
+  stroke: url(#nav-stroke-top-light);
+}
+
+.nav-content-row {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-top: 30px;
+  padding-bottom: 4px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.nav-tab-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   background: transparent;
   border: none;
-  color: var(--gray-400);
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--nav-text, rgba(255, 255, 255, 0.65));
   cursor: pointer;
-  padding: 6px 0;
-  transition: all 0.2s ease;
+  flex: 1;
+  height: 56px;
+  padding: 2px 0;
+  transition: color 0.15s ease, transform 0.15s ease;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.bottom-nav-item.active {
-  color: var(--gold);
-  transform: translateY(-1px);
+[data-theme="light"] .nav-tab-btn {
+  color: #52525b;
+}
+
+.nav-tab-btn:hover {
+  color: var(--nav-text-hover, #ffffff);
+}
+
+[data-theme="light"] .nav-tab-btn:hover {
+  color: #18181b;
+}
+
+.nav-tab-btn:active {
+  transform: scale(0.92);
+}
+
+.nav-tab-btn.active {
+  color: var(--gold, #FDD209);
+}
+
+[data-theme="light"] .nav-tab-btn.active {
+  color: #d97706;
+}
+
+.nav-tab-btn.active svg {
+  color: var(--gold, #FDD209);
+  filter: drop-shadow(0 0 10px rgba(253, 210, 9, 0.55));
+}
+
+[data-theme="light"] .nav-tab-btn.active svg {
+  color: #d97706;
+  filter: drop-shadow(0 0 10px rgba(217, 119, 6, 0.5));
+}
+
+.nav-tab-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  font-family: var(--font-body);
+}
+
+.nav-tab-btn.active .nav-tab-label {
+  font-weight: 700;
+  color: var(--gold, #FDD209);
+}
+
+[data-theme="light"] .nav-tab-btn.active .nav-tab-label {
+  color: #d97706;
+}
+
+/* Center Prominent Elevated Button (FitCoach IA / Fitness Park Yellow Badge) */
+.center-tab-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 76px;
+  height: 100%;
+  transform: translateY(-20px);
+}
+
+.center-action-btn {
+  position: relative;
+  z-index: 5;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFE14D 0%, #FDD209 50%, #F59E0B 100%);
+  color: #0b0f17;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(253, 210, 9, 0.45), 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.center-action-btn svg {
+  color: #0b0f17 !important;
+}
+
+.center-action-btn:hover {
+  filter: brightness(1.08);
+  transform: scale(1.06);
+  box-shadow: 0 6px 20px rgba(253, 210, 9, 0.55), 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.center-action-btn:active {
+  transform: scale(0.92);
+}
+
+.center-action-btn.active {
+  box-shadow: 0 0 0 3px rgba(253, 210, 9, 0.4), 0 6px 20px rgba(253, 210, 9, 0.6);
 }
 
 @media (max-width: 767px) {
   .main-container {
-    padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
