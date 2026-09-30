@@ -114,21 +114,33 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
     }
   }
 
+  // Helper seguro para parsear fechas sin error en WebKit / Safari
+  const parseValidDate = (dateVal) => {
+    if (!dateVal) return null
+    const d = new Date(dateVal)
+    return isNaN(d.getTime()) ? null : d
+  }
+
   // ─── FILTRADO POR PERÍODO ──────────────────────────────────────────────────
   const filteredWorkouts = useMemo(() => {
-    if (!workouts || !workouts.length) return []
+    if (!workouts || !Array.isArray(workouts)) return []
     const now = new Date()
 
     if (selectedPeriod === 'week') {
       const week = getWeekRange(now)
       return workouts.filter(w => {
-        const d = new Date(w.date)
+        const d = parseValidDate(w?.date)
+        if (!d) return false
         return d >= week.startDate && d <= week.endDate
       })
     }
     if (selectedPeriod === 'month') {
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-      return workouts.filter(w => new Date(w.date) >= thirtyDaysAgo)
+      return workouts.filter(w => {
+        const d = parseValidDate(w?.date)
+        if (!d) return false
+        return d >= thirtyDaysAgo
+      })
     }
     return workouts
   }, [workouts, selectedPeriod])
@@ -159,109 +171,127 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
     const now = new Date()
 
     // 1. Recorrer TODO el historial para calcular última fecha y PR histórico
-    workouts.forEach(w => {
-      const wDate = new Date(w.date)
-      w.exercises?.forEach(we => {
-        const exId = we.exercise_id || we.exercise?.id
-        const exObj = we.exercise || exercises.find(e => e.id === exId)
-        const mg = exObj?.muscle_group || ''
+    (workouts || []).forEach(w => {
+      const wDate = parseValidDate(w?.date)
+      if (Array.isArray(w?.exercises)) {
+        w.exercises.forEach(we => {
+          if (!we) return
+          const exId = we.exercise_id || we.exercise?.id
+          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null)
+          const mg = exObj?.muscle_group || ''
 
-        // Identificar claves de músculos asociadas
-        const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
-          .filter(([_, groupName]) => groupName.toLowerCase() === mg.toLowerCase())
-          .map(([partKey]) => partKey)
+          // Identificar claves de músculos asociadas
+          const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
+            .filter(([_, groupName]) => groupName && mg && groupName.toLowerCase() === mg.toLowerCase())
+            .map(([partKey]) => partKey)
 
-        matchedKeys.forEach(mKey => {
-          if (!stats[mKey]) return
-          if (!stats[mKey].lastTrainedDate || wDate > stats[mKey].lastTrainedDate) {
-            stats[mKey].lastTrainedDate = wDate
-          }
+          matchedKeys.forEach(mKey => {
+            if (!stats[mKey]) return
+            if (wDate && (!stats[mKey].lastTrainedDate || wDate > stats[mKey].lastTrainedDate)) {
+              stats[mKey].lastTrainedDate = wDate
+            }
 
-          // Checar PR de peso
-          we.sets?.forEach(s => {
-            const wt = parseFloat(s.weight) || 0
-            const reps = parseInt(s.reps) || 0
-            if (wt > 0 && (!stats[mKey].prRecord || wt > stats[mKey].prRecord.maxWeight)) {
-              stats[mKey].prRecord = {
-                exerciseName: exObj?.name || 'Ejercicio',
-                maxWeight: wt,
-                reps: reps,
-                date: w.date
-              }
+            // Checar PR de peso
+            if (Array.isArray(we.sets)) {
+              we.sets.forEach(s => {
+                if (!s) return
+                const wt = parseFloat(s.weight) || 0
+                const reps = parseInt(s.reps) || 0
+                if (wt > 0 && (!stats[mKey].prRecord || wt > stats[mKey].prRecord.maxWeight)) {
+                  stats[mKey].prRecord = {
+                    exerciseName: exObj?.name || 'Ejercicio',
+                    maxWeight: wt,
+                    reps: reps,
+                    date: w.date
+                  }
+                }
+              })
             }
           })
         })
-      })
+      }
     })
 
     // Calcular días desde último entreno
     Object.values(stats).forEach(s => {
       if (s.lastTrainedDate) {
         const diffMs = now - s.lastTrainedDate
-        s.daysSinceLast = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+        s.daysSinceLast = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)))
       }
     })
 
     // 2. Recorrer los entrenamientos del período seleccionado para métricas actuales
-    filteredWorkouts.forEach(w => {
-      const wDateStr = new Date(w.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })
+    (filteredWorkouts || []).forEach(w => {
+      const wDate = parseValidDate(w?.date)
+      const wDateStr = wDate ? wDate.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : 'Fecha'
       const touchedInThisSession = new Set()
 
-      w.exercises?.forEach(we => {
-        const exId = we.exercise_id || we.exercise?.id
-        const exObj = we.exercise || exercises.find(e => e.id === exId)
-        const mg = exObj?.muscle_group || ''
+      if (Array.isArray(w?.exercises)) {
+        w.exercises.forEach(we => {
+          if (!we) return
+          const exId = we.exercise_id || we.exercise?.id
+          const exObj = we.exercise || (Array.isArray(exercises) ? exercises.find(e => e.id === exId) : null)
+          const mg = exObj?.muscle_group || ''
 
-        const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
-          .filter(([_, groupName]) => groupName.toLowerCase() === mg.toLowerCase())
-          .map(([partKey]) => partKey)
+          const matchedKeys = Object.entries(MUSCLE_TO_GROUP_MAP)
+            .filter(([_, groupName]) => groupName && mg && groupName.toLowerCase() === mg.toLowerCase())
+            .map(([partKey]) => partKey)
 
-        let exSetsCount = 0
-        let exMaxWeight = 0
-        let exVolume = 0
+          let exSetsCount = 0
+          let exMaxWeight = 0
+          let exVolume = 0
 
-        we.sets?.forEach(s => {
-          if (s.completed !== false) {
-            exSetsCount++
-            const wt = parseFloat(s.weight) || 0
-            const reps = parseInt(s.reps) || 0
-            if (wt > exMaxWeight) exMaxWeight = wt
-            if (wt > 0 && reps > 0) exVolume += wt * reps
+          if (Array.isArray(we.sets)) {
+            we.sets.forEach(s => {
+              if (s && s.completed !== false) {
+                exSetsCount++
+                const wt = parseFloat(s.weight) || 0
+                const reps = parseInt(s.reps) || 0
+                if (wt > exMaxWeight) exMaxWeight = wt
+                if (wt > 0 && reps > 0) exVolume += wt * reps
+              }
+            })
           }
-        })
 
-        matchedKeys.forEach(mKey => {
-          if (!stats[mKey]) return
-          touchedInThisSession.add(mKey)
-          stats[mKey].totalSets += exSetsCount
-          stats[mKey].totalVolumeKg += exVolume
+          matchedKeys.forEach(mKey => {
+            if (!stats[mKey]) return
+            touchedInThisSession.add(mKey)
+            stats[mKey].totalSets += exSetsCount
+            stats[mKey].totalVolumeKg += exVolume
 
-          // Acumular ejercicio
-          if (!stats[mKey].exercisesMap[exId]) {
-            stats[mKey].exercisesMap[exId] = {
-              id: exId,
-              name: exObj?.name || 'Ejercicio',
-              setsCount: 0,
-              maxWeight: 0,
-              totalVolume: 0,
-              latestDate: w.date,
-              exerciseObj: exObj
+            // Acumular ejercicio
+            if (exId) {
+              if (!stats[mKey].exercisesMap[exId]) {
+                stats[mKey].exercisesMap[exId] = {
+                  id: exId,
+                  name: exObj?.name || 'Ejercicio',
+                  setsCount: 0,
+                  maxWeight: 0,
+                  totalVolume: 0,
+                  latestDate: w.date,
+                  exerciseObj: exObj
+                }
+              }
+              const exEntry = stats[mKey].exercisesMap[exId]
+              exEntry.setsCount += exSetsCount
+              exEntry.totalVolume += exVolume
+              if (exMaxWeight > exEntry.maxWeight) exEntry.maxWeight = exMaxWeight
+
+              const prevDate = parseValidDate(exEntry.latestDate)
+              if (wDate && (!prevDate || wDate > prevDate)) {
+                exEntry.latestDate = w.date
+              }
             }
-          }
-          const exEntry = stats[mKey].exercisesMap[exId]
-          exEntry.setsCount += exSetsCount
-          exEntry.totalVolume += exVolume
-          if (exMaxWeight > exEntry.maxWeight) exEntry.maxWeight = exMaxWeight
-          if (new Date(w.date) > new Date(exEntry.latestDate)) exEntry.latestDate = w.date
 
-          // Acumular historia para gráfica
-          if (!stats[mKey].historyByDate[wDateStr]) {
-            stats[mKey].historyByDate[wDateStr] = { date: wDateStr, sets: 0, volume: 0 }
-          }
-          stats[mKey].historyByDate[wDateStr].sets += exSetsCount
-          stats[mKey].historyByDate[wDateStr].volume += exVolume
+            // Acumular historia para gráfica
+            if (!stats[mKey].historyByDate[wDateStr]) {
+              stats[mKey].historyByDate[wDateStr] = { date: wDateStr, sets: 0, volume: 0 }
+            }
+            stats[mKey].historyByDate[wDateStr].sets += exSetsCount
+            stats[mKey].historyByDate[wDateStr].volume += exVolume
+          })
         })
-      })
+      }
 
       touchedInThisSession.forEach(mKey => {
         if (stats[mKey]) stats[mKey].sessionsCount++
@@ -617,10 +647,14 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                     Último Entrenamiento
                   </div>
                   <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>
-                    {currentMuscle.lastTrainedDate ? formatDate(currentMuscle.lastTrainedDate.toISOString()) : 'Sin registro'}
+                    {currentMuscle.lastTrainedDate && currentMuscle.lastTrainedDate instanceof Date && !isNaN(currentMuscle.lastTrainedDate.getTime())
+                      ? formatDate(currentMuscle.lastTrainedDate.toISOString())
+                      : 'Sin registro'}
                   </div>
                   <div style={{ fontSize: '10px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    {currentMuscle.daysSinceLast !== null ? `Hace ${currentMuscle.daysSinceLast} días` : 'No entrenado aún'}
+                    {currentMuscle.daysSinceLast !== null && currentMuscle.daysSinceLast !== undefined
+                      ? `Hace ${currentMuscle.daysSinceLast} días`
+                      : 'No entrenado aún'}
                   </div>
                 </div>
               </div>
@@ -634,8 +668,8 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                       VOLUMEN LEVANTADO POR SESIÓN (KG)
                     </div>
                   </div>
-                  <div style={{ width: '100%', height: '180px' }}>
-                    <ResponsiveContainer width="100%" height="100%">
+                  <div style={{ width: '100%', height: '180px', minWidth: 0 }}>
+                    <ResponsiveContainer width="100%" height={180} minWidth={0}>
                       <BarChart data={currentChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                         <XAxis dataKey="date" stroke="var(--gray-500)" fontSize={11} tickLine={false} />

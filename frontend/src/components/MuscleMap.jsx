@@ -25,15 +25,15 @@ export default function MuscleMap({
     return selectedMuscle === muscleKey
   }
 
-  const isPrimary = (muscleKey) => primaryMuscles.includes(muscleKey)
-  const isSecondary = (muscleKey) => secondaryMuscles.includes(muscleKey)
+  const isPrimary = (muscleKey) => Array.isArray(primaryMuscles) && primaryMuscles.includes(muscleKey)
+  const isSecondary = (muscleKey) => Array.isArray(secondaryMuscles) && secondaryMuscles.includes(muscleKey)
 
   const getHeatmapColor = (muscleKey) => {
-    if (!heatmapData) return null
+    if (!heatmapData || typeof heatmapData !== 'object') return null
     const val = typeof heatmapData[muscleKey] === 'number'
       ? heatmapData[muscleKey]
       : (heatmapData[muscleKey]?.sets || 0)
-    if (val <= 0) return null
+    if (!val || val <= 0) return null
     if (val < 4) return 'rgba(253, 210, 9, 0.35)'
     if (val < 10) return 'rgba(253, 210, 9, 0.65)'
     if (val < 18) return '#fdd209'
@@ -99,7 +99,7 @@ export default function MuscleMap({
     }
   }
 
-  const activeLabel = hoveredMuscle || (selectedMuscle && MUSCLE_LABELS[selectedMuscle])
+  const activeLabel = hoveredMuscle || (typeof selectedMuscle === 'string' ? MUSCLE_LABELS[selectedMuscle] : null)
 
   return (
     <div className={`muscle-map-container ${className}`} style={{
@@ -620,7 +620,7 @@ export default function MuscleMap({
                 <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--muscle-active-bg, var(--gold))', boxShadow: '0 0 6px var(--gold-border)' }} />
                 <span>Músculo Principal</span>
               </div>
-              {secondaryMuscles.length > 0 && (
+              {secondaryMuscles && secondaryMuscles.length > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--muscle-secondary-bg)', border: '1px solid var(--muscle-secondary-stroke)' }} />
                   <span>Músculo Secundario</span>
