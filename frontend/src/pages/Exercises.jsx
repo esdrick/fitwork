@@ -276,8 +276,8 @@ export default function Exercises({ navigateTo, onLogout }) {
 
         {/* Modal crear/editar */}
         {isModalOpen && (
-          <div className="modal-overlay">
-            <div className="modal">
+          <div className="modal-overlay" onClick={closeModal}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
                 <h2 className="modal-title">
                   {editingExercise ? 'EDITAR EJERCICIO' : 'NUEVO EJERCICIO'}

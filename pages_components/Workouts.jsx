@@ -39,6 +39,16 @@ import {
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import { ConfettiCanvas, WorkoutSummaryModal } from '@/components/CelebrationEffects'
+
+const MOTIVATIONAL_REST_QUOTES = [
+  '¡Muy bien! A por el siguiente ejercicio 💪',
+  '¡Excelente trabajo, mantén el ritmo! 🔥',
+  '¡Gran esfuerzo! Recupera y vamos al siguiente ⚡',
+  '¡Ejercicio superado! A darlo todo en el que viene 🚀',
+  '¡Brillante! 2 minutos para recargar energía 🔋',
+  '¡Dominado! Respira hondo y seguimos fuertes 💥'
+]
 
 // ─── CRONÓMETRO ───────────────────────────────────────────────────────────────
 function RestTimer({ isRunning, onToggle, onReset }) {
@@ -172,6 +182,12 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [totalRestSeconds, setTotalRestSeconds] = useState(60)
   const [isRestActive, setIsRestActive] = useState(false)
   const [restInfo, setRestInfo] = useState(null)
+
+  // Celebration & Summary states
+  const [workoutSummaryModal, setWorkoutSummaryModal] = useState({
+    isOpen: false,
+    data: null
+  })
 
   const playRestEndAlert = () => {
     try {
@@ -733,16 +749,64 @@ export default function Workouts({ navigateTo, onLogout }) {
     })
 
     if (nextCompleted) {
-      // Iniciar cronómetro de descanso dinámico
-      const targetRest = parseInt(ex?.rest_seconds) || 60
-      setTotalRestSeconds(targetRest)
-      setRestSecondsLeft(targetRest)
-      setIsRestActive(true)
-      setRestInfo({
-        exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
-        setNumber: si + 1,
-        totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length)
-      })
+      // Check if all sets of this exercise will now be completed
+      const willAllSetsBeCompleted = cur.every((s, idx) => idx === si ? true : s.completed)
+
+      if (willAllSetsBeCompleted) {
+        // Find next pending exercise
+        const nextEi = activeExercises.findIndex((_, idx) => {
+          if (idx <= ei) return false
+          const otherSets = exerciseSets[idx] || []
+          return !otherSets.every(s => s.completed)
+        })
+        const nextEx = nextEi !== -1 ? activeExercises[nextEi] : null
+        const nextExName = nextEx ? getExerciseName(nextEx.exercise_id) : null
+
+        const randomQuote = MOTIVATIONAL_REST_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_REST_QUOTES.length)]
+
+        if (nextEx) {
+          // ⏱️ 2 minutos (120s) de descanso entre ejercicios
+          const targetRest = 120
+          setTotalRestSeconds(targetRest)
+          setRestSecondsLeft(targetRest)
+          setIsRestActive(true)
+          setRestInfo({
+            exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
+            setNumber: null,
+            totalSets: null,
+            isBetweenExercises: true,
+            motivationalQuote: randomQuote,
+            nextExerciseName: nextExName,
+            targetExerciseIndex: nextEi
+          })
+        } else {
+          // Último ejercicio de la sesión completado
+          const targetRest = parseInt(ex?.rest_seconds) || 60
+          setTotalRestSeconds(targetRest)
+          setRestSecondsLeft(targetRest)
+          setIsRestActive(true)
+          setRestInfo({
+            exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
+            setNumber: si + 1,
+            totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length),
+            isBetweenExercises: true,
+            motivationalQuote: '¡Todos los ejercicios completados! Dale a Finalizar 🎉',
+            nextExerciseName: null
+          })
+        }
+      } else {
+        // Serie completada dentro del mismo ejercicio (descanso normal)
+        const targetRest = parseInt(ex?.rest_seconds) || 60
+        setTotalRestSeconds(targetRest)
+        setRestSecondsLeft(targetRest)
+        setIsRestActive(true)
+        setRestInfo({
+          exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
+          setNumber: si + 1,
+          totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length),
+          isBetweenExercises: false
+        })
+      }
     }
   }
   const removeSet = (ei, si) => {
@@ -799,6 +863,81 @@ export default function Workouts({ navigateTo, onLogout }) {
     return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   }
 
+  const handleRequestFinish = () => {
+    const targetDate = workoutTargetDate || new Date()
+    const targetDay = getDayOfWeek(targetDate)
+    const isEditing = activeWorkout?.id != null
+    const exercisesToSave = activeExercises.length > 0 ? activeExercises : (selectedRoutine?.schedule?.[targetDay] || [])
+
+    let totalCompletedSets = 0
+    let totalSetsCount = 0
+    let totalVolKg = 0
+    let completedExCount = 0
+    const breakdown = []
+
+    exercisesToSave.forEach((ex, i) => {
+      const sets = exerciseSets[i] || []
+      const cardio = isCardioEx(ex.exercise_id)
+      const completedList = isEditing ? sets : sets.filter(s => s.completed)
+      totalSetsCount += sets.length
+      totalCompletedSets += completedList.length
+
+      const allDone = cardio ? (sets[0]?.completed || isEditing) : (sets.length > 0 && sets.every(s => s.completed))
+      if (allDone) completedExCount++
+
+      let maxWeight = 0
+      let maxReps = 0
+      let exVol = 0
+
+      completedList.forEach(s => {
+        const w = parseFloat(s.weight) || 0
+        const r = parseInt(s.reps) || 0
+        if (w > maxWeight) {
+          maxWeight = w
+          maxReps = r
+        }
+        exVol += (w * r)
+        totalVolKg += (w * r)
+      })
+
+      if (completedList.length > 0) {
+        breakdown.push({
+          name: getExerciseName(ex.exercise_id),
+          muscleGroup: getExerciseMuscleGroup(ex.exercise_id),
+          isCardio: cardio,
+          cardioMinutes: cardio ? (parseInt(sets[0]?.duration_minutes || ex.duration_minutes || 30)) : 0,
+          setsCount: completedList.length,
+          maxWeight: maxWeight > 0 ? maxWeight : null,
+          maxReps: maxReps > 0 ? maxReps : null,
+          volume: exVol
+        })
+      }
+    })
+
+    if (totalCompletedSets === 0 && !isEditing) {
+      setError('Completa al menos un set para finalizar el entrenamiento')
+      return
+    }
+
+    const duration = workoutStartTime ? Math.max(1, Math.round((new Date() - workoutStartTime) / 60000)) : (activeWorkout?.duration_minutes || 0)
+    const currentWeekCount = (workouts || []).length + (isEditing ? 0 : 1)
+
+    setWorkoutSummaryModal({
+      isOpen: true,
+      data: {
+        routineName: selectedRoutine?.name || 'Entrenamiento',
+        durationMinutes: duration,
+        totalVolumeKg: totalVolKg,
+        totalSets: totalSetsCount,
+        completedSets: totalCompletedSets,
+        completedExercises: completedExCount,
+        totalExercises: exercisesToSave.length,
+        exerciseBreakdown: breakdown,
+        weekWorkoutCount: currentWeekCount
+      }
+    })
+  }
+
   const saveWorkout = async () => {
     const targetDate = workoutTargetDate || new Date()
     const targetDay = getDayOfWeek(targetDate)
@@ -839,6 +978,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         return next
       })
       await loadData()
+      setWorkoutSummaryModal({ isOpen: false, data: null })
       setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       const newCount = (workouts.length || 0) + (isEditing ? 0 : 1)
       const msg = getCompletionMsg(newCount)
@@ -853,6 +993,7 @@ export default function Workouts({ navigateTo, onLogout }) {
           localStorage.setItem('workoutInProgress', JSON.stringify(next))
           return next
         })
+        setWorkoutSummaryModal({ isOpen: false, data: null })
         setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       } else {
         setError(err.response?.data?.detail || 'Error al guardar')
@@ -1509,7 +1650,20 @@ export default function Workouts({ navigateTo, onLogout }) {
         </div>
 
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
-          {todayEx.map((ex, ei) => {
+          {(() => {
+            let firstPendingEi = -1
+            let firstPendingSi = -1
+            for (let eIdx = 0; eIdx < todayEx.length; eIdx++) {
+              const eSets = exerciseSets[eIdx] || []
+              const sIdx = eSets.findIndex(s => !s.completed)
+              if (sIdx !== -1) {
+                firstPendingEi = eIdx
+                firstPendingSi = sIdx
+                break
+              }
+            }
+
+            return todayEx.map((ex, ei) => {
             const sets = exerciseSets[ei] || []
             const cardio = isCardioEx(ex.exercise_id)
             const done = sets.filter(s => s.completed).length
@@ -1694,22 +1848,22 @@ export default function Workouts({ navigateTo, onLogout }) {
                       return (
                       <div
                         key={si}
-                        className={`exercise-row${set.completed ? ' done' : ''}`}
+                        className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}
                         style={{
-                          borderRadius: isTargetSet ? '10px' : undefined,
-                          padding: isTargetSet ? '6px 8px' : '8px 0',
-                          margin: isTargetSet ? '3px 0' : undefined,
-                          border: isTargetSet ? '1px solid rgba(200, 169, 110, 0.45)' : undefined,
-                          borderLeft: isTargetSet ? '3.5px solid var(--gold)' : undefined,
-                          boxShadow: isTargetSet ? '0 4px 16px rgba(0, 0, 0, 0.25), 0 0 10px rgba(200, 169, 110, 0.12)' : undefined,
-                          background: isTargetSet ? 'linear-gradient(90deg, rgba(200, 169, 110, 0.12) 0%, rgba(200, 169, 110, 0.03) 100%)' : undefined,
-                          transition: 'all 0.25s ease'
+                          borderRadius: isTargetSet ? '12px' : undefined,
+                          padding: isTargetSet ? '10px 10px' : '8px 0',
+                          margin: isTargetSet ? '6px 0' : undefined,
+                          border: isTargetSet ? '2px solid var(--gold)' : undefined,
+                          boxShadow: isTargetSet ? '0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(253, 210, 9, 0.35), inset 0 0 14px rgba(253, 210, 9, 0.08)' : undefined,
+                          background: isTargetSet ? 'linear-gradient(135deg, rgba(253, 210, 9, 0.16) 0%, rgba(253, 210, 9, 0.05) 100%)' : undefined,
+                          transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
                         }}
                       >
                         <div className="exercise-row-num" style={{
                           color: isTargetSet ? 'var(--gold)' : undefined,
                           fontWeight: isTargetSet ? 800 : undefined,
-                          fontSize: isTargetSet ? '13px' : undefined
+                          fontSize: isTargetSet ? '15px' : undefined,
+                          width: isTargetSet ? '22px' : undefined
                         }}>
                           {si+1}
                         </div>
@@ -1717,9 +1871,9 @@ export default function Workouts({ navigateTo, onLogout }) {
                         <div style={{
                           display: 'flex',
                           alignItems: 'stretch',
-                          height: '36px',
-                          background: set.completed ? 'var(--gray-900, #14171d)' : 'var(--gray-800)',
-                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
+                          height: isTargetSet ? '42px' : '36px',
+                          background: set.completed ? 'var(--gray-900, #14171d)' : (isTargetSet ? 'rgba(0, 0, 0, 0.35)' : 'var(--gray-800)'),
+                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : (isTargetSet ? '1px solid rgba(253, 210, 9, 0.4)' : '1px solid var(--gray-700)'),
                           borderRadius: 'var(--radius-sm)',
                           overflow: 'hidden',
                           flex: 1,
@@ -1736,12 +1890,12 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: '16px', fontWeight: 'bold',
+                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1761,7 +1915,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                               textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
                               color: set.completed ? 'var(--gray-400)' : 'var(--white)',
-                              fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
+                              fontSize: isTargetSet ? '14px' : '13px', fontWeight: 700, padding: 0, outline: 'none',
                               cursor: set.completed ? 'not-allowed' : 'text'
                             }}
                           />
@@ -1776,12 +1930,12 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: '16px', fontWeight: 'bold',
+                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1795,9 +1949,9 @@ export default function Workouts({ navigateTo, onLogout }) {
                         <div style={{
                           display: 'flex',
                           alignItems: 'stretch',
-                          height: '36px',
-                          background: set.completed ? 'var(--gray-900, #14171d)' : 'var(--gray-800)',
-                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
+                          height: isTargetSet ? '42px' : '36px',
+                          background: set.completed ? 'var(--gray-900, #14171d)' : (isTargetSet ? 'rgba(0, 0, 0, 0.35)' : 'var(--gray-800)'),
+                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : (isTargetSet ? '1px solid rgba(253, 210, 9, 0.4)' : '1px solid var(--gray-700)'),
                           borderRadius: 'var(--radius-sm)',
                           overflow: 'hidden',
                           flex: 1,
@@ -1814,12 +1968,12 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: '16px', fontWeight: 'bold',
+                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1838,7 +1992,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                               textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
                               background: 'transparent', border: 'none',
                               color: set.completed ? 'var(--gray-400)' : 'var(--white)',
-                              fontSize: '13px', fontWeight: 700, padding: 0, outline: 'none',
+                              fontSize: isTargetSet ? '14px' : '13px', fontWeight: 700, padding: 0, outline: 'none',
                               cursor: set.completed ? 'not-allowed' : 'text'
                             }}
                           />
@@ -1853,12 +2007,12 @@ export default function Workouts({ navigateTo, onLogout }) {
                             }}
                             style={{
                               flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'rgba(200,169,110,0.12)',
+                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
                               border: 'none',
                               borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
                               cursor: set.completed ? 'not-allowed' : 'pointer',
                               color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: '16px', fontWeight: 'bold',
+                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               userSelect: 'none', padding: 0
                             }}
@@ -1876,10 +2030,21 @@ export default function Workouts({ navigateTo, onLogout }) {
                           disabled={set.completed}
                           value={set.rpe}
                           onChange={e => updateSet(ei,si,'rpe',e.target.value)}
-                          style={{ cursor: set.completed ? 'not-allowed' : 'text' }}
+                          style={{
+                            cursor: set.completed ? 'not-allowed' : 'text',
+                            height: isTargetSet ? '42px' : undefined,
+                            fontSize: isTargetSet ? '13px' : undefined
+                          }}
                         />
-                        <button className={`exercise-row-check-btn${set.completed ? ' done' : ''}`} onClick={() => toggleSetComplete(ei,si)}>
-                          {set.completed ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+                        <button
+                          className={`exercise-row-check-btn${set.completed ? ' done' : ''}`}
+                          style={{
+                            width: isTargetSet ? '38px' : '34px',
+                            height: isTargetSet ? '38px' : '34px'
+                          }}
+                          onClick={() => toggleSetComplete(ei,si)}
+                        >
+                          {set.completed ? <CheckCircle2 size={isTargetSet ? 22 : 20} /> : <Circle size={isTargetSet ? 22 : 20} />}
                         </button>
                         {sets.length > 1 && !set.completed && (
                           <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)} title="Eliminar serie">
@@ -1962,7 +2127,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                 )}
               </div>
             )
-          })}
+          })})()}
         </div>
 
         {/* Swap Exercise Modal */}
@@ -2244,7 +2409,7 @@ export default function Workouts({ navigateTo, onLogout }) {
 
         <div className="footer-actions">
           <button className="btn btn-secondary" onClick={pauseWorkout}>PAUSAR</button>
-          <button className="btn" onClick={saveWorkout} disabled={saving}>
+          <button className="btn" onClick={handleRequestFinish} disabled={saving}>
             {saving ? <RotateCcw size={16} style={{animation:'spin 1s linear infinite'}} /> : <CheckCircle2 size={16} />}
             {activeWorkout?.id ? 'GUARDAR CAMBIOS' : 'FINALIZAR'}
           </button>
@@ -2255,10 +2420,13 @@ export default function Workouts({ navigateTo, onLogout }) {
           <div style={{
             position: 'fixed', bottom: 'calc(135px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
             zIndex: 999, width: 'calc(100% - 32px)', maxWidth: '480px',
-            background: 'rgba(18, 18, 18, 0.95)', backdropFilter: 'blur(12px)',
-            border: '1px solid var(--gold)', borderRadius: '16px',
-            padding: '12px 16px', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)',
-            display: 'flex', flexDirection: 'column', gap: '8px'
+            background: 'rgba(18, 18, 22, 0.96)', backdropFilter: 'blur(16px)',
+            border: restInfo?.isBetweenExercises ? '1.5px solid var(--gold)' : '1px solid var(--gold)',
+            borderRadius: '16px',
+            padding: '12px 16px',
+            boxShadow: restInfo?.isBetweenExercises ? '0 12px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(253, 210, 9, 0.28)' : '0 8px 32px rgba(0, 0, 0, 0.6)',
+            display: 'flex', flexDirection: 'column', gap: '8px',
+            animation: 'fadeToastIn 0.3s ease'
           }}>
             {/* Progress Line */}
             <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '2px', overflow: 'hidden' }}>
@@ -2272,16 +2440,32 @@ export default function Workouts({ navigateTo, onLogout }) {
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Timer size={13} />
-                  Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber} de ${restInfo.totalSets}` : ''}
+                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  {restInfo?.isBetweenExercises ? (
+                    <span className="rest-between-badge">
+                      <Sparkles size={11} /> ¡Ejercicio completado!
+                    </span>
+                  ) : (
+                    <>
+                      <Timer size={13} />
+                      <span>Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber} de ${restInfo.totalSets}` : ''}</span>
+                    </>
+                  )}
                 </div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {restInfo?.exerciseName || 'En curso'}
+                {restInfo?.isBetweenExercises && restInfo?.motivationalQuote && (
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)', marginTop: '3px', lineHeight: 1.25 }}>
+                    {restInfo.motivationalQuote}
+                  </div>
+                )}
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                  {restInfo?.isBetweenExercises && restInfo?.nextExerciseName
+                    ? `Siguiente: ${restInfo.nextExerciseName}`
+                    : (!restInfo?.isBetweenExercises ? (restInfo?.exerciseName || 'En curso') : '')
+                  }
                 </div>
               </div>
 
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 700, color: restSecondsLeft <= 5 ? '#e57373' : 'var(--white)', letterSpacing: '1px', flexShrink: 0 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 700, color: restSecondsLeft <= 5 ? '#e57373' : 'var(--gold)', letterSpacing: '1px', flexShrink: 0 }}>
                 {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
               </div>
             </div>
@@ -2369,6 +2553,23 @@ export default function Workouts({ navigateTo, onLogout }) {
           : view === 'active' ? renderActiveView()
           : view === 'detail' ? renderDetailView()
           : null}
+
+        {/* Workout Complete Summary & Celebration Modal */}
+        <WorkoutSummaryModal
+          isOpen={workoutSummaryModal.isOpen}
+          routineName={workoutSummaryModal.data?.routineName}
+          durationMinutes={workoutSummaryModal.data?.durationMinutes}
+          totalVolumeKg={workoutSummaryModal.data?.totalVolumeKg}
+          totalSets={workoutSummaryModal.data?.totalSets}
+          completedSets={workoutSummaryModal.data?.completedSets}
+          completedExercises={workoutSummaryModal.data?.completedExercises}
+          totalExercises={workoutSummaryModal.data?.totalExercises}
+          exerciseBreakdown={workoutSummaryModal.data?.exerciseBreakdown || []}
+          weekWorkoutCount={workoutSummaryModal.data?.weekWorkoutCount || 1}
+          onConfirmSave={saveWorkout}
+          onCancel={() => setWorkoutSummaryModal({ isOpen: false, data: null })}
+          isSaving={saving}
+        />
       </main>
       </PullToRefresh>
     </div>
