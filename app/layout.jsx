@@ -18,10 +18,6 @@ export const viewport = {
   userScalable: false,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
-  ],
 }
 
 export default function RootLayout({ children }) {
@@ -30,7 +26,21 @@ export default function RootLayout({ children }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme')||'dark';var c=t==='dark'?'#0a0a0a':'#ffffff';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.backgroundColor=c;}catch(e){document.documentElement.setAttribute('data-theme','dark');}`,
+            __html: `try{
+              var t=localStorage.getItem('theme')||'dark';
+              var c=t==='dark'?'#0a0a0a':'#ffffff';
+              document.documentElement.setAttribute('data-theme',t);
+              document.documentElement.style.backgroundColor=c;
+              if(document.body)document.body.style.backgroundColor=c;
+              document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
+              ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){
+                var meta=document.createElement('meta');
+                meta.name='theme-color';
+                if(m)meta.media=m;
+                meta.content=c;
+                document.head.appendChild(meta);
+              });
+            }catch(e){document.documentElement.setAttribute('data-theme','dark');}`,
           }}
         />
       </head>

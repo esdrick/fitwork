@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#0a0a0a" id="theme-color-meta" />
     <meta name="description" content="Fitness App - Gestiona tus entrenamientos" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,8 +18,14 @@
         document.documentElement.setAttribute('data-theme', t);
         document.documentElement.style.backgroundColor = c;
         if (document.body) document.body.style.backgroundColor = c;
-        var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.content = c;
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
+        ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){
+          var meta = document.createElement('meta');
+          meta.name = 'theme-color';
+          if (m) meta.media = m;
+          meta.content = c;
+          document.head.appendChild(meta);
+        });
         var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
         if (sb) sb.content = 'default';
       } catch(e) {
