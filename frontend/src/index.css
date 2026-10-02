@@ -24,7 +24,7 @@
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
   --shadow: none;
   --surface-blur: blur(20px) saturate(180%);
-  --header-bg: rgba(14, 14, 18, 0.78);
+  --header-bg: rgba(10, 10, 10, 0.85);
   --card-bg: rgba(22, 22, 26, 0.70);
   --card-border: rgba(255, 255, 255, 0.08);
   --card-border-hover: rgba(253, 210, 9, 0.35);
@@ -63,7 +63,7 @@
   --btn-text: #ffffff;
   --shadow: 0 1px 3px rgba(0,0,0,0.06);
   --surface-blur: blur(20px) saturate(180%);
-  --header-bg: rgba(255, 255, 255, 0.82);
+  --header-bg: rgba(255, 255, 255, 0.90);
   --card-bg: rgba(255, 255, 255, 0.88);
   --card-border: rgba(0, 0, 0, 0.08);
   --card-border-hover: rgba(217, 119, 6, 0.40);

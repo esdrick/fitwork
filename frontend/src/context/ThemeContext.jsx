@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 
 const ThemeContext = createContext()
 
-const THEME_COLORS = { light: '#f8f9fa', dark: '#0a0a0a' }
+const THEME_COLORS = { light: '#ffffff', dark: '#0a0a0a' }
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
@@ -14,28 +14,29 @@ export function ThemeProvider({ children }) {
     try { localStorage.setItem('theme', theme) } catch {}
     const color = THEME_COLORS[theme] ?? THEME_COLORS.dark
 
-    // Ensure root and body background-color are updated for iOS WebKit canvas
+    // Ensure root and body background-color are updated for iOS WebKit canvas & overscroll
     document.documentElement.style.backgroundColor = color
     document.body.style.backgroundColor = color
 
-    // Update meta theme-color directly so WebKit attribute observers catch the change
-    let metaColor = document.querySelector('meta[name="theme-color"]')
-    if (!metaColor) {
-      metaColor = document.createElement('meta')
-      metaColor.name = 'theme-color'
-      metaColor.id = 'theme-color-meta'
-      document.head.appendChild(metaColor)
-    }
-    metaColor.setAttribute('content', color)
+    // Remove any existing theme-color meta tags so Safari doesn't keep stale media query overrides
+    const existingMetas = document.querySelectorAll('meta[name="theme-color"]')
+    existingMetas.forEach(el => el.remove())
 
-    // Update meta apple-mobile-web-app-status-bar-style for iOS PWAs
+    // Create fresh meta theme-color tag
+    const metaColor = document.createElement('meta')
+    metaColor.name = 'theme-color'
+    metaColor.id = 'theme-color-meta'
+    metaColor.content = color
+    document.head.appendChild(metaColor)
+
+    // Ensure status-bar-style is 'default' so iOS applies theme-color dynamically with light/dark icons
     let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
     if (!metaStatus) {
       metaStatus = document.createElement('meta')
       metaStatus.name = 'apple-mobile-web-app-status-bar-style'
       document.head.appendChild(metaStatus)
     }
-    metaStatus.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default')
+    metaStatus.setAttribute('content', 'default')
   }, [theme])
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')

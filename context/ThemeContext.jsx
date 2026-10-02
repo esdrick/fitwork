@@ -15,13 +15,29 @@ export function ThemeProvider({ children }) {
     document.documentElement.setAttribute('data-theme', theme)
     try { localStorage.setItem('theme', theme) } catch {}
     const color = THEME_COLORS[theme] ?? THEME_COLORS.dark
-    const existing = document.querySelector('meta[name="theme-color"]')
-    if (existing) existing.remove()
-    const meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    meta.id = 'theme-color-meta'
-    meta.content = color
-    document.head.appendChild(meta)
+
+    // Ensure root and body background-color are updated for iOS WebKit canvas & overscroll
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.backgroundColor = color
+      if (document.body) document.body.style.backgroundColor = color
+
+      const existingMetas = document.querySelectorAll('meta[name="theme-color"]')
+      existingMetas.forEach(el => el.remove())
+
+      const metaColor = document.createElement('meta')
+      metaColor.name = 'theme-color'
+      metaColor.id = 'theme-color-meta'
+      metaColor.content = color
+      document.head.appendChild(metaColor)
+
+      let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+      if (!metaStatus) {
+        metaStatus = document.createElement('meta')
+        metaStatus.name = 'apple-mobile-web-app-status-bar-style'
+        document.head.appendChild(metaStatus)
+      }
+      metaStatus.setAttribute('content', 'default')
+    }
   }, [theme])
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
