@@ -244,11 +244,11 @@ export default function Workouts({ navigateTo, onLogout }) {
             playRestEndAlert()
 
             const phrases = [
-              "LET'S GO! 🔥",
-              "¡A DARLE! ⚡",
-              "¡A POR TODAS! 💪",
-              "¡DALE CON TODO! 🚀",
-              "¡A ROMPERLA! 💥"
+              "LET'S GO!",
+              "¡A DARLE!",
+              "¡A POR TODAS!",
+              "¡CON TODO!",
+              "¡A ROMPERLA!"
             ]
             const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
             const targetSubtitle = restInfo?.isBetweenExercises && restInfo?.nextExerciseName
@@ -276,7 +276,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     if (!restBurstEffect) return
     const timeout = setTimeout(() => {
       setRestBurstEffect(null)
-    }, 2200)
+    }, 1350)
     return () => clearTimeout(timeout)
   }, [restBurstEffect])
 
@@ -2482,14 +2482,25 @@ export default function Workouts({ navigateTo, onLogout }) {
         {/* Floating Rest Countdown Bar */}
         {(isRestActive || restSecondsLeft > 0) && (
           <div style={{
-            position: 'fixed', bottom: 'calc(135px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)',
-            zIndex: 999, width: 'calc(100% - 32px)', maxWidth: '480px',
-            background: 'rgba(18, 18, 22, 0.96)', backdropFilter: 'blur(16px)',
+            position: 'fixed',
+            bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
+            left: 0,
+            right: 0,
+            margin: '0 auto',
+            zIndex: 999,
+            width: 'calc(100% - 24px)',
+            maxWidth: '440px',
+            boxSizing: 'border-box',
+            background: 'rgba(18, 18, 22, 0.96)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             border: restInfo?.isBetweenExercises ? '1.5px solid var(--gold)' : '1px solid var(--gold)',
             borderRadius: '16px',
             padding: '12px 16px',
             boxShadow: restInfo?.isBetweenExercises ? '0 12px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(253, 210, 9, 0.28)' : '0 8px 32px rgba(0, 0, 0, 0.6)',
-            display: 'flex', flexDirection: 'column', gap: '8px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
             animation: 'fadeToastIn 0.3s ease'
           }}>
             {/* Progress Line */}
@@ -2567,33 +2578,24 @@ export default function Workouts({ navigateTo, onLogout }) {
           </div>
         )}
 
-        {/* Floating Rest Finish "LET'S GO!" Burst Notification */}
+        {/* Athletic Center HUD Overlay ("LET'S GO!") */}
         {restBurstEffect && (
-          <div
-            key={restBurstEffect.key}
-            className="rest-lets-go-burst"
-            style={{
-              position: 'fixed',
-              bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 1000,
-              width: 'calc(100% - 32px)',
-              maxWidth: '480px',
-              pointerEvents: 'none'
-            }}
-          >
-            <div className="rest-burst-card">
-              <div className="rest-burst-glow" />
-              <div className="rest-burst-icon-wrap">
-                <Zap size={24} color="#000000" fill="#000000" />
+          <div key={restBurstEffect.key} className="rest-hud-overlay">
+            <div className="rest-hud-backdrop" />
+            <div className="rest-hud-stage">
+              <div className="rest-hud-shockwave" />
+              <div className="rest-hud-eyebrow">
+                <Zap size={13} color="var(--gold)" fill="var(--gold)" />
+                <span>READY</span>
+                <Zap size={13} color="var(--gold)" fill="var(--gold)" />
               </div>
-              <div className="rest-burst-content">
-                <div className="rest-burst-title">{restBurstEffect.title}</div>
-                {restBurstEffect.subtitle && (
-                  <div className="rest-burst-subtitle">{restBurstEffect.subtitle}</div>
-                )}
-              </div>
+              <h2 className="rest-hud-title">{restBurstEffect.title}</h2>
+              {restBurstEffect.subtitle && (
+                <div className="rest-hud-subtag">
+                  <Flame size={13} color="var(--gold)" />
+                  <span>{restBurstEffect.subtitle}</span>
+                </div>
+              )}
             </div>
           </div>
         )}
