@@ -10,6 +10,7 @@ import {
   TrendingUp, Sparkles, Heart, Zap, Clock, ShieldCheck, BarChart3, ChevronRight
 } from 'lucide-react'
 import PullToRefresh from '@/components/PullToRefresh'
+import { cacheSet, cacheGet } from '@/services/dataCache'
 
 function getWeeklyInsights(todayLog, recovery, fullHistory = []) {
   const insights = []
@@ -167,16 +168,34 @@ export default function Wellness({ navigateTo, onLogout }) {
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [todayLog, setTodayLog] = useState(null)
+  const [todayLog, setTodayLog] = useState(() => cacheGet('wellness_today') || null)
   const [editing, setEditing] = useState(false)
-  const [recovery, setRecovery] = useState(null)
-  const [fullHistory, setFullHistory] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [recovery, setRecovery] = useState(() => cacheGet('wellness_recovery') || null)
+  const [fullHistory, setFullHistory] = useState(() => cacheGet('wellness_history_7') || [])
+  const [loading, setLoading] = useState(() => !(cacheGet('wellness_today') || cacheGet('wellness_recovery')))
 
   useEffect(() => { loadAll() }, [historyRangeDays])
 
-  const loadAll = async () => {
-    setLoading(true)
+  const loadAll = async (forceSpinner = false) => {
+    const cToday = cacheGet('wellness_today')
+    const cRec = cacheGet('wellness_recovery')
+    const cHist = cacheGet('wellness_history_' + historyRangeDays)
+
+    if (cToday) {
+      setSleepHours(cToday.sleep_hours ?? '')
+      setSleepStart(cToday.sleep_start ?? '')
+      setSleepEnd(cToday.sleep_end ?? '')
+      setMood(cToday.mood ?? null)
+      setNotes(cToday.notes ?? '')
+      setTodayLog(cToday)
+    }
+    if (cRec) setRecovery(cRec)
+    if (cHist) setFullHistory(cHist)
+
+    if (forceSpinner || (!cToday && !cRec)) {
+      setLoading(true)
+    }
+
     try {
       const days = lastNDays(historyRangeDays)
       const start = days[0]
@@ -195,11 +214,15 @@ export default function Wellness({ navigateTo, onLogout }) {
         setMood(logData.mood ?? null)
         setNotes(logData.notes ?? '')
         setTodayLog(logData)
+        cacheSet('wellness_today', logData)
       }
-      setRecovery(recoveryData)
+      if (recoveryData) {
+        setRecovery(recoveryData)
+        cacheSet('wellness_recovery', recoveryData)
+      }
 
       const logByDate = Object.fromEntries((logsRange || []).map(l => [l.date, l]))
-      setFullHistory(days.map(date => {
+      const formattedHistory = days.map(date => {
         const item = logByDate[date]
         const dObj = new Date(date + 'T12:00:00')
         return {
@@ -214,7 +237,9 @@ export default function Wellness({ navigateTo, onLogout }) {
           notes: item?.notes ?? null,
           raw: item || null
         }
-      }))
+      })
+      setFullHistory(formattedHistory)
+      cacheSet('wellness_history_' + historyRangeDays, formattedHistory)
     } catch (e) {
       console.error(e)
     } finally {

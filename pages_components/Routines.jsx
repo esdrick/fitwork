@@ -14,12 +14,23 @@ const EMPTY_DAY_DESCRIPTIONS = { monday: '', tuesday: '', wednesday: '', thursda
 const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS }, schedule: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] } }
 const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, notes: '', duration_minutes: 30 }
 
+const parseRoutineHelper = (r) => {
+  try {
+    const s = JSON.parse(r.description)
+    if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '', day_descriptions: s.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS } }
+  } catch (e) {}
+  return { ...r, schedule: EMPTY_ROUTINE_DATA.schedule, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS } }
+}
+
 export default function Routines({ navigateTo, onLogout }) {
   const { user, updateUser } = useAuth()
-  const [routines, setRoutines] = useState([])
+  const [routines, setRoutines] = useState(() => {
+    const cr = cacheGet('routines_raw')
+    return cr ? cr.map(parseRoutineHelper) : []
+  })
   const [publicRoutines, setPublicRoutines] = useState([])
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
+  const [loading, setLoading] = useState(() => !cacheGet('routines_raw'))
   const [error, setError] = useState('')
   const [view, setView] = useState('list')
   const [listTab, setListTab] = useState('mine')
@@ -88,25 +99,32 @@ export default function Routines({ navigateTo, onLogout }) {
     setPendingRoutineSwitch(null)
   }
 
-  const parseRoutine = (r) => {
-    try {
-      const s = JSON.parse(r.description)
-      if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '', day_descriptions: s.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS } }
-    } catch (e) {}
-    return { ...r, schedule: EMPTY_ROUTINE_DATA.schedule, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS } }
-  }
+  const parseRoutine = parseRoutineHelper
 
-  const loadData = async () => {
-    setLoading(true)
+  const loadData = async (forceSpinner = false) => {
+    const cr = cacheGet('routines_raw')
+    const ce = cacheGet('exercises')
+    if (cr) setRoutines(cr.map(parseRoutine))
+    if (ce) setExercises(ce)
+
+    if (forceSpinner || !cr) {
+      setLoading(true)
+    }
+
     try {
-      const [routinesData, exercisesData] = await Promise.all([routineService.getAll(), exerciseService.getAll()])
+      const fetchExPromise = (ce && ce.length > 0 && !forceSpinner)
+        ? Promise.resolve(ce)
+        : exerciseService.getAll().catch(() => ce || [])
+
+      const [routinesData, exercisesData] = await Promise.all([
+        routineService.getAll(),
+        fetchExPromise
+      ])
       setRoutines(routinesData.map(parseRoutine))
       setExercises(exercisesData)
       cacheSet('routines_raw', routinesData)
-      cacheSet('exercises', exercisesData)
+      if (exercisesData && exercisesData.length > 0) cacheSet('exercises', exercisesData)
     } catch (err) {
-      const cr = cacheGet('routines_raw')
-      const ce = cacheGet('exercises')
       if (cr) setRoutines(cr.map(parseRoutine))
       if (ce) setExercises(ce)
       if (!cr) setError('Error al cargar datos')

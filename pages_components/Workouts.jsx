@@ -121,13 +121,28 @@ function RestTimer({ isRunning, onToggle, onReset }) {
   )
 }
 
+const parseRoutinesHelper = (routinesData) => (routinesData || []).map(r => {
+  try {
+    const s = JSON.parse(r.description)
+    if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '' }
+  } catch {}
+  return { ...r, schedule: {} }
+})
+
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function Workouts({ navigateTo, onLogout }) {
   const { user } = useAuth()
-  const [workouts, setWorkouts] = useState([])
-  const [routines, setRoutines] = useState([])
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [workouts, setWorkouts] = useState(() => cacheGet('workouts_w0') || [])
+  const [routines, setRoutines] = useState(() => {
+    const cr = cacheGet('routines_raw')
+    return cr ? parseRoutinesHelper(cr) : []
+  })
+  const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
+  const [loading, setLoading] = useState(() => {
+    const cw = cacheGet('workouts_w0')
+    const cr = cacheGet('routines_raw')
+    return !(cw && cr)
+  })
   const [error, setError] = useState('')
 
   const [view, setView] = useState('list')
@@ -166,7 +181,7 @@ export default function Workouts({ navigateTo, onLogout }) {
 
   const [exerciseSets, setExerciseSets] = useState({})
   const [activeExercises, setActiveExercises] = useState([])
-  const [allWorkoutsHistory, setAllWorkoutsHistory] = useState([])
+  const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => cacheGet('all_workouts_history') || [])
   const [swapModal, setSwapModal] = useState({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
   const [showRpeGuide, setShowRpeGuide] = useState(false)
   const [workoutStartTime, setWorkoutStartTime] = useState(null)
@@ -293,18 +308,41 @@ export default function Workouts({ navigateTo, onLogout }) {
     return { ...r, schedule: {} }
   })
 
-  const loadData = async () => {
-    setLoading(true)
+  const loadData = async (forceSpinner = false) => {
+    const cw = cacheGet('workouts_w' + weekOffset)
+    const ca = cacheGet('all_workouts_history')
+    const cr = cacheGet('routines_raw')
+    const ce = cacheGet('exercises')
+
+    if (cw) setWorkouts(cw)
+    if (ca) setAllWorkoutsHistory(ca)
+    if (cr) setRoutines(parseRoutines(cr))
+    if (ce) setExercises(ce)
+
+    if (forceSpinner || (!cw && !cr)) {
+      setLoading(true)
+    }
+
     try {
       const weekRange = getWeekRange(new Date())
       weekRange.startDate.setDate(weekRange.startDate.getDate() + weekOffset * 7)
       weekRange.endDate.setDate(weekRange.endDate.getDate() + weekOffset * 7)
+
+      const fetchHistoryPromise = (ca && ca.length > 0 && !forceSpinner)
+        ? Promise.resolve(ca)
+        : workoutService.getAll().catch(() => ca || [])
+
+      const fetchExPromise = (ce && ce.length > 0 && !forceSpinner)
+        ? Promise.resolve(ce)
+        : exerciseService.getAll().catch(() => ce || [])
+
       const [workoutsData, allWorkouts, routinesData, exercisesData] = await Promise.all([
         workoutService.getByDateRange(weekRange.startDate.toISOString(), weekRange.endDate.toISOString()),
-        workoutService.getAll().catch(() => []),
+        fetchHistoryPromise,
         routineService.getAll(),
-        exerciseService.getAll()
+        fetchExPromise
       ])
+
       setWorkouts(workoutsData)
       setAllWorkoutsHistory(allWorkouts || [])
       setRoutines(parseRoutines(routinesData))
@@ -312,18 +350,16 @@ export default function Workouts({ navigateTo, onLogout }) {
       cacheSet('workouts_w' + weekOffset, workoutsData)
       cacheSet('all_workouts_history', allWorkouts || [])
       cacheSet('routines_raw', routinesData)
-      cacheSet('exercises', exercisesData)
+      if (exercisesData && exercisesData.length > 0) cacheSet('exercises', exercisesData)
     } catch {
-      const cw = cacheGet('workouts_w' + weekOffset)
-      const ca = cacheGet('all_workouts_history')
-      const cr = cacheGet('routines_raw')
-      const ce = cacheGet('exercises')
       if (cw) setWorkouts(cw)
       if (ca) setAllWorkoutsHistory(ca)
       if (cr) setRoutines(parseRoutines(cr))
       if (ce) setExercises(ce)
       if (!cw && !cr) setError('Error al cargar datos')
-    } finally { setLoading(false) }
+    } finally {
+      setLoading(false)
+    }
   }
 
   const getExerciseName = id => exercises.find(e => e.id === parseInt(id))?.name || 'Ejercicio'

@@ -12,8 +12,8 @@ import { cacheSet, cacheGet } from '@/services/dataCache'
 
 export default function Exercises({ navigateTo, onLogout }) {
   const { user } = useAuth()
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
+  const [loading, setLoading] = useState(() => !cacheGet('exercises'))
   const [error, setError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedGroup, setSelectedGroup] = useState('')
@@ -24,14 +24,17 @@ export default function Exercises({ navigateTo, onLogout }) {
 
   useEffect(() => { loadExercises() }, [])
 
-  const loadExercises = async () => {
-    setLoading(true)
+  const loadExercises = async (forceSpinner = false) => {
+    const cached = cacheGet('exercises')
+    if (cached) setExercises(cached)
+    if (forceSpinner || !cached) {
+      setLoading(true)
+    }
     try {
       const data = await exerciseService.getAll()
       setExercises(data)
       cacheSet('exercises', data)
     } catch (err) {
-      const cached = cacheGet('exercises')
       if (cached) setExercises(cached)
       else setError('Error al cargar ejercicios')
     } finally {

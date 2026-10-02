@@ -27,11 +27,17 @@ import { cacheSet, cacheGet } from '@/services/dataCache'
 
 export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const { user } = useAuth()
-  const [loading, setLoading] = useState(true)
   const [selectedDate, setSelectedDate] = useState(new Date())
-  const [meals, setMeals] = useState([])
-  const [dailyStats, setDailyStats] = useState(null)
-  const [foods, setFoods] = useState([])
+  const [meals, setMeals] = useState(() => cacheGet('meals_' + formatDate(new Date())) || [])
+  const [dailyStats, setDailyStats] = useState(() => cacheGet('nutrition_stats_' + formatDate(new Date())) || null)
+  const [foods, setFoods] = useState(() => cacheGet('foods') || [])
+  const [goals, setGoals] = useState(() => cacheGet('nutrition_goals') || { calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
+  const [goalsProgress, setGoalsProgress] = useState(() => cacheGet('nutrition_progress_' + formatDate(new Date())) || null)
+  const [plans, setPlans] = useState(() => cacheGet('nutrition_plans') || [])
+  const [loading, setLoading] = useState(() => {
+    const todayStr = formatDate(new Date())
+    return !(cacheGet('meals_' + todayStr) || cacheGet('nutrition_stats_' + todayStr))
+  })
   const [showAddModal, setShowAddModal] = useState(false)
   const [selectedMealType, setSelectedMealType] = useState('desayuno')
   const [selectedFoods, setSelectedFoods] = useState([])
@@ -40,7 +46,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const [saving, setSaving] = useState(false)
 
   const [activeMainTab, setActiveMainTab] = useState(initialTab || 'diary') // 'diary' | 'plans'
-  const [plans, setPlans] = useState([])
   const [selectedPlanId, setSelectedPlanId] = useState(null)
   const [selectedPlanDayKey, setSelectedPlanDayKey] = useState('')
   const [planActionLoading, setPlanActionLoading] = useState(false)
@@ -52,8 +57,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     }
   }, [initialTab])
 
-  const [goals, setGoals] = useState({ calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
-  const [goalsProgress, setGoalsProgress] = useState(null)
   const [editingGoals, setEditingGoals] = useState(false)
   const [goalsLoading, setGoalsLoading] = useState(false)
 
@@ -120,17 +123,42 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     }
   }
 
-  const loadData = async () => {
-    setLoading(true)
+  const loadData = async (forceSpinner = false) => {
     const dateStr = formatDate(selectedDate)
+    const cm = cacheGet('meals_' + dateStr)
+    const cs = cacheGet('nutrition_stats_' + dateStr)
+    const cf = cacheGet('foods')
+    const cg = cacheGet('nutrition_goals')
+    const cp = cacheGet('nutrition_progress_' + dateStr)
+    const cplans = cacheGet('nutrition_plans')
+
+    if (cm) setMeals(cm)
+    if (cs) setDailyStats(cs)
+    if (cf) setFoods(cf)
+    if (cg) setGoals(cg)
+    if (cp) setGoalsProgress(cp)
+    if (cplans) setPlans(cplans)
+
+    if (forceSpinner || (!cm && !cs)) {
+      setLoading(true)
+    }
+
     try {
+      const fetchFoodsPromise = (cf && cf.length > 0 && !forceSpinner)
+        ? Promise.resolve(cf)
+        : foodService.getAll().catch(() => cf || [])
+
+      const fetchPlansPromise = (cplans && cplans.length > 0 && !forceSpinner)
+        ? Promise.resolve(cplans)
+        : nutritionPlanService.getAll().catch(() => cplans || [])
+
       const [mealsData, statsData, foodsData, goalsData, progressData, plansData] = await Promise.all([
         mealService.getByDate(dateStr),
         nutritionStatsService.getDailyStats(dateStr),
-        foodService.getAll(),
-        nutritionGoalsService.getGoals(),
-        nutritionGoalsService.getGoalsProgress(dateStr),
-        nutritionPlanService.getAll().catch(() => [])
+        fetchFoodsPromise,
+        nutritionGoalsService.getGoals().catch(() => cg || { calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 }),
+        nutritionGoalsService.getGoalsProgress(dateStr).catch(() => cp || null),
+        fetchPlansPromise
       ])
       setMeals(mealsData)
       setDailyStats(statsData)
@@ -147,20 +175,17 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       }
       cacheSet('meals_' + dateStr, mealsData)
       cacheSet('nutrition_stats_' + dateStr, statsData)
-      cacheSet('foods', foodsData)
-      cacheSet('nutrition_goals', goalsData)
-      cacheSet('nutrition_progress_' + dateStr, progressData)
+      if (foodsData && foodsData.length > 0) cacheSet('foods', foodsData)
+      if (goalsData) cacheSet('nutrition_goals', goalsData)
+      if (progressData) cacheSet('nutrition_progress_' + dateStr, progressData)
+      if (validPlans.length > 0) cacheSet('nutrition_plans', validPlans)
     } catch (error) {
-      const cm = cacheGet('meals_' + dateStr)
-      const cs = cacheGet('nutrition_stats_' + dateStr)
-      const cf = cacheGet('foods')
-      const cg = cacheGet('nutrition_goals')
-      const cp = cacheGet('nutrition_progress_' + dateStr)
       if (cm) setMeals(cm)
       if (cs) setDailyStats(cs)
       if (cf) setFoods(cf)
       if (cg) setGoals(cg)
       if (cp) setGoalsProgress(cp)
+      if (cplans) setPlans(cplans)
       if (!cm && !cf) console.error('Error loading nutrition data:', error)
     } finally {
       setLoading(false)
