@@ -37,7 +37,8 @@ import {
   Search,
   Sparkles,
   RefreshCw,
-  Info
+  Info,
+  Zap
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
@@ -207,6 +208,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const [totalRestSeconds, setTotalRestSeconds] = useState(60)
   const [isRestActive, setIsRestActive] = useState(false)
   const [restInfo, setRestInfo] = useState(null)
+  const [restBurstEffect, setRestBurstEffect] = useState(null)
 
   // Celebration & Summary states
   const [workoutSummaryModal, setWorkoutSummaryModal] = useState({
@@ -258,6 +260,25 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           if (prev <= 1) {
             setIsRestActive(false)
             playRestEndAlert()
+
+            const phrases = [
+              "LET'S GO! 🔥",
+              "¡A DARLE! ⚡",
+              "¡A POR TODAS! 💪",
+              "¡DALE CON TODO! 🚀",
+              "¡A ROMPERLA! 💥"
+            ]
+            const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
+            const targetSubtitle = restInfo?.isBetweenExercises && restInfo?.nextExerciseName
+              ? `Siguiente: ${restInfo.nextExerciseName}`
+              : (restInfo?.exerciseName ? `${restInfo.exerciseName}${restInfo?.setNumber ? ` · Serie ${restInfo.setNumber}` : ''}` : '¡Tu turno!')
+
+            setRestBurstEffect({
+              title: randomPhrase,
+              subtitle: targetSubtitle,
+              key: Date.now()
+            })
+
             return 0
           }
           return prev - 1
@@ -267,7 +288,15 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     return () => {
       if (interval) clearInterval(interval)
     }
-  }, [isRestActive, restSecondsLeft])
+  }, [isRestActive, restSecondsLeft, restInfo])
+
+  useEffect(() => {
+    if (!restBurstEffect) return
+    const timeout = setTimeout(() => {
+      setRestBurstEffect(null)
+    }, 2200)
+    return () => clearTimeout(timeout)
+  }, [restBurstEffect])
 
   useEffect(() => { loadData() }, [weekOffset])
 
@@ -797,15 +826,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       const willAllSetsBeCompleted = cur.every((s, idx) => idx === si ? true : s.completed)
 
       if (willAllSetsBeCompleted) {
-        // Find next pending exercise
-        const nextEi = activeExercises.findIndex((_, idx) => {
+        // Find next pending exercise (first check subsequent exercises, then any remaining in the workout)
+        let nextEi = activeExercises.findIndex((_, idx) => {
           if (idx <= ei) return false
           const otherSets = exerciseSets[idx] || []
           return !otherSets.every(s => s.completed)
         })
+
+        if (nextEi === -1) {
+          nextEi = activeExercises.findIndex((_, idx) => {
+            if (idx === ei) return false
+            const otherSets = exerciseSets[idx] || []
+            return !otherSets.every(s => s.completed)
+          })
+        }
+
         const nextEx = nextEi !== -1 ? activeExercises[nextEi] : null
         const nextExName = nextEx ? getExerciseName(nextEx.exercise_id) : null
-
         const randomQuote = MOTIVATIONAL_REST_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_REST_QUOTES.length)]
 
         if (nextEx) {
@@ -824,19 +861,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             targetExerciseIndex: nextEi
           })
         } else {
-          // Último ejercicio de la sesión completado
-          const targetRest = parseInt(ex?.rest_seconds) || 60
-          setTotalRestSeconds(targetRest)
-          setRestSecondsLeft(targetRest)
-          setIsRestActive(true)
-          setRestInfo({
-            exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
-            setNumber: si + 1,
-            totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length),
-            isBetweenExercises: true,
-            motivationalQuote: '¡Todos los ejercicios completados! Dale a Finalizar 🎉',
-            nextExerciseName: null
-          })
+          // 🎉 ¡Último set del último ejercicio completado! Todo el entrenamiento ha concluido.
+          // No se inicia cronómetro de descanso porque ya se finalizó.
+          setIsRestActive(false)
+          setRestSecondsLeft(0)
         }
       } else {
         // Serie completada dentro del mismo ejercicio (descanso normal)
@@ -2617,6 +2645,37 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               >
                 Saltar
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Rest Finish "LET'S GO!" Burst Notification */}
+        {restBurstEffect && (
+          <div
+            key={restBurstEffect.key}
+            className="rest-lets-go-burst"
+            style={{
+              position: 'fixed',
+              bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 1000,
+              width: 'calc(100% - 32px)',
+              maxWidth: '480px',
+              pointerEvents: 'none'
+            }}
+          >
+            <div className="rest-burst-card">
+              <div className="rest-burst-glow" />
+              <div className="rest-burst-icon-wrap">
+                <Zap size={24} color="#000000" fill="#000000" />
+              </div>
+              <div className="rest-burst-content">
+                <div className="rest-burst-title">{restBurstEffect.title}</div>
+                {restBurstEffect.subtitle && (
+                  <div className="rest-burst-subtitle">{restBurstEffect.subtitle}</div>
+                )}
+              </div>
             </div>
           </div>
         )}

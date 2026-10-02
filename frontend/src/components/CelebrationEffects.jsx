@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
-import { Trophy, Flame, Sparkles, CheckCircle2, ArrowRight, Clock, Dumbbell, Award, Share2, X, ChevronRight, Zap } from 'lucide-react'
+import { Trophy, Flame, Sparkles, CheckCircle2, ArrowRight, Clock, Dumbbell, Award, Share2, X, ChevronRight, Zap, RotateCcw } from 'lucide-react'
 
 // ─── CANVAS CONFETTI EFFECT ──────────────────────────────────────────────────
 export function ConfettiCanvas({ active = true, duration = 4000, particleCount = 70 }) {
