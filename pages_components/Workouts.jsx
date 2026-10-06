@@ -348,7 +348,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     const ce = cacheGet('exercises')
 
     if (cw) setWorkouts(cw)
-    if (ca) setAllWorkoutsHistory(ca)
+    if (ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))) setAllWorkoutsHistory(ca)
     if (cr) setRoutines(parseRoutines(cr))
     if (ce) setExercises(ce)
 
@@ -412,6 +412,7 @@ export default function Workouts({ navigateTo, onLogout }) {
   const getLastPerformanceForExercise = useCallback((exerciseId) => {
     if (!exerciseId) return null
     const eid = parseInt(exerciseId)
+    const targetName = getExerciseName(eid)?.trim().toLowerCase()
     const editingId = activeWorkout?.id
     const baseList = (allWorkoutsHistory && allWorkoutsHistory.length > 0) ? allWorkoutsHistory : (workouts || [])
     // Most recent first, ignoring the workout currently being edited
@@ -428,7 +429,12 @@ export default function Workouts({ navigateTo, onLogout }) {
     for (const w of historyList) {
       const foundEx = w.exercises?.find(e => {
         const idToCheck = e.exercise_id ?? e.exercise?.id ?? e.id
-        return parseInt(idToCheck) === eid
+        if (idToCheck != null && parseInt(idToCheck) === eid) return true
+        if (targetName && targetName !== 'ejercicio') {
+          const exName = (e.exercise?.name || getExerciseName(e.exercise_id) || '').trim().toLowerCase()
+          if (exName && exName === targetName) return true
+        }
+        return false
       })
       if (!foundEx || !foundEx.sets?.length) continue
       const validSets = foundEx.sets.filter(isValidSet)
@@ -457,7 +463,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     }
     if (!last) return null
     return { ...last, prWeight, prReps }
-  }, [allWorkoutsHistory, workouts, activeWorkout?.id])
+  }, [allWorkoutsHistory, workouts, activeWorkout?.id, exercises])
 
   const startWorkout = (routine, targetDate = new Date()) => {
     const dayOfWeek = getDayOfWeek(targetDate)
@@ -575,7 +581,6 @@ export default function Workouts({ navigateTo, onLogout }) {
     const routine = routines.find(r => String(r.id) === String(progress.routineId))
     if (!routine) { discardProgress(progress); return }
     setSelectedRoutine(routine)
-    setExerciseSets(progress.exerciseSets)
     setWorkoutStartTime(progress.startTime ? new Date(progress.startTime) : null)
     const targetD = progress.targetDate ? new Date(progress.targetDate) : null
     setWorkoutTargetDate(targetD)
@@ -583,18 +588,48 @@ export default function Workouts({ navigateTo, onLogout }) {
     // Restore activeExercises if saved, otherwise fallback to routine schedule
     const dayOfWeek = getDayOfWeek(targetD || new Date())
     const dayEx = routine.schedule?.[dayOfWeek] || []
-    if (progress.activeExercises && progress.activeExercises.length > 0) {
-      setActiveExercises(progress.activeExercises)
-    } else {
-      setActiveExercises(dayEx.map((ex, i) => ({
-        ...ex,
-        exercise_id: parseInt(ex.exercise_id),
-        original_exercise_id: parseInt(ex.exercise_id),
-        is_substituted: false,
-        order: i
-      })))
+    const initialExercises = progress.activeExercises && progress.activeExercises.length > 0
+      ? progress.activeExercises
+      : dayEx.map((ex, i) => ({
+          ...ex,
+          exercise_id: parseInt(ex.exercise_id),
+          original_exercise_id: parseInt(ex.exercise_id),
+          is_substituted: false,
+          order: i
+        }))
+    setActiveExercises(initialExercises)
+
+    // If all sets are uncompleted and have blank weights, auto-populate from last session
+    const hasAnyLoggedWeight = Object.values(progress.exerciseSets || {}).some(sets => sets.some(s => s.completed || (s.weight !== '' && s.weight != null)))
+    let setsToUse = progress.exerciseSets || {}
+    if (!hasAnyLoggedWeight && initialExercises.length > 0) {
+      const populated = {}
+      initialExercises.forEach((ex, i) => {
+        if (isCardioEx(ex.exercise_id)) {
+          populated[i] = setsToUse[i] || [{ duration_minutes: ex.duration_minutes || 30, completed: false }]
+        } else {
+          const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
+          const curSets = setsToUse[i] || []
+          const count = curSets.length > 0 ? curSets.length : (parseInt(ex.sets) || 1)
+          if (lastPerf && lastPerf.sets && lastPerf.sets.length > 0) {
+            populated[i] = Array.from({ length: count }, (_, si) => {
+              const prevSet = lastPerf.sets[si] || lastPerf.sets[lastPerf.sets.length - 1]
+              return {
+                reps: prevSet?.reps || ex.reps || 10,
+                weight: prevSet?.weight !== undefined && prevSet?.weight !== null && prevSet?.weight !== '' ? String(prevSet.weight) : '',
+                rpe: '',
+                completed: false
+              }
+            })
+          } else {
+            populated[i] = curSets.length > 0 ? curSets : Array.from({ length: count }, () => ({ reps: ex.reps || 10, weight: '', rpe: '', completed: false }))
+          }
+        }
+      })
+      setsToUse = populated
     }
 
+    setExerciseSets(setsToUse)
     setActiveWorkout(progress.activeWorkoutId
       ? { id: progress.activeWorkoutId, routine_id: routine.id }
       : { routine_id: routine.id, exercises: [] })
@@ -1734,14 +1769,42 @@ export default function Workouts({ navigateTo, onLogout }) {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setShowRpeGuide(true)}
-            style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
-          >
-            <HelpCircle size={13} />
-            ¿Qué es RPE?
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                todayEx.forEach((ex, ei) => {
+                  const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
+                  if (lastPerf) applyLastPerformanceToAll(ei, lastPerf, ex.reps)
+                })
+              }}
+              style={{
+                background: 'rgba(200, 169, 110, 0.12)',
+                border: '1px solid var(--gold)',
+                color: 'var(--gold)',
+                borderRadius: '8px',
+                padding: '6px 10px',
+                fontSize: '11px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                cursor: 'pointer'
+              }}
+              title="Cargar todas las cargas registradas en la sesión previa"
+            >
+              <Zap size={12} />
+              Cargar última sesión
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRpeGuide(true)}
+              style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
+            >
+              <HelpCircle size={13} />
+              ¿Qué es RPE?
+            </button>
+          </div>
         </div>
 
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
