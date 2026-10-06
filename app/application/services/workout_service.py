@@ -78,7 +78,10 @@ class WorkoutService:
             select(Workout)
             .where(Workout.user_id == user_id)
             .order_by(Workout.date.desc())
-            .options(selectinload(Workout.exercises).selectinload(WorkoutExercise.sets))
+            .options(
+                selectinload(Workout.exercises).selectinload(WorkoutExercise.exercise),
+                selectinload(Workout.exercises).selectinload(WorkoutExercise.sets)
+            )
         )
         if start_date:
             query = query.where(Workout.date >= start_date.replace(tzinfo=None))

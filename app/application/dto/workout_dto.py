@@ -41,7 +41,8 @@ class WorkoutExerciseCreate(BaseModel):
 
 class WorkoutExerciseResponse(BaseModel):
     id: int
-    exercise: ExerciseResponse
+    exercise_id: Optional[int] = None
+    exercise: Optional[ExerciseResponse] = None
     order: int
     sets: List[SetResponse]
 
@@ -74,11 +75,13 @@ class WorkoutResponse(BaseModel):
 class WorkoutListResponse(BaseModel):
     id: int
     user_id: str
+    routine_id: Optional[int] = None
     date: datetime
     notes: Optional[str] = None
     duration_minutes: Optional[int] = None
     exercise_count: int
     total_sets: int
+    exercises: Optional[List[WorkoutExerciseResponse]] = None
 
     class Config:
         from_attributes = True

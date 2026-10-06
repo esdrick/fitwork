@@ -21,11 +21,13 @@ def build_workout_list_response(workout):
     return WorkoutListResponse(
         id=workout.id,
         user_id=workout.user_id,
+        routine_id=workout.routine_id,
         date=workout.date,
         notes=workout.notes,
         duration_minutes=workout.duration_minutes,
         exercise_count=len(workout.exercises) if workout.exercises else 0,
-        total_sets=total_sets
+        total_sets=total_sets,
+        exercises=workout.exercises
     )
 
 

@@ -381,7 +381,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       const cr = cacheGet('routines_raw')
       const ce = cacheGet('exercises')
       if (cw) setWorkouts(cw)
-      if (ca) setAllWorkoutsHistory(ca)
+      if (ca && ca.some(w => Array.isArray(w.exercises))) setAllWorkoutsHistory(ca)
       if (cr) setRoutines(parseRoutines(cr))
       if (ce) setExercises(ce)
       if (!cw && !cr) setError('Error al cargar datos')
@@ -400,20 +400,26 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   // Get the most recent load / reps for an exercise from workout history
-  const getLastPerformanceForExercise = useCallback((exerciseId) => {
+  const getLastPerformanceForExercise = useCallback((exerciseId, excludeWorkoutId = null) => {
     if (!exerciseId) return null
     const eid = parseInt(exerciseId)
     const historyList = (allWorkoutsHistory && allWorkoutsHistory.length > 0) ? allWorkoutsHistory : (workouts || [])
-    for (const w of historyList) {
-      const foundEx = w.exercises?.find(e => parseInt(e.exercise_id || e.exercise?.id) === eid)
+    const sorted = [...historyList].sort((a, b) => new Date(b.date) - new Date(a.date))
+    for (const w of sorted) {
+      if (excludeWorkoutId && String(w.id) === String(excludeWorkoutId)) continue
+      const foundEx = w.exercises?.find(e => {
+        const idToCheck = e.exercise_id ?? e.exercise?.id ?? e.id
+        return parseInt(idToCheck) === eid
+      })
       if (foundEx && foundEx.sets?.length > 0) {
         const validSets = foundEx.sets.filter(s => (s.weight !== undefined && s.weight !== null && s.weight !== '') || (s.reps && parseInt(s.reps) > 0))
         if (validSets.length > 0) {
           const maxWeightSet = validSets.reduce((max, s) => (parseFloat(s.weight) || 0) > (parseFloat(max.weight) || 0) ? s : max, validSets[0])
           const lastSet = validSets[validSets.length - 1]
           return {
-            lastWeight: lastSet.weight,
+            lastWeight: lastSet.weight !== undefined && lastSet.weight !== null ? lastSet.weight : maxWeightSet.weight,
             lastReps: lastSet.reps,
+            lastRpe: lastSet.rpe,
             maxWeight: maxWeightSet.weight,
             rpe: lastSet.rpe,
             date: w.date,
@@ -893,7 +899,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
-    if (!lastPerf || lastPerf.lastWeight === undefined || lastPerf.lastWeight === null) {
+    if (!lastPerf || ((lastPerf.lastWeight === undefined || lastPerf.lastWeight === null || lastPerf.lastWeight === '') && !lastPerf.lastReps)) {
       return {
         type: 'initial',
         title: 'Primera sesión',
@@ -903,7 +909,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     const targetReps = parseInt(ex.reps) || 10
     const lastWeight = parseFloat(lastPerf.lastWeight) || 0
     const lastReps = parseInt(lastPerf.lastReps) || 0
-    const lastRpe = parseFloat(lastPerf.lastRpe) || 8
+    const lastRpe = parseFloat(lastPerf.lastRpe || lastPerf.rpe) || 8
 
     if (lastReps >= targetReps) {
       const step = lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5

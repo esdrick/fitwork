@@ -182,7 +182,10 @@ export default function Workouts({ navigateTo, onLogout }) {
 
   const [exerciseSets, setExerciseSets] = useState({})
   const [activeExercises, setActiveExercises] = useState([])
-  const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => cacheGet('all_workouts_history') || [])
+  const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => {
+    const ca = cacheGet('all_workouts_history')
+    return (ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))) ? ca : []
+  })
   const historyLoadedRef = useRef(false)
   const [swapModal, setSwapModal] = useState({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
   const [showRpeGuide, setShowRpeGuide] = useState(false)
@@ -358,10 +361,11 @@ export default function Workouts({ navigateTo, onLogout }) {
       weekRange.startDate.setDate(weekRange.startDate.getDate() + weekOffset * 7)
       weekRange.endDate.setDate(weekRange.endDate.getDate() + weekOffset * 7)
 
-      const mustRefreshHistory = forceSpinner || refreshHistory || !historyLoadedRef.current
-      const fetchHistoryPromise = (ca && ca.length > 0 && !mustRefreshHistory)
+      const isCacheValid = ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))
+      const mustRefreshHistory = forceSpinner || refreshHistory || !historyLoadedRef.current || !isCacheValid
+      const fetchHistoryPromise = (isCacheValid && !mustRefreshHistory)
         ? Promise.resolve(ca)
-        : workoutService.getAll().catch(() => ca || [])
+        : workoutService.getAll().catch(() => (isCacheValid ? ca : []))
 
       const fetchExPromise = (ce && ce.length > 0 && !forceSpinner)
         ? Promise.resolve(ce)
@@ -412,17 +416,20 @@ export default function Workouts({ navigateTo, onLogout }) {
     const baseList = (allWorkoutsHistory && allWorkoutsHistory.length > 0) ? allWorkoutsHistory : (workouts || [])
     // Most recent first, ignoring the workout currently being edited
     const historyList = baseList
-      .filter(w => editingId == null || w.id !== editingId)
+      .filter(w => editingId == null || String(w.id) !== String(editingId))
       .slice()
       .sort((a, b) => new Date(b.date) - new Date(a.date))
 
-    const isValidSet = s => (s.weight !== undefined && s.weight !== null && s.weight !== '' && parseFloat(s.weight) > 0) || (s.reps && parseInt(s.reps) > 0)
+    const isValidSet = s => (s.weight !== undefined && s.weight !== null && s.weight !== '' && !isNaN(parseFloat(s.weight))) || (s.reps && parseInt(s.reps) > 0)
 
     let last = null
     let prWeight = 0
     let prReps = 0
     for (const w of historyList) {
-      const foundEx = w.exercises?.find(e => parseInt(e.exercise_id || e.exercise?.id) === eid)
+      const foundEx = w.exercises?.find(e => {
+        const idToCheck = e.exercise_id ?? e.exercise?.id ?? e.id
+        return parseInt(idToCheck) === eid
+      })
       if (!foundEx || !foundEx.sets?.length) continue
       const validSets = foundEx.sets.filter(isValidSet)
       if (validSets.length === 0) continue
@@ -437,7 +444,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         const lastSet = validSets[validSets.length - 1]
         const maxWeightSet = validSets.reduce((max, s) => (parseFloat(s.weight) || 0) > (parseFloat(max.weight) || 0) ? s : max, validSets[0])
         last = {
-          lastWeight: lastSet.weight,
+          lastWeight: lastSet.weight !== undefined && lastSet.weight !== null ? lastSet.weight : maxWeightSet.weight,
           lastReps: lastSet.reps,
           lastRpe: lastSet.rpe,
           maxWeight: maxWeightSet.weight,
@@ -907,7 +914,7 @@ export default function Workouts({ navigateTo, onLogout }) {
   }
 
   const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
-    if (!lastPerf || lastPerf.lastWeight === undefined || lastPerf.lastWeight === null) {
+    if (!lastPerf || ((lastPerf.lastWeight === undefined || lastPerf.lastWeight === null || lastPerf.lastWeight === '') && !lastPerf.lastReps)) {
       return {
         type: 'initial',
         title: 'Primera sesión',
@@ -917,7 +924,7 @@ export default function Workouts({ navigateTo, onLogout }) {
     const targetReps = parseInt(ex.reps) || 10
     const lastWeight = parseFloat(lastPerf.lastWeight) || 0
     const lastReps = parseInt(lastPerf.lastReps) || 0
-    const lastRpe = parseFloat(lastPerf.lastRpe) || 8
+    const lastRpe = parseFloat(lastPerf.lastRpe || lastPerf.rpe) || 8
 
     if (lastReps >= targetReps) {
       const step = lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5
