@@ -1,9 +1,9 @@
 from app.domain.user import User
 from app.domain.exercise import Exercise
 from app.domain.routine import Routine
-from app.domain.workout import Workout, WorkoutExerciseLog
-from app.domain.nutrition import Food, Meal, MealFood, BodyWeight, NutritionGoals, NutritionPlan
-from app.domain.wellness import SleepLog, WaterLog, StressLog, EnergyLog
+from app.domain.workout import Workout, WorkoutExercise, Set
+from app.domain.nutrition import Food, Meal, MealFood, BodyWeight, NutritionGoals, NutritionPlan, MealType
+from app.domain.wellness import DailyLog
 from app.domain.coach import CoachConversation
 
 __all__ = [
@@ -11,16 +11,15 @@ __all__ = [
     "Exercise",
     "Routine",
     "Workout",
-    "WorkoutExerciseLog",
+    "WorkoutExercise",
+    "Set",
     "Food",
     "Meal",
     "MealFood",
     "BodyWeight",
     "NutritionGoals",
     "NutritionPlan",
-    "SleepLog",
-    "WaterLog",
-    "StressLog",
-    "EnergyLog",
+    "MealType",
+    "DailyLog",
     "CoachConversation",
 ]

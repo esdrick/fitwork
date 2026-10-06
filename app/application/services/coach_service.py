@@ -5,6 +5,7 @@ import os
 import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from typing import Optional, List, Dict, Any, Tuple
 
 logger = logging.getLogger(__name__)
 
