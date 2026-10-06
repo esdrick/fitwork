@@ -1769,42 +1769,14 @@ export default function Workouts({ navigateTo, onLogout }) {
             </span>
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => {
-                todayEx.forEach((ex, ei) => {
-                  const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
-                  if (lastPerf) applyLastPerformanceToAll(ei, lastPerf, ex.reps)
-                })
-              }}
-              style={{
-                background: 'rgba(200, 169, 110, 0.12)',
-                border: '1px solid var(--gold)',
-                color: 'var(--gold)',
-                borderRadius: '8px',
-                padding: '6px 10px',
-                fontSize: '11px',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                cursor: 'pointer'
-              }}
-              title="Cargar todas las cargas registradas en la sesión previa"
-            >
-              <Zap size={12} />
-              Cargar última sesión
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowRpeGuide(true)}
-              style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
-            >
-              <HelpCircle size={13} />
-              ¿Qué es RPE?
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowRpeGuide(true)}
+            style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
+          >
+            <HelpCircle size={13} />
+            ¿Qué es RPE?
+          </button>
         </div>
 
         <div style={{display:'flex',flexDirection:'column',gap:12}}>
@@ -2250,9 +2222,8 @@ export default function Workouts({ navigateTo, onLogout }) {
                       </Fragment>
                     )})}
 
-                    {/* Quick Actions Bar */}
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px', marginBottom: '8px' }}>
-                      {sets.length > 1 && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
+                    {sets.length > 1 && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px', marginBottom: '8px' }}>
                         <button
                           type="button"
                           onClick={() => copyFirstSetToAll(ei)}
@@ -2274,32 +2245,8 @@ export default function Workouts({ navigateTo, onLogout }) {
                           <Sparkles size={11} />
                           Replicar Serie 1
                         </button>
-                      )}
-
-                      {lastPerf && (
-                        <button
-                          type="button"
-                          onClick={() => applyLastPerformanceToAll(ei, lastPerf, ex.reps)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '11px',
-                            fontWeight: 600,
-                            color: 'var(--gray-300)',
-                            background: 'var(--gray-800)',
-                            border: '1px solid var(--gray-700)',
-                            borderRadius: '6px',
-                            padding: '4px 8px',
-                            cursor: 'pointer'
-                          }}
-                          title={`Cargar cargas de la última sesión (${lastPerf.lastWeight} kg)`}
-                        >
-                          <Clock size={11} />
-                          Usar última sesión ({lastPerf.lastWeight} kg)
-                        </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
 
                     {allDone && (
                       <div className="exercise-completion-banner">
