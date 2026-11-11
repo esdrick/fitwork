@@ -18,12 +18,13 @@ import {
   Plus, Trash2, ChevronLeft, ChevronRight, Target, Flame,
   Scale, Apple, Search, X, Loader2, LogOut, ArrowLeft,
   User, Globe, Database, Save, Edit2, Sun, Moon, Calendar,
-  Sparkles, CheckCircle2, Copy, Utensils
+  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap
 } from 'lucide-react'
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import { cacheSet, cacheGet } from '@/services/dataCache'
+import { workoutService } from '@/services/workouts'
 
 export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const { user } = useAuth()
@@ -34,6 +35,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const [goals, setGoals] = useState(() => cacheGet('nutrition_goals') || { calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 })
   const [goalsProgress, setGoalsProgress] = useState(() => cacheGet('nutrition_progress_' + formatDate(new Date())) || null)
   const [plans, setPlans] = useState(() => cacheGet('nutrition_plans') || [])
+  const [allWorkouts, setAllWorkouts] = useState(() => cacheGet('workouts') || [])
+  const [dynamicSyncEnabled, setDynamicSyncEnabled] = useState(true)
   const [loading, setLoading] = useState(() => {
     const todayStr = formatDate(new Date())
     return !(cacheGet('meals_' + todayStr) || cacheGet('nutrition_stats_' + todayStr))
@@ -131,6 +134,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     const cg = cacheGet('nutrition_goals')
     const cp = cacheGet('nutrition_progress_' + dateStr)
     const cplans = cacheGet('nutrition_plans')
+    const cw = cacheGet('workouts')
 
     if (cm) setMeals(cm)
     if (cs) setDailyStats(cs)
@@ -138,6 +142,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     if (cg) setGoals(cg)
     if (cp) setGoalsProgress(cp)
     if (cplans) setPlans(cplans)
+    if (cw) setAllWorkouts(cw)
 
     if (forceSpinner || (!cm && !cs)) {
       setLoading(true)
@@ -152,19 +157,28 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         ? Promise.resolve(cplans)
         : nutritionPlanService.getAll().catch(() => cplans || [])
 
-      const [mealsData, statsData, foodsData, goalsData, progressData, plansData] = await Promise.all([
+      const fetchWorkoutsPromise = (cw && cw.length > 0 && !forceSpinner)
+        ? Promise.resolve(cw)
+        : workoutService.getAll().catch(() => cw || [])
+
+      const [mealsData, statsData, foodsData, goalsData, progressData, plansData, workoutsData] = await Promise.all([
         mealService.getByDate(dateStr),
         nutritionStatsService.getDailyStats(dateStr),
         fetchFoodsPromise,
         nutritionGoalsService.getGoals().catch(() => cg || { calories_goal: 2000, protein_goal: 150, carbs_goal: 250, fat_goal: 65 }),
         nutritionGoalsService.getGoalsProgress(dateStr).catch(() => cp || null),
-        fetchPlansPromise
+        fetchPlansPromise,
+        fetchWorkoutsPromise
       ])
       setMeals(mealsData)
       setDailyStats(statsData)
       setFoods(foodsData)
       setGoals(goalsData)
       setGoalsProgress(progressData)
+      if (Array.isArray(workoutsData)) {
+        setAllWorkouts(workoutsData)
+        cacheSet('workouts', workoutsData)
+      }
       const validPlans = Array.isArray(plansData) ? plansData : []
       setPlans(validPlans)
       if (validPlans.length > 0 && !selectedPlanId) {
@@ -393,6 +407,66 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
   })
 
+  // Cálculo de Nutrición Dinámica sincronizada con el entrenamiento del día seleccionado
+  const selectedDateStr = formatDate(selectedDate)
+  const dayWorkouts = (allWorkouts || []).filter(w => {
+    const wDate = String(w.date || '').slice(0, 10)
+    return wDate === selectedDateStr
+  })
+
+  const workoutSyncData = (() => {
+    if (!dayWorkouts.length) {
+      return { trained: false, sessions: 0, totalSets: 0, totalVolumeKg: 0, extraCalories: 0, extraProtein: 0, extraCarbs: 0, names: [] }
+    }
+    let totalSets = 0
+    let totalVolumeKg = 0
+    let totalDurationMin = 0
+    const names = []
+
+    dayWorkouts.forEach(w => {
+      if (w.name) names.push(w.name)
+      if (w.duration_minutes) totalDurationMin += Number(w.duration_minutes) || 0
+      ;(w.exercises || []).forEach(ex => {
+        ;(ex.sets || []).forEach(s => {
+          totalSets += 1
+          const reps = Number(s.reps) || 0
+          const weight = Number(s.weight_kg) || 0
+          totalVolumeKg += reps * weight
+        })
+      })
+    })
+
+    const estCalories = Math.max(180, Math.min(580, Math.round(totalSets * 16 + (totalDurationMin || totalSets * 3) * 3.5)))
+    const estCarbs = Math.round((estCalories * 0.62) / 4)
+    const estProtein = Math.max(15, Math.min(35, Math.round(totalSets * 1.4)))
+
+    return {
+      trained: true,
+      sessions: dayWorkouts.length,
+      totalSets,
+      totalVolumeKg: Math.round(totalVolumeKg),
+      extraCalories: estCalories,
+      extraProtein: estProtein,
+      extraCarbs: estCarbs,
+      names
+    }
+  })()
+
+  const applyBonus = workoutSyncData.trained && dynamicSyncEnabled
+  const effectiveGoals = {
+    calories: (Number(goals.calories_goal) || 2000) + (applyBonus ? workoutSyncData.extraCalories : 0),
+    protein: (Number(goals.protein_goal) || 150) + (applyBonus ? workoutSyncData.extraProtein : 0),
+    carbs: (Number(goals.carbs_goal) || 250) + (applyBonus ? workoutSyncData.extraCarbs : 0),
+    fat: Number(goals.fat_goal) || 65
+  }
+
+  const consumedStats = {
+    calories: Math.round(dailyStats?.total_calories ?? goalsProgress?.current?.total_calories ?? 0),
+    protein: Math.round(dailyStats?.total_protein ?? goalsProgress?.current?.total_protein ?? 0),
+    carbs: Math.round(dailyStats?.total_carbs ?? goalsProgress?.current?.total_carbs ?? 0),
+    fat: Math.round(dailyStats?.total_fat ?? goalsProgress?.current?.total_fat ?? 0),
+  }
+
   return (
     <div className="app-container">
       <header className="app-header">
@@ -422,41 +496,55 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
       <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
-        {/* Page header */}
-        <div style={{ marginBottom: '20px' }}>
-          <h1 className="page-title">NUTRICIÓN</h1>
-          <p className="page-subtitle">Seguimiento diario y planes de alimentación IA</p>
+        {/* Page header minimalista */}
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', marginBottom: '18px', flexWrap: 'wrap' }}>
+          <div>
+            <p className="dash-eyebrow">NUTRICIÓN INTELIGENTE</p>
+            <h1 className="dash-greeting" style={{ fontSize: 'clamp(22px, 4vw, 28px)' }}>Combustible y Planes IA</h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="btn btn-sm"
+            style={{ borderRadius: '999px', padding: '8px 14px', fontWeight: 700 }}
+          >
+            <Plus className="w-4 h-4" /> Registrar Comida
+          </button>
         </div>
 
-        {/* Main Tab Switcher */}
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+        {/* Main Tab Switcher (Pill Segmented Control) */}
+        <div style={{
+          display: 'flex', gap: '6px', marginBottom: '20px', padding: '4px',
+          background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
+          borderRadius: '999px'
+        }}>
           <button
             type="button"
             onClick={() => setActiveMainTab('diary')}
             style={{
-              flex: 1, padding: '11px 14px', fontSize: '13px', fontWeight: 600,
-              borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)',
+              flex: 1, padding: '10px 14px', fontSize: '12px', fontWeight: activeMainTab === 'diary' ? 700 : 600,
+              borderRadius: '999px', border: 'none',
               cursor: 'pointer', transition: 'all 0.2s ease',
-              background: activeMainTab === 'diary' ? 'var(--gold)' : 'var(--gray-800)',
-              color: activeMainTab === 'diary' ? '#000' : 'var(--white)',
+              background: activeMainTab === 'diary' ? 'var(--gold)' : 'transparent',
+              color: activeMainTab === 'diary' ? '#0a0a0a' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
             }}
           >
-            <Utensils size={15} /> Diario de Comidas
+            <Utensils size={14} /> Diario & Macros
           </button>
           <button
             type="button"
             onClick={() => setActiveMainTab('plans')}
             style={{
-              flex: 1, padding: '11px 14px', fontSize: '13px', fontWeight: 600,
-              borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)',
+              flex: 1, padding: '10px 14px', fontSize: '12px', fontWeight: activeMainTab === 'plans' ? 700 : 600,
+              borderRadius: '999px', border: 'none',
               cursor: 'pointer', transition: 'all 0.2s ease',
-              background: activeMainTab === 'plans' ? 'var(--gold)' : 'var(--gray-800)',
-              color: activeMainTab === 'plans' ? '#000' : 'var(--white)',
+              background: activeMainTab === 'plans' ? 'var(--gold)' : 'transparent',
+              color: activeMainTab === 'plans' ? '#0a0a0a' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
             }}
           >
-            <Sparkles size={15} /> Planes de Dieta IA ({plans.length})
+            <Sparkles size={14} /> Planes de Dieta IA ({plans.length})
           </button>
         </div>
 
@@ -663,17 +751,17 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
           </div>
         ) : (
           <>
-        {/* Date navigation */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-          <button onClick={() => changeDate(-1)} className="icon-btn">
+        {/* Date navigation minimalista */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
+          <button onClick={() => changeDate(-1)} className="icon-btn" style={{ borderRadius: '999px' }}>
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="card" style={{ flex: 1, padding: '12px 20px', textAlign: 'center', cursor: 'default' }}>
-            <p style={{ fontFamily: 'var(--font-display)', fontSize: '18px', letterSpacing: '2px', color: 'var(--white)', textTransform: 'capitalize' }}>
+          <div className="card" style={{ flex: 1, padding: '10px 16px', textAlign: 'center', cursor: 'default', margin: 0 }}>
+            <p style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)', textTransform: 'capitalize' }}>
               {dateLabel}
             </p>
           </div>
-          <button onClick={() => changeDate(1)} className="icon-btn">
+          <button onClick={() => changeDate(1)} className="icon-btn" style={{ borderRadius: '999px' }}>
             <ChevronRight className="w-5 h-5" />
           </button>
         </div>
@@ -685,17 +773,100 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         ) : (
           <div className="space-y-6">
 
-            {/* Objetivos diarios */}
+            {/* BENTO HERO: SINCRONIZACIÓN ENTRENO-NUTRICIÓN DINÁMICA */}
+            <div className="card" style={{
+              padding: '16px 18px',
+              border: workoutSyncData.trained ? '1px solid var(--border-gold)' : '1px solid var(--border-subtle)',
+              background: workoutSyncData.trained
+                ? 'linear-gradient(145deg, rgba(212, 175, 115, 0.10) 0%, var(--surface-card) 65%)'
+                : 'var(--surface-card)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: '210px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                    <span style={{
+                      display: 'inline-flex', alignItems: 'center', gap: '5px',
+                      padding: '3px 10px', borderRadius: '999px', fontSize: '10px', fontWeight: 800,
+                      letterSpacing: '0.6px', textTransform: 'uppercase',
+                      background: workoutSyncData.trained ? 'rgba(46, 204, 113, 0.14)' : 'var(--surface-subtle)',
+                      color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
+                      border: workoutSyncData.trained ? '1px solid rgba(46, 204, 113, 0.35)' : '1px solid var(--border-subtle)'
+                    }}>
+                      <Zap size={11} />
+                      {workoutSyncData.trained ? 'Día de Entreno Detectado' : 'Día de Descanso / Basal'}
+                    </span>
+                    {workoutSyncData.trained && (
+                      <span style={{ fontSize: '11px', color: 'var(--gold)', fontWeight: 700 }}>
+                        {workoutSyncData.totalSets} series · {workoutSyncData.totalVolumeKg.toLocaleString()} kg
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', marginBottom: '4px' }}>
+                    {workoutSyncData.trained
+                      ? `Superávit Peri-Entreno: +${workoutSyncData.extraCalories} kcal (+${workoutSyncData.extraCarbs}g Carbs · +${workoutSyncData.extraProtein}g Proteína)`
+                      : 'Meta calórica basal activa para recuperación'}
+                  </h3>
+                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', lineHeight: 1.45 }}>
+                    {workoutSyncData.trained
+                      ? `Ajustamos automáticamente tu objetivo diario según el volumen de tu sesión (${workoutSyncData.names.join(', ') || 'Entrenamiento'}) para optimizar la síntesis proteica y reponer glucógeno.`
+                      : 'Hoy no tienes sesiones registradas. Cuando registres un entrenamiento, FitWork ajustará tus carbohidratos y proteínas automáticamente.'}
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
+                  {workoutSyncData.trained ? (
+                    <button
+                      type="button"
+                      onClick={() => setDynamicSyncEnabled(prev => !prev)}
+                      className="quick-pill"
+                      style={{
+                        padding: '7px 12px',
+                        background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
+                        color: dynamicSyncEnabled ? '#0a0a0a' : 'var(--gray-300)',
+                        borderColor: dynamicSyncEnabled ? 'var(--gold)' : 'var(--border-subtle)',
+                        fontWeight: 700
+                      }}
+                    >
+                      {dynamicSyncEnabled ? '✓ Meta Dinámica Activa' : 'Activar Meta Dinámica'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('workouts')}
+                      className="quick-pill"
+                      style={{ padding: '7px 12px' }}
+                    >
+                      <Dumbbell size={12} /> Ir a Entrenar
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('coach')}
+                    style={{
+                      background: 'none', border: 'none', color: 'var(--gold)',
+                      fontSize: '11px', fontWeight: 700, cursor: 'pointer',
+                      display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
+                    }}
+                  >
+                    <Sparkles size={12} /> Pedir comida post-entreno a FitCoach
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* BENTO UNIFICADO: OBJETIVOS & PROGRESO DE MACROS DEL DÍA */}
             <div className="card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                 <div className="card-title" style={{ marginBottom: 0 }}>
-                  <Target className="w-5 h-5" />
-                  OBJETIVOS DIARIOS
+                  <Target className="w-5 h-5" style={{ color: 'var(--gold)' }} />
+                  <span>BALANCE CALÓRICO Y MACROS</span>
                 </div>
                 <button
                   onClick={() => setEditingGoals(!editingGoals)}
                   className="action-icon"
-                  title={editingGoals ? 'Cancelar' : 'Editar objetivos'}
+                  title={editingGoals ? 'Cancelar' : 'Editar objetivos base'}
                 >
                   {editingGoals ? <X className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
                 </button>
@@ -705,10 +876,10 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 <div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginBottom: '16px' }}>
                     {[
-                      { key: 'calories_goal', label: 'Calorías (kcal)' },
-                      { key: 'protein_goal', label: 'Proteínas (g)' },
-                      { key: 'carbs_goal', label: 'Carbohidratos (g)' },
-                      { key: 'fat_goal', label: 'Grasas (g)' },
+                      { key: 'calories_goal', label: 'Calorías Base (kcal)' },
+                      { key: 'protein_goal', label: 'Proteínas Base (g)' },
+                      { key: 'carbs_goal', label: 'Carbohidratos Base (g)' },
+                      { key: 'fat_goal', label: 'Grasas Base (g)' },
                     ].map(({ key, label }) => (
                       <div key={key}>
                         <label className="label">{label}</label>
@@ -723,100 +894,88 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                   </div>
                   <button onClick={saveGoals} disabled={goalsLoading} className="btn btn-full">
                     {goalsLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                    Guardar Objetivos
+                    Guardar Objetivos Base
                   </button>
                 </div>
               ) : (
                 <div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
-                    {[
-                      { label: 'Calorías', value: goals.calories_goal, unit: 'kcal' },
-                      { label: 'Proteína', value: goals.protein_goal, unit: 'g' },
-                      { label: 'Carbs', value: goals.carbs_goal, unit: 'g' },
-                      { label: 'Grasa', value: goals.fat_goal, unit: 'g' },
-                    ].map(({ label, value, unit }) => (
-                      <div key={label} style={{ textAlign: 'center', background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '12px' }}>
-                        <p style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '1px', color: 'var(--gold)', lineHeight: 1 }}>
-                          {value}
-                        </p>
-                        <p style={{ fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '4px' }}>
-                          {unit} {label}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Progreso del día */}
-                  {goalsProgress && (
-                    <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--gray-800)' }}>
-                      <p style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
-                        Progreso de hoy
-                      </p>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
-                        {[
-                          { macro: 'calories', label: 'Kcal' },
-                          { macro: 'protein', label: 'Proteína' },
-                          { macro: 'carbs', label: 'Carbs' },
-                          { macro: 'fat', label: 'Grasa' },
-                        ].map(({ macro, label }) => {
-                          const current = goalsProgress.current?.[`total_${macro}`] || 0
-                          const goal = goalsProgress.goals?.[`${macro}_goal`] || 1
-                          const percent = Math.min(Math.round((current / goal) * 100), 100)
-                          return (
-                            <div key={macro}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                <span style={{ fontSize: '12px', color: 'var(--gray-400)' }}>{label}</span>
-                                <span style={{ fontSize: '12px', color: 'var(--white)' }}>{percent}%</span>
-                              </div>
-                              <div style={{ height: '4px', background: 'var(--gray-700)', borderRadius: '2px', overflow: 'hidden' }}>
-                                <div style={{ width: `${percent}%`, height: '100%', background: 'var(--gold)', transition: 'width 0.3s ease' }} />
-                              </div>
-                              <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                                {Math.round(current)} / {goal}
-                              </p>
+                  {/* Resumen Principal de Calorías */}
+                  {(() => {
+                    const calPct = Math.min(100, Math.round((consumedStats.calories / Math.max(1, effectiveGoals.calories)) * 100))
+                    const remainingCal = Math.max(0, effectiveGoals.calories - consumedStats.calories)
+                    return (
+                      <div style={{
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '16px',
+                        marginBottom: '14px'
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                          <div>
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                              ENERGÍA CONSUMIDA HOY
                             </div>
-                          )
-                        })}
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '2px' }}>
+                              <span style={{ fontFamily: 'var(--font-display)', fontSize: '34px', color: 'var(--gold)', lineHeight: 1 }}>
+                                {consumedStats.calories}
+                              </span>
+                              <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 600 }}>
+                                / {effectiveGoals.calories} kcal {applyBonus ? `(incluye +${workoutSyncData.extraCalories} entreno)` : ''}
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ textAlign: 'right' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: remainingCal > 0 ? 'var(--white)' : 'var(--green)' }}>
+                              {remainingCal > 0 ? `${remainingCal} kcal restantes` : 'Meta alcanzada ✓'}
+                            </span>
+                            <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>{calPct}% completado</div>
+                          </div>
+                        </div>
+                        <div style={{ height: '7px', background: 'var(--gray-800)', borderRadius: '999px', overflow: 'hidden' }}>
+                          <div style={{ width: `${calPct}%`, height: '100%', background: 'var(--gold)', borderRadius: '999px', transition: 'width 0.3s ease' }} />
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )
+                  })()}
+
+                  {/* 3 Tarjetas de Macronutrientes */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                    {[
+                      { key: 'protein', label: 'Proteína', current: consumedStats.protein, goal: effectiveGoals.protein, bonus: applyBonus ? workoutSyncData.extraProtein : 0, color: 'var(--gold)' },
+                      { key: 'carbs', label: 'Carbs', current: consumedStats.carbs, goal: effectiveGoals.carbs, bonus: applyBonus ? workoutSyncData.extraCarbs : 0, color: '#4a9d5c' },
+                      { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat, bonus: 0, color: '#c89b6e' },
+                    ].map(m => {
+                      const pct = Math.min(100, Math.round((m.current / Math.max(1, m.goal)) * 100))
+                      return (
+                        <div key={m.key} style={{
+                          background: 'var(--surface-subtle)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          padding: '12px 10px'
+                        }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-300)', textTransform: 'uppercase' }}>{m.label}</span>
+                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)' }}>{pct}%</span>
+                          </div>
+                          <div style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--white)', lineHeight: 1.1, marginBottom: '6px' }}>
+                            {m.current}g <span style={{ fontSize: '11px', fontFamily: 'var(--font-body)', color: 'var(--gray-400)', fontWeight: 500 }}>/ {m.goal}g</span>
+                          </div>
+                          <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${pct}%`, height: '100%', background: m.color, borderRadius: '999px', transition: 'width 0.3s ease' }} />
+                          </div>
+                          {m.bonus > 0 && (
+                            <div style={{ fontSize: '9px', color: 'var(--gold)', fontWeight: 700, marginTop: '5px' }}>
+                              +{m.bonus}g por entreno
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
             </div>
-
-            {/* Stats rápidas del día */}
-            {dailyStats && (
-              <div className="grid-4">
-                <div className="stat-card">
-                  <div className="stat-icon"><Flame className="w-6 h-6" /></div>
-                  <div>
-                    <p className="stat-value">{Math.round(dailyStats.total_calories)}</p>
-                    <p className="stat-label">kcal</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon" style={{ color: 'var(--gold)' }}>P</div>
-                  <div>
-                    <p className="stat-value">{Math.round(dailyStats.total_protein)}g</p>
-                    <p className="stat-label">Proteína</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon" style={{ color: 'var(--gold)' }}>C</div>
-                  <div>
-                    <p className="stat-value">{Math.round(dailyStats.total_carbs)}g</p>
-                    <p className="stat-label">Carbs</p>
-                  </div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-icon" style={{ color: 'var(--gold)' }}>G</div>
-                  <div>
-                    <p className="stat-value">{Math.round(dailyStats.total_fat)}g</p>
-                    <p className="stat-label">Grasa</p>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Gráfico de macros */}
             {macroChartData.length > 0 && (

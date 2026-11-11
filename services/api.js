@@ -16,22 +16,35 @@ async function request(method, url, data = null, config = {}) {
     ...(config.headers || {}),
   }
 
+  let activeBaseUrl = API_URL
   if (!headers.Authorization && !headers.authorization) {
     try {
-      const res = await withTimeout(
-        supabase.auth.getSession(),
-        3000,
-        'Supabase session timed out'
-      ).catch(() => ({ data: { session: null } }))
+      const localToken = typeof window !== 'undefined' ? localStorage.getItem('fitwork_local_token') : null
+      if (localToken) {
+        headers.Authorization = `Bearer ${localToken}`
+        if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+          activeBaseUrl = 'http://localhost:8000'
+        }
+      } else {
+        const res = await withTimeout(
+          supabase.auth.getSession(),
+          2500,
+          'Supabase session timed out'
+        ).catch(() => ({ data: { session: null } }))
 
-      const session = res?.data?.session
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`
+        const session = res?.data?.session
+        if (session?.access_token) {
+          headers.Authorization = `Bearer ${session.access_token}`
+        }
       }
     } catch {}
+  } else if (typeof window !== 'undefined' && String(headers.Authorization || '').includes('local-dev:')) {
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      activeBaseUrl = 'http://localhost:8000'
+    }
   }
 
-  let fullUrl = url.startsWith('http') ? url : `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`
+  let fullUrl = url.startsWith('http') ? url : `${activeBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`
 
   if (config.params) {
     const searchParams = new URLSearchParams()

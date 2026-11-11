@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Fragment } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
@@ -903,7 +903,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return {
         type: 'initial',
         title: 'Primera sesión',
-        text: 'Empieza con una carga moderada para calibrar tu esfuerzo (RPE 7–8).'
+        text: 'Empieza con una carga moderada para calibrar tu esfuerzo (RPE 7–8).',
+        targetWeight: null,
+        targetReps: parseInt(ex.reps) || 10,
+        actionLabel: null,
       }
     }
     const targetReps = parseInt(ex.reps) || 10
@@ -914,26 +917,53 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     if (lastReps >= targetReps) {
       const step = lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5
       const nextWeight = Math.round((lastWeight + step) * 10) / 10
-      if (lastRpe <= 8) {
+      if (lastRpe <= 8 && lastWeight > 0) {
         return {
           type: 'increase_weight',
-          title: '¡Listo para subir!',
-          text: `Sesión previa cumplida (${lastWeight} kg × ${lastReps}). Intenta ${targetReps} reps con ${nextWeight} kg (+${step} kg) o busca ${lastReps + 1} reps.`
+          title: 'Sobrecarga sugerida',
+          text: `Meta hoy: ${nextWeight} kg × ${targetReps} reps (+${step} kg vs última sesión).`,
+          targetWeight: nextWeight,
+          targetReps: targetReps,
+          actionLabel: `Aplicar ${nextWeight}kg`,
         }
       } else {
         return {
           type: 'increase_reps',
-          title: 'Sobrecarga en repeticiones',
-          text: `Mantén ${lastWeight} kg e intenta añadir 1 rep (objetivo: ${lastReps + 1} reps con buena técnica).`
+          title: 'Sobrecarga en reps',
+          text: `Mantén ${lastWeight} kg y busca ${lastReps + 1} reps con técnica limpia.`,
+          targetWeight: lastWeight > 0 ? lastWeight : null,
+          targetReps: lastReps + 1,
+          actionLabel: `Meta: ${lastReps + 1} reps`,
         }
       }
     } else {
       return {
         type: 'consolidate',
         title: 'Consolidar carga',
-        text: `Último registro: ${lastWeight} kg × ${lastReps} reps. Hoy busca llegar a las ${targetReps} reps antes de subir peso.`
+        text: `Última vez: ${lastWeight} kg × ${lastReps}. Hoy busca alcanzar ${targetReps} reps.`,
+        targetWeight: lastWeight > 0 ? lastWeight : null,
+        targetReps: targetReps,
+        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}kg × ${targetReps}` : null,
       }
     }
+  }
+
+  const applySmartOverload = (ei, prog) => {
+    if (!prog) return
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const updated = cur.map(s => {
+        if (s.completed) return s
+        return {
+          ...s,
+          weight: prog.targetWeight != null ? String(prog.targetWeight) : s.weight,
+          reps: prog.targetReps != null ? String(prog.targetReps) : s.reps,
+        }
+      })
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
   }
 
   // Converts a Date to a local datetime string without timezone offset
@@ -1923,21 +1953,49 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 {prog && (
                   <div style={{
                     marginTop: '8px',
-                    marginBottom: '8px',
-                    padding: '7px 10px',
-                    background: 'rgba(200, 169, 110, 0.08)',
-                    borderLeft: '3px solid var(--gold)',
-                    borderRadius: '0 6px 6px 0',
+                    marginBottom: '10px',
+                    padding: '9px 12px',
+                    background: 'var(--gold-tint)',
+                    border: '1px solid var(--gold-border)',
+                    borderRadius: '12px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '8px',
+                    justifyContent: 'space-between',
+                    gap: '10px',
                     fontSize: '12px'
                   }}>
-                    <Sparkles size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <strong style={{ color: 'var(--gold)', marginRight: '4px' }}>{prog.title}:</strong>
-                      <span style={{ color: 'var(--gray-300)' }}>{prog.text}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                      <Sparkles size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
+                        <strong style={{ color: 'var(--gold)', marginRight: '4px' }}>{prog.title}:</strong>
+                        <span style={{ color: 'var(--gray-300)' }}>{prog.text}</span>
+                      </div>
                     </div>
+                    {prog.actionLabel && !allDone && (
+                      <button
+                        type="button"
+                        onClick={() => applySmartOverload(ei, prog)}
+                        style={{
+                          flexShrink: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '5px 10px',
+                          borderRadius: '999px',
+                          background: 'var(--gold)',
+                          color: 'var(--btn-text)',
+                          border: 'none',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                        title="Aplicar sugerencia de sobrecarga a las series pendientes"
+                      >
+                        <Zap size={11} fill="currentColor" />
+                        {prog.actionLabel}
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -1989,14 +2047,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                       </div>
                     )}
                     {sets.map((set, si) => {
-                      const prevWeight = sets[si - 1]?.weight || (si === 0 ? (lastPerf?.lastWeight || '') : '')
+                      const prevWeight = sets[si - 1]?.weight || (si === 0 ? (prog?.targetWeight ?? lastPerf?.lastWeight ?? '') : '')
                       const ghostWeight = set.weight !== '' ? '' : prevWeight
-                      const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || lastPerf?.lastReps || ex.reps || 10)
+                      const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || prog?.targetReps || lastPerf?.lastReps || ex.reps || 10)
                       const isTargetSet = ei === firstPendingEi && si === firstPendingSi && !set.completed
 
                       return (
+                      <Fragment key={si}>
                       <div
-                        key={si}
                         className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}
                         style={{
                           borderRadius: isTargetSet ? '12px' : undefined,
@@ -2201,6 +2259,75 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           </button>
                         )}
                       </div>
+
+                      {/* One-Hand Quick Bar for the Active Target Set */}
+                      {isTargetSet && (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '6px',
+                          flexWrap: 'wrap',
+                          padding: '4px 8px 8px',
+                          marginTop: '-2px',
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', marginRight: '2px' }}>Carga:</span>
+                            {[+1.25, +2.5, +5].map(inc => (
+                              <button
+                                key={inc}
+                                type="button"
+                                onClick={() => {
+                                  const base = parseFloat(set.weight || ghostWeight) || 0
+                                  const nextW = Math.round((base + inc) * 100) / 100
+                                  updateSet(ei, si, 'weight', String(nextW))
+                                }}
+                                style={{
+                                  padding: '3px 7px',
+                                  borderRadius: '999px',
+                                  border: '1px solid var(--card-border)',
+                                  background: 'var(--surface-subtle)',
+                                  color: 'var(--white)',
+                                  fontSize: '10.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  fontVariantNumeric: 'tabular-nums',
+                                }}
+                              >
+                                +{inc}kg
+                              </button>
+                            ))}
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', marginRight: '2px' }}>RPE:</span>
+                            {['7', '8', '9', '10'].map(rpe => {
+                              const activeRpe = String(set.rpe) === rpe
+                              return (
+                                <button
+                                  key={rpe}
+                                  type="button"
+                                  onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
+                                  style={{
+                                    padding: '3px 8px',
+                                    borderRadius: '999px',
+                                    border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                    background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
+                                    color: activeRpe ? 'var(--btn-text)' : 'var(--gray-300)',
+                                    fontSize: '10.5px',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                  }}
+                                  title={`Marcar RPE ${rpe}`}
+                                >
+                                  {rpe}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      </Fragment>
                     )})}
 
                     {/* Quick Actions Bar */}

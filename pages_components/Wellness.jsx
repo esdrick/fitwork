@@ -356,45 +356,193 @@ export default function Wellness({ navigateTo, onLogout }) {
       <PullToRefresh onRefresh={loadAll}>
       <main className="main-container" style={{ boxSizing: 'border-box', width: '100%', maxWidth: '720px', margin: '0 auto', padding: '16px' }}>
 
-        <div style={{ marginBottom: 20 }}>
-          <h1 className="page-title">BIENESTAR Y RECUPERACIÓN</h1>
-          <p className="page-subtitle">Monitorea tu sueño, estado de ánimo y descanso para maximizar tu rendimiento</p>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
+          <div>
+            <p className="dash-eyebrow">BIENESTAR & READINESS</p>
+            <h1 className="dash-greeting" style={{ fontSize: 'clamp(22px, 4vw, 28px)' }}>Recuperación y Autorregulación</h1>
+          </div>
+          {recovery && (
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '5px 12px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+              background: recovery.status === 'óptimo' ? 'rgba(46,204,113,0.12)' : recovery.status === 'moderado' ? 'var(--gold-tint)' : 'rgba(231,76,60,0.15)',
+              color: recoveryColor, border: `1px solid ${recoveryColor}`
+            }}>
+              <Activity size={13} /> Readiness {Math.round(recovery.index)}% · {recovery.status}
+            </span>
+          )}
         </div>
 
-        {/* NAVEGACIÓN POR PESTAÑAS */}
-        <div className="tabs" style={{ display: 'flex', gap: 6, marginBottom: 20, borderBottom: '1px solid var(--gray-800)', paddingBottom: 10, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('today')}
-            className={`tab ${activeTab === 'today' ? 'active' : ''}`}
-            style={{ padding: '8px 14px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
-          >
-            <Moon size={14} />
-            <span>Check-in Hoy</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('insights')}
-            className={`tab ${activeTab === 'insights' ? 'active' : ''}`}
-            style={{ padding: '8px 14px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
-          >
-            <Lightbulb size={14} />
-            <span>Análisis Semanal</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('history')}
-            className={`tab ${activeTab === 'history' ? 'active' : ''}`}
-            style={{ padding: '8px 14px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
-          >
-            <BarChart3 size={14} />
-            <span>Historial Mood & Sueño</span>
-          </button>
+        {/* NAVEGACIÓN POR PESTAÑAS (ESTILO PILL MODERNO) */}
+        <div style={{
+          display: 'flex', gap: 6, marginBottom: 20, padding: 4,
+          background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
+          borderRadius: 999, overflowX: 'auto', WebkitOverflowScrolling: 'touch'
+        }}>
+          {[
+            { id: 'today', label: 'Check-in & Readiness', icon: Moon },
+            { id: 'insights', label: 'Análisis Semanal', icon: Lightbulb },
+            { id: 'history', label: 'Historial', icon: BarChart3 },
+          ].map(t => {
+            const Icon = t.icon
+            const active = activeTab === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                style={{
+                  flex: 1, padding: '9px 14px', fontSize: 12, fontWeight: active ? 700 : 600,
+                  borderRadius: 999, border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
+                  background: active ? 'var(--gold)' : 'transparent',
+                  color: active ? '#0a0a0a' : 'var(--gray-300)',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <Icon size={14} />
+                <span>{t.label}</span>
+              </button>
+            )
+          })}
         </div>
 
-        {/* ─── TAB 1: CHECK-IN HOY ────────────────────────────────────────────── */}
+        {/* ─── TAB 1: CHECK-IN HOY & AUTORREGULACIÓN ──────────────────────────── */}
         {activeTab === 'today' && (
           <div>
+            {/* HERO BENTO: ÍNDICE DE RECUPERACIÓN + AUTORREGULACIÓN DE ENTRENAMIENTO */}
+            {recovery && (() => {
+              const score = Math.round(recovery.index || 0)
+              const autoReg = score >= 75
+                ? {
+                    badge: '⚡ LUZ VERDE · SOBRECARGA PROGRESIVA',
+                    headline: 'Día ideal para subir +2.5 kg o buscar +1 repetición (RPE 8–9)',
+                    detail: 'Tu descanso y balance muscular están en zona óptima. Aprovecha esta ventana para priorizar tus levantamientos compuestos pesados.',
+                    accent: 'var(--green)',
+                    bg: 'rgba(46, 204, 113, 0.08)'
+                  }
+                : score >= 50
+                ? {
+                    badge: '⚖️ CARGA ESTABLE · MANTENER INTENSIDAD',
+                    headline: 'Mantén tus pesos actuales y deja 2 repeticiones en recámara (RPE 7–8)',
+                    detail: 'Recuperación moderada. Cumple el volumen programado hoy cuidando la técnica sin forzar el fallo muscular absoluto.',
+                    accent: 'var(--gold)',
+                    bg: 'rgba(212, 175, 115, 0.08)'
+                  }
+                : {
+                    badge: '🛡️ DELOAD RECOMENDADO · REDUCIR FATIGA',
+                    headline: 'Reduce 1 serie por ejercicio o baja 10% la carga hoy (RPE 6–7)',
+                    detail: 'Se detecta fatiga acumulada o déficit de sueño. Una sesión autorregulada hoy protegerá tus articulaciones y acelerará tu supercompensación.',
+                    accent: 'var(--red)',
+                    bg: 'rgba(231, 76, 60, 0.08)'
+                  }
+
+              return (
+                <div className="card" style={{ marginBottom: 18, boxSizing: 'border-box', overflow: 'hidden', border: '1px solid var(--border-gold)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+                    <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+                      <Activity size={18} style={{ color: recoveryColor }} />
+                      <span>Readiness & Autorregulación de Hoy</span>
+                    </div>
+                    <span style={{
+                      display: 'inline-block', padding: '3px 10px', borderRadius: 999,
+                      fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 0.8,
+                      background: recovery.status === 'óptimo' ? 'rgba(46,204,113,0.15)' :
+                                  recovery.status === 'moderado' ? 'var(--gold-tint)' :
+                                  'rgba(231,76,60,0.15)',
+                      color: recoveryColor, border: `1px solid ${recoveryColor}`
+                    }}>
+                      Estado {recovery.status}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', marginBottom: 16 }}>
+                    <div style={{ position: 'relative', width: 88, height: 88, flexShrink: 0, margin: '0 auto' }}>
+                      <ScoreRing value={recovery.index} size={88} color={recoveryColor} />
+                      <div style={{
+                        position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 24,
+                        color: recoveryColor, lineHeight: 1
+                      }}>
+                        <span>{score}%</span>
+                        <span style={{ fontSize: 8, fontFamily: 'var(--font-body)', color: 'var(--gray-400)', fontWeight: 700, letterSpacing: 0.6, marginTop: 2 }}>SCORE</span>
+                      </div>
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 210, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                      <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '8px 10px' }}>
+                        <div style={{ fontSize: 10, color: 'var(--gray-400)', textTransform: 'uppercase', fontWeight: 700 }}>Descanso (7d)</div>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--white)', marginTop: 2 }}>{recovery.rest_days_last_7} días libres</div>
+                      </div>
+                      <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '8px 10px' }}>
+                        <div style={{ fontSize: 10, color: 'var(--gray-400)', textTransform: 'uppercase', fontWeight: 700 }}>Sueño Promedio</div>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold)', marginTop: 2 }}>{recovery.avg_sleep_hours ? `${recovery.avg_sleep_hours}h` : '—'}</div>
+                      </div>
+                      <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '8px 10px' }}>
+                        <div style={{ fontSize: 10, color: 'var(--gray-400)', textTransform: 'uppercase', fontWeight: 700 }}>Ánimo Prom.</div>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--white)', marginTop: 2 }}>{recovery.avg_mood ? `${recovery.avg_mood}/5` : '—'}</div>
+                      </div>
+                      <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '8px 10px' }}>
+                        <div style={{ fontSize: 10, color: 'var(--gray-400)', textTransform: 'uppercase', fontWeight: 700 }}>Volumen 7d</div>
+                        <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--white)', marginTop: 2 }}>{recovery.weekly_volume_kg?.toLocaleString() || 0} kg</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tarjeta de Prescripción de Autorregulación */}
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: autoReg.bg,
+                    border: `1px solid ${autoReg.accent}`,
+                    marginBottom: 14
+                  }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: autoReg.accent, textTransform: 'uppercase', marginBottom: 4 }}>
+                      {autoReg.badge}
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--white)', marginBottom: 4 }}>
+                      {autoReg.headline}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--gray-300)', lineHeight: 1.45 }}>
+                      {autoReg.detail}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('workouts')}
+                        className="btn btn-sm"
+                        style={{ padding: '7px 12px', fontSize: 11, fontWeight: 700, borderRadius: 999 }}
+                      >
+                        <Dumbbell size={13} /> Ir a Entrenar con este ajuste
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('coach')}
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '7px 12px', fontSize: 11, fontWeight: 600, borderRadius: 999 }}
+                      >
+                        <Sparkles size={13} style={{ color: 'var(--gold)' }} /> Ajustar sesión con FitCoach IA
+                      </button>
+                    </div>
+                  </div>
+
+                  {recovery.breakdown && (
+                    <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+                      <div style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>
+                        Desglose de Factores Biométricos
+                      </div>
+                      <MiniBar label="Descanso & Días libres (40%)" value={recovery.breakdown.rest}
+                        color={recovery.breakdown.rest >= 70 ? 'var(--green)' : recovery.breakdown.rest >= 45 ? 'var(--gold)' : 'var(--red)'} />
+                      <MiniBar label="Horas de Sueño (35%)" value={recovery.breakdown.sleep}
+                        color={recovery.breakdown.sleep >= 70 ? 'var(--green)' : recovery.breakdown.sleep >= 45 ? 'var(--gold)' : 'var(--red)'} />
+                      <MiniBar label="Estado de Ánimo (25%)" value={recovery.breakdown.mood}
+                        color={recovery.breakdown.mood >= 70 ? 'var(--green)' : recovery.breakdown.mood >= 45 ? 'var(--gold)' : 'var(--red)'} />
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
+
             {todayLog && !editing ? (
               /* Vista Resumen Check-in Registrado */
               <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -408,7 +556,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'center', background: 'var(--gray-800)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'center', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
                   {/* Sueño */}
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
@@ -425,7 +573,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </div>
 
                   {/* Mood */}
-                  <div style={{ textAlign: 'center', borderLeft: '1px solid var(--gray-700)', paddingLeft: 8 }}>
+                  <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 8 }}>
                     <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
                       ESTADO DE ÁNIMO
                     </div>
@@ -441,7 +589,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                 {todayLog.notes && (
                   <div style={{
                     marginTop: 14, padding: '10px 14px',
-                    background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)',
+                    background: 'var(--surface-subtle)', borderRadius: 'var(--radius-sm)',
                     fontSize: 13, color: 'var(--gray-300)', fontStyle: 'italic',
                     borderLeft: '2px solid var(--gold)'
                   }}>
@@ -455,7 +603,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Moon size={18} style={{ color: 'var(--gold)' }} />
-                    <span>{editing ? 'Editar Check-in Diario' : '¿Cómo fue tu descanso y estado anímico?'}</span>
+                    <span>{editing ? 'Editar Check-in Diario' : 'Check-in Rápido de Descanso'}</span>
                   </div>
                   {editing && (
                     <button onClick={() => setEditing(false)} className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: 11 }}>
@@ -464,7 +612,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   )}
                 </div>
 
-                {/* Slider Horas */}
+                {/* Slider Horas + 1-Tap Quick Pills */}
                 <div style={{ marginBottom: 20 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <label className="label" style={{ margin: 0 }}>Horas de sueño</label>
@@ -478,6 +626,28 @@ export default function Wellness({ navigateTo, onLogout }) {
                     onChange={e => setSleepHours(e.target.value)}
                     style={{ width: '100%', boxSizing: 'border-box', accentColor: 'var(--gold)', height: '6px' }}
                   />
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                    {[6, 6.5, 7, 7.5, 8, 8.5, 9].map(h => {
+                      const active = parseFloat(sleepHours) === h
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => setSleepHours(String(h))}
+                          className="quick-pill"
+                          style={{
+                            flex: 1, minWidth: 42, justifyContent: 'center',
+                            background: active ? 'var(--gold)' : undefined,
+                            color: active ? '#0a0a0a' : undefined,
+                            borderColor: active ? 'var(--gold)' : undefined,
+                            fontWeight: 700
+                          }}
+                        >
+                          {h}h
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 {/* Inputs de Horario (Adaptables y sin desbordes) */}
@@ -518,8 +688,8 @@ export default function Wellness({ navigateTo, onLogout }) {
                           minWidth: 0,
                           padding: '10px 2px',
                           borderRadius: 'var(--radius-sm)',
-                          border: mood === opt.value ? '1.5px solid var(--gold)' : '1px solid var(--gray-700)',
-                          background: mood === opt.value ? 'var(--gold-tint)' : 'var(--gray-800)',
+                          border: mood === opt.value ? '1.5px solid var(--gold)' : '1px solid var(--border-subtle)',
+                          background: mood === opt.value ? 'var(--gold-tint)' : 'var(--surface-subtle)',
                           cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
@@ -562,7 +732,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                 <button
                   type="button"
                   className="btn"
-                  style={{ width: '100%', justifyContent: 'center' }}
+                  style={{ width: '100%', justifyContent: 'center', borderRadius: 999 }}
                   onClick={handleSave}
                   disabled={saving || (!sleepHours && !mood)}
                 >
@@ -574,86 +744,6 @@ export default function Wellness({ navigateTo, onLogout }) {
                     <><Save className="w-4 h-4" /> {editing ? 'Actualizar check-in' : 'Guardar check-in'}</>
                   )}
                 </button>
-              </div>
-            )}
-
-            {/* ÍNDICE DE RECUPERACIÓN (COMPLETAMENTE RESPONSIVO) */}
-            {recovery && (
-              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
-                <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                  <Activity size={18} style={{ color: recoveryColor }} />
-                  <span>Índice de Recuperación Diaria</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
-                  <div style={{ position: 'relative', width: 84, height: 84, flexShrink: 0, margin: '0 auto' }}>
-                    <ScoreRing value={recovery.index} size={84} color={recoveryColor} />
-                    <div style={{
-                      position: 'absolute', inset: 0, display: 'flex', alignItems: 'center',
-                      justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 24,
-                      color: recoveryColor,
-                    }}>
-                      {Math.round(recovery.index)}%
-                    </div>
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 200 }}>
-                    <span style={{
-                      display: 'inline-block', padding: '3px 10px', borderRadius: 20,
-                      fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8,
-                      background: recovery.status === 'óptimo' ? 'rgba(39,174,96,0.15)' :
-                                  recovery.status === 'moderado' ? 'var(--gold-tint)' :
-                                  'rgba(192,57,43,0.15)',
-                      color: recoveryColor, border: `1px solid ${recoveryColor}`, marginBottom: 10,
-                    }}>
-                      {recovery.status}
-                    </span>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '6px 12px', width: '100%' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>
-                        Descanso: <strong style={{ color: 'var(--white)' }}>{recovery.rest_days_last_7} días</strong>
-                      </div>
-                      {recovery.avg_sleep_hours && (
-                        <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>
-                          Sueño: <strong style={{ color: 'var(--white)' }}>{recovery.avg_sleep_hours}h prom.</strong>
-                        </div>
-                      )}
-                      {recovery.avg_mood && (
-                        <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>
-                          Mood: <strong style={{ color: 'var(--white)' }}>{recovery.avg_mood}/5</strong>
-                        </div>
-                      )}
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>
-                        Volumen: <strong style={{ color: 'var(--white)' }}>{recovery.weekly_volume_kg?.toLocaleString() || 0} kg</strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {recovery.breakdown && (
-                  <div style={{ borderTop: '1px solid var(--gray-800)', paddingTop: 14, marginBottom: 14 }}>
-                    <div style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 }}>
-                      Desglose de Factores
-                    </div>
-                    <MiniBar label="Descanso & Días libres (40%)" value={recovery.breakdown.rest}
-                      color={recovery.breakdown.rest >= 70 ? 'var(--green)' : recovery.breakdown.rest >= 45 ? 'var(--gold)' : 'var(--red)'} />
-                    <MiniBar label="Horas de Sueño (35%)" value={recovery.breakdown.sleep}
-                      color={recovery.breakdown.sleep >= 70 ? 'var(--green)' : recovery.breakdown.sleep >= 45 ? 'var(--gold)' : 'var(--red)'} />
-                    <MiniBar label="Estado de Ánimo (25%)" value={recovery.breakdown.mood}
-                      color={recovery.breakdown.mood >= 70 ? 'var(--green)' : recovery.breakdown.mood >= 45 ? 'var(--gold)' : 'var(--red)'} />
-                  </div>
-                )}
-
-                {recovery.tip && (
-                  <div style={{
-                    display: 'flex', gap: 10, padding: '10px 12px',
-                    background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)',
-                    borderLeft: `3px solid ${recoveryColor}`,
-                  }}>
-                    <Lightbulb size={16} style={{ color: recoveryColor, flexShrink: 0, marginTop: 1 }} />
-                    <span style={{ fontSize: 12, color: 'var(--gray-300)', lineHeight: 1.4 }}>{recovery.tip}</span>
-                  </div>
-                )}
               </div>
             )}
           </div>

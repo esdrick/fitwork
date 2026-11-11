@@ -27,6 +27,11 @@ export default function RootLayout({ children }) {
         <script
           dangerouslySetInnerHTML={{
             __html: `try{
+              if('serviceWorker' in navigator){
+                navigator.serviceWorker.getRegistrations().then(function(regs){
+                  regs.forEach(function(r){r.unregister();});
+                });
+              }
               var t=localStorage.getItem('theme')||'dark';
               var c=t==='dark'?'#0a0a0a':'#ffffff';
               document.documentElement.setAttribute('data-theme',t);

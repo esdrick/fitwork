@@ -15,6 +15,7 @@ const nextConfig = {
     },
   },
   webpack: (config, { isServer }) => {
+    config.resolve.modules = [path.resolve(__dirname, 'node_modules')];
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

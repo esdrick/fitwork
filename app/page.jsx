@@ -11,6 +11,7 @@ import Workouts from '@/pages_components/Workouts'
 import Nutrition from '@/pages_components/Nutrition'
 import Profile from '@/pages_components/Profile'
 import Wellness from '@/pages_components/Wellness'
+import MuscleProgress from '@/pages_components/MuscleProgress'
 import CoachChatPage from '@/pages_components/CoachChatPage'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
@@ -346,7 +347,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
 
         <div className="nav-content-row">
           {leftTabs.map(({ id, label, icon: Icon }) => {
-            const isActive = currentPage === id || currentTab === id
+            const isActive = currentTab === id
             return (
               <button
                 key={id}
@@ -373,7 +374,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
           </div>
 
           {rightTabs.map(({ id, label, icon: Icon }) => {
-            const isActive = currentPage === id || currentTab === id
+            const isActive = currentTab === id || (id === 'nutrition' && currentTab === 'nutrition_plans')
             return (
               <button
                 key={id}
@@ -395,6 +396,8 @@ function BottomNavBar({ currentTab, navigateTo }) {
 export default function MainPage() {
   const { isAuthenticated, loading, logout, user, recoveryMode, serverError, retryAuth } = useAuth()
   const [currentPage, setCurrentPage] = useState('dashboard')
+  const [previousPage, setPreviousPage] = useState('dashboard')
+  const [isWorkoutActive, setIsWorkoutActive] = useState(false)
 
   if (loading) {
     return <PageSkeleton onRefresh={retryAuth} />
@@ -416,12 +419,19 @@ export default function MainPage() {
     return <Onboarding />
   }
 
-  const navigateTo = (page) => setCurrentPage(page)
+  const navigateTo = (page) => {
+    setPreviousPage(currentPage)
+    setCurrentPage(page)
+    setIsWorkoutActive(false)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }
+  }
 
   let page
   switch (currentPage) {
     case 'workouts':
-      page = <Workouts navigateTo={navigateTo} onLogout={logout} />
+      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} />
       break
     case 'routines':
       page = <Routines navigateTo={navigateTo} onLogout={logout} />
@@ -438,11 +448,14 @@ export default function MainPage() {
     case 'wellness':
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
       break
+    case 'muscle_map':
+      page = <MuscleProgress navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
+      break
     case 'profile':
-      page = <Profile navigateTo={navigateTo} onLogout={logout} />
+      page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
       break
     case 'coach':
-      page = <CoachChatPage navigateTo={navigateTo} />
+      page = <CoachChatPage navigateTo={navigateTo} previousPage={previousPage} />
       break
     case 'dashboard':
     default:
@@ -452,7 +465,7 @@ export default function MainPage() {
   return (
     <>
       {page}
-      {currentPage !== 'coach' && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
+      {currentPage !== 'coach' && !isWorkoutActive && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
       <OfflineBanner />
     </>
   )

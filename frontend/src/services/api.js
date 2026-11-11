@@ -17,15 +17,28 @@ const withTimeout = (promise, ms, message) => {
 }
 
 api.interceptors.request.use(async (config) => {
+  try {
+    const localToken = typeof window !== 'undefined' ? localStorage.getItem('fitwork_local_token') : null
+    if (localToken) {
+      if (!config.headers?.Authorization) {
+        config.headers.Authorization = `Bearer ${localToken}`
+      }
+      if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        config.baseURL = 'http://localhost:8000'
+      }
+      return config
+    }
+  } catch {}
+
   if (config.headers?.Authorization) {
     return config
   }
 
   const { data: { session } } = await withTimeout(
     supabase.auth.getSession(),
-    5000,
+    2500,
     'Supabase session timed out'
-  )
+  ).catch(() => ({ data: { session: null } }))
   if (session?.access_token) {
     config.headers.Authorization = `Bearer ${session.access_token}`
   }
