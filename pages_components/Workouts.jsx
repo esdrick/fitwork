@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Check,
   CheckCircle2,
   Circle,
   Trophy,
@@ -131,7 +132,7 @@ const parseRoutinesHelper = (routinesData) => (routinesData || []).map(r => {
 })
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-export default function Workouts({ navigateTo, onLogout }) {
+export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }) {
   const { user } = useAuth()
   const [workouts, setWorkouts] = useState(() => cacheGet('workouts_w0') || [])
   const [routines, setRoutines] = useState(() => {
@@ -147,6 +148,18 @@ export default function Workouts({ navigateTo, onLogout }) {
   const [error, setError] = useState('')
 
   const [view, setView] = useState('list')
+
+  useEffect(() => {
+    if (typeof onActiveWorkoutChange === 'function') {
+      onActiveWorkoutChange(view === 'active')
+    }
+    return () => {
+      if (typeof onActiveWorkoutChange === 'function') {
+        onActiveWorkoutChange(false)
+      }
+    }
+  }, [view, onActiveWorkoutChange])
+
   const [selectedRoutine, setSelectedRoutine] = useState(null)
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [activeWorkout, setActiveWorkout] = useState(null)
@@ -1688,131 +1701,164 @@ export default function Workouts({ navigateTo, onLogout }) {
 
     return (
       <div className="active-workout-view">
-        <div className="active-header">
-          <div>
-            <div className="active-title">{selectedRoutine.name}</div>
-            <div className="active-meta">
-              <Clock size={12} />
-              {elapsed}min · {getDayLabel(activeDayOfWeek)}
-              {isPastDay && <span className="badge" style={{marginLeft:8,background:'var(--gray-700)',color:'var(--gray-300)',fontSize:'9px'}}>REGISTRO RETROACTIVO</span>}
-            </div>
-          </div>
-          <button className="icon-btn" onClick={pauseWorkout} title="Pausar entrenamiento">
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Live Progress & Stats HUD */}
+        {/* ── Sleek Sticky Live Session Top Bar (Hevy / Apple Fitness style) ── */}
         <div style={{
-          background: 'var(--gray-900, #161922)',
-          border: '1px solid var(--gray-800)',
-          borderRadius: '12px',
-          padding: '12px 14px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px'
+          position: 'sticky',
+          top: 0,
+          zIndex: 100,
+          margin: '-12px -12px 16px -12px',
+          padding: '12px 14px 10px',
+          background: 'rgba(10, 10, 13, 0.88)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          borderBottom: '1px solid var(--card-border)',
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--white)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Trophy size={14} style={{ color: 'var(--gold)' }} />
-              <span>{workoutPct}% COMPLETADO</span>
-              <span style={{ fontSize: '11px', fontWeight: 500, color: 'var(--gray-400)' }}>
-                ({completedSetsCount}/{totalSetsCount} series)
-              </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+              <button
+                type="button"
+                onClick={pauseWorkout}
+                title="Pausar y volver"
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--card-border)',
+                  background: 'var(--surface-subtle)',
+                  color: 'var(--gray-300)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  color: 'var(--white)',
+                  letterSpacing: '-0.2px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}>
+                  <span>{selectedRoutine.name}</span>
+                  {isPastDay && (
+                    <span style={{
+                      padding: '1px 6px',
+                      borderRadius: '6px',
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--card-border)',
+                      color: 'var(--gray-400)',
+                      fontSize: '9px',
+                      fontWeight: 600
+                    }}>
+                      RETRO
+                    </span>
+                  )}
+                </div>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '11.5px',
+                  color: 'var(--gray-400)',
+                  marginTop: '2px',
+                  fontVariantNumeric: 'tabular-nums'
+                }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold)', fontWeight: 600 }}>
+                    <Clock size={11} />
+                    {elapsed}m
+                  </span>
+                  <span>·</span>
+                  <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{totalVolumeKg.toLocaleString()}</strong> kg</span>
+                  <span>·</span>
+                  <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{completedSetsCount}</strong>/{totalSetsCount} series</span>
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gold)' }}>
-              {remainingExercises === 0 ? '🎉 ¡Completado!' : `${remainingExercises} ej. restante${remainingExercises > 1 ? 's' : ''}`}
+
+            {/* Compact Right Utility Pills */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setShowManualTimer(true)}
+                style={{
+                  height: '32px',
+                  padding: '0 10px',
+                  borderRadius: '999px',
+                  border: manualTimerRunning ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                  background: manualTimerRunning ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                  color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-300)',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  cursor: 'pointer',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+                title="Cronómetro manual"
+              >
+                <Timer size={13} />
+                <span>
+                  {manualTimerRunning
+                    ? `${String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:${String(manualTimerElapsed % 60).padStart(2, '0')}`
+                    : 'Timer'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowRpeGuide(true)}
+                style={{
+                  height: '32px',
+                  padding: '0 9px',
+                  borderRadius: '999px',
+                  border: '1px solid var(--card-border)',
+                  background: 'var(--surface-subtle)',
+                  color: 'var(--gray-400)',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  cursor: 'pointer',
+                }}
+                title="Guía de escala RPE"
+              >
+                <HelpCircle size={12} />
+                <span>RPE</span>
+              </button>
             </div>
           </div>
 
-          {/* Progress Bar */}
-          <div style={{ height: '6px', background: 'var(--gray-800)', borderRadius: '3px', overflow: 'hidden' }}>
+          {/* Sleek 3px Progress Line */}
+          <div style={{
+            height: '3px',
+            background: 'rgba(255, 255, 255, 0.06)',
+            borderRadius: '999px',
+            overflow: 'hidden',
+            marginTop: '10px',
+          }}>
             <div style={{
               height: '100%',
               width: `${workoutPct}%`,
-              background: workoutPct === 100 ? '#4caf50' : 'linear-gradient(90deg, #c8a96e, #e2c88f)',
-              borderRadius: '3px',
-              transition: 'width 0.4s ease'
+              background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              borderRadius: '999px',
+              transition: 'width 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
             }} />
           </div>
-
-          {/* Live Metrics Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', paddingTop: '2px' }}>
-            <div style={{
-              background: 'var(--gray-800)',
-              borderRadius: '8px',
-              padding: '6px 10px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
-              <Flame size={15} style={{ color: '#ff7043', flexShrink: 0 }} />
-              <div>
-                <div style={{ fontSize: '9px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase' }}>Volumen Total</div>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)' }}>
-                  {totalVolumeKg > 0 ? `${totalVolumeKg.toLocaleString()} kg` : '0 kg'}
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              background: 'var(--gray-800)',
-              borderRadius: '8px',
-              padding: '6px 10px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
-              <Calendar size={15} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-              <div>
-                <div style={{ fontSize: '9px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase' }}>Racha Semanal</div>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--white)' }}>
-                  Día {currentWeekWorkoutsCount} de la semana 🔥
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Helper Action Bar */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0 8px' }}>
-          <button
-            type="button"
-            onClick={() => setShowManualTimer(true)}
-            style={{
-              background: manualTimerRunning ? 'rgba(200, 169, 110, 0.15)' : 'var(--gray-800)',
-              border: manualTimerRunning ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-              color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-300)',
-              borderRadius: '8px',
-              padding: '6px 12px',
-              fontSize: '12px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            <Timer size={13} style={{ color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-400)' }} />
-            <span>
-              {manualTimerRunning
-                ? `Cronómetro: ${String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:${String(manualTimerElapsed % 60).padStart(2, '0')}`
-                : 'Cronómetro manual'
-              }
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowRpeGuide(true)}
-            style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 0' }}
-          >
-            <HelpCircle size={13} />
-            ¿Qué es RPE?
-          </button>
-        </div>
-
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+        {/* ── Exercise Cards List ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {(() => {
             let firstPendingEi = -1
             let firstPendingSi = -1
@@ -1827,587 +1873,522 @@ export default function Workouts({ navigateTo, onLogout }) {
             }
 
             return todayEx.map((ex, ei) => {
-            const sets = exerciseSets[ei] || []
-            const cardio = isCardioEx(ex.exercise_id)
-            const done = sets.filter(s => s.completed).length
-            const targetSetsCount = parseInt(ex.sets) || (sets.length > 0 ? sets.length : 1)
-            const allDone = cardio ? (sets[0]?.completed) : (done >= targetSetsCount && done > 0 && sets.every(s => s.completed))
-            const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
-            const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
-            const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf) : null
+              const sets = exerciseSets[ei] || []
+              const cardio = isCardioEx(ex.exercise_id)
+              const done = sets.filter(s => s.completed).length
+              const targetSetsCount = parseInt(ex.sets) || (sets.length > 0 ? sets.length : 1)
+              const allDone = cardio ? (sets[0]?.completed) : (done >= targetSetsCount && done > 0 && sets.every(s => s.completed))
+              const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
+              const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
+              const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf) : null
 
-            return (
-              <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
-                <div className="exercise-head" style={{ alignItems: 'flex-start' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
-                      <span className="exercise-name" style={{marginBottom:0}}>{getExerciseName(ex.exercise_id)}</span>
-                      {allDone && (
-                        <span className="exercise-completion-badge">
-                          <CheckCircle2 size={12} />
-                          COMPLETADO
-                        </span>
-                      )}
-                      {ex.is_substituted && (
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '10px',
-                          fontWeight: 700,
-                          background: 'rgba(200, 169, 110, 0.15)',
-                          color: 'var(--gold)',
-                          border: '1px solid rgba(200, 169, 110, 0.3)',
-                          padding: '2px 7px',
-                          borderRadius: '6px'
-                        }}>
-                          <ArrowLeftRight size={10} />
-                          Sustituto
-                        </span>
-                      )}
-                    </div>
-
-                    {ex.is_substituted && (
-                      <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                        <span>Original: <strong style={{ color: 'var(--gray-300)' }}>{getExerciseName(ex.original_exercise_id)}</strong></span>
-                        <button
-                          type="button"
-                          onClick={() => handleRevertExercise(ei)}
-                          style={{
-                            background: 'none', border: 'none', color: 'var(--gold)',
-                            fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', padding: 0
-                          }}
-                        >
-                          Restaurar
-                        </button>
-                      </div>
-                    )}
-
-                    {lastPerf && !cardio && (
-                      <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '3px',
-                        fontSize: '11px',
-                        color: 'var(--gray-400)',
-                        marginTop: '4px',
-                        background: 'rgba(255,255,255,0.04)',
-                        padding: '4px 8px',
-                        borderRadius: '4px'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                          <Clock size={11} style={{ color: 'var(--gold)' }} />
-                          <span>
-                            Última sesión{lastPerf.date ? ` (${formatDate(lastPerf.date)})` : ''}:{' '}
-                            <strong style={{ color: 'var(--white)' }}>
-                              {lastPerf.sets.map(s => `${s.weight}×${s.reps}`).join(' · ')}
-                            </strong>
+              return (
+                <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
+                  {/* ── Clean Exercise Header ── */}
+                  <div className="exercise-head">
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                        <span className="exercise-name">{getExerciseName(ex.exercise_id)}</span>
+                        {ex.is_substituted && (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '3px',
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            background: 'var(--gold-tint)',
+                            color: 'var(--gold)',
+                            border: '1px solid var(--gold-border)',
+                            padding: '1px 7px',
+                            borderRadius: '999px'
+                          }}>
+                            <ArrowLeftRight size={9} />
+                            Sustituto
                           </span>
-                        </div>
-                        {parseFloat(lastPerf.prWeight) > 0 && (
-                          <div style={{ color: 'var(--gold)', fontWeight: 700 }}>
-                            🏆 PR: {lastPerf.prWeight} kg × {lastPerf.prReps} reps
-                          </div>
                         )}
                       </div>
-                    )}
 
-                    <div className="exercise-rowspec" style={{ marginTop: '3px' }}>
-                      {cardio
-                        ? `${ex.duration_minutes || 30} min objetivo`
-                        : `${ex.sets || 3} series × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s descanso`
-                      }
+                      {ex.is_substituted && (
+                        <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span>Original: {getExerciseName(ex.original_exercise_id)}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRevertExercise(ei)}
+                            style={{
+                              background: 'none', border: 'none', color: 'var(--gold)',
+                              fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', padding: 0
+                            }}
+                          >
+                            Restaurar
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Single-line clean metadata spec + PR badge */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        flexWrap: 'wrap',
+                        fontSize: '12px',
+                        color: 'var(--gray-400)',
+                        marginTop: '3px',
+                        fontVariantNumeric: 'tabular-nums'
+                      }}>
+                        <span>
+                          {cardio
+                            ? `${ex.duration_minutes || 30} min objetivo`
+                            : `${ex.sets || 3} × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s`}
+                        </span>
+                        {!cardio && lastPerf && parseFloat(lastPerf.prWeight) > 0 && (
+                          <>
+                            <span style={{ color: 'var(--gray-600)' }}>·</span>
+                            <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px' }}>
+                              🏆 PR {lastPerf.prWeight}kg
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', flexShrink: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {/* Right Compact Action Icons + Progress Pill */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                       <button
                         type="button"
                         onClick={() => openSwapModal(ei)}
                         style={{
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--card-border)',
+                          background: 'var(--surface-subtle)',
+                          color: 'var(--gray-300)',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '4px',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          color: 'var(--gold)',
-                          background: 'rgba(200, 169, 110, 0.1)',
-                          border: '1px solid rgba(200, 169, 110, 0.25)',
-                          padding: '3px 7px',
-                          borderRadius: '6px',
+                          justifyContent: 'center',
                           cursor: 'pointer'
                         }}
-                        title="Sustituir por máquina, polea u otro ejercicio"
+                        title="Sustituir por otro ejercicio o máquina"
                       >
-                        <ArrowLeftRight size={11} />
-                        Cambiar
+                        <ArrowLeftRight size={13} />
                       </button>
                       <a
                         href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11px',color:'#e57373',textDecoration:'none',flexShrink:0}}
-                      >
-                        <Video size={12} />
-                        Ver
-                      </a>
-                    </div>
-                    <div className={`sets-count${allDone ? ' done' : ''}`}>
-                      {cardio ? (cardioEntry.completed ? '✓' : '—') : `${done}/${sets.length} ${allDone ? '✓' : ''}`}
-                    </div>
-                  </div>
-                </div>
-
-                {prog && (
-                  <div style={{
-                    marginTop: '8px',
-                    marginBottom: '10px',
-                    padding: '9px 12px',
-                    background: 'var(--gold-tint)',
-                    border: '1px solid var(--gold-border)',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    fontSize: '12px'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
-                      <Sparkles size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                      <div style={{ flex: 1, minWidth: 0, lineHeight: 1.35 }}>
-                        <strong style={{ color: 'var(--gold)', marginRight: '4px' }}>{prog.title}:</strong>
-                        <span style={{ color: 'var(--gray-300)' }}>{prog.text}</span>
-                      </div>
-                    </div>
-                    {prog.actionLabel && !allDone && (
-                      <button
-                        type="button"
-                        onClick={() => applySmartOverload(ei, prog)}
                         style={{
-                          flexShrink: 0,
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--card-border)',
+                          background: 'var(--surface-subtle)',
+                          color: 'var(--gray-300)',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: '4px',
-                          padding: '5px 10px',
-                          borderRadius: '999px',
-                          background: 'var(--gold)',
-                          color: 'var(--btn-text)',
-                          border: 'none',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
+                          justifyContent: 'center',
+                          textDecoration: 'none',
                         }}
-                        title="Aplicar sugerencia de sobrecarga a las series pendientes"
+                        title="Ver técnica en YouTube"
                       >
-                        <Zap size={11} fill="currentColor" />
-                        {prog.actionLabel}
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {cardio ? (
-                  <div style={{display:'flex',gap:'12px',alignItems:'flex-end',padding:'8px 0 4px'}}>
-                    <div style={{flex:1}}>
-                      <label className="label" style={{fontSize:'11px'}}>Duración completada (min)</label>
-                      <input
-                        className="input"
-                        type="number"
-                        min="1"
-                        disabled={cardioEntry.completed}
-                        placeholder={ex.duration_minutes || 30}
-                        value={cardioEntry.duration_minutes || ''}
-                        onChange={e => updateSet(ei, 0, 'duration_minutes', e.target.value)}
-                        style={{ cursor: cardioEntry.completed ? 'not-allowed' : 'text' }}
-                      />
+                        <Video size={13} />
+                      </a>
+                      <div className={`sets-count${allDone ? ' done' : ''}`}>
+                        {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                      </div>
                     </div>
-                    <button
-                      className={`exercise-row-check-btn${cardioEntry.completed ? ' done' : ''}`}
-                      style={{width:'44px',height:'44px',marginBottom:'1px',flexShrink:0}}
-                      onClick={() => toggleSetComplete(ei, 0)}
-                    >
-                      {cardioEntry.completed ? <CheckCircle2 size={22} /> : <Circle size={22} />}
-                    </button>
                   </div>
-                ) : (
-                  <>
-                    {sets.length > 0 && (
-                      <div className="exercise-set-header">
-                        <span className="col-num">SET</span>
-                        <span className="col-inp">KG</span>
-                        <span className="col-inp">REPS</span>
-                        <span className="col-inp">RPE</span>
-                        <span className="col-act"></span>
+
+                  {/* ── Compact 1-Line Progressive Overload Bar ── */}
+                  {prog && !allDone && (
+                    <div style={{
+                      marginBottom: '12px',
+                      padding: '7px 10px',
+                      background: 'rgba(255, 255, 255, 0.025)',
+                      border: '1px solid var(--card-border)',
+                      borderRadius: '10px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      fontSize: '11.5px'
+                    }}>
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minWidth: 0,
+                        flex: 1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        color: 'var(--gray-300)'
+                      }}>
+                        <Sparkles size={12} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {prog.targetWeight
+                            ? <>Meta hoy: <strong style={{ color: 'var(--white)' }}>{prog.targetWeight} kg × {prog.targetReps}</strong></>
+                            : prog.text}
+                        </span>
                       </div>
-                    )}
-                    {sets.map((set, si) => {
-                      const prevWeight = sets[si - 1]?.weight || (si === 0 ? (prog?.targetWeight ?? lastPerf?.lastWeight ?? '') : '')
-                      const ghostWeight = set.weight !== '' ? '' : prevWeight
-                      const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || prog?.targetReps || lastPerf?.lastReps || ex.reps || 10)
-                      const isTargetSet = ei === firstPendingEi && si === firstPendingSi && !set.completed
-                      const prevSet = lastPerf?.sets?.[si] || null
-                      const curW = parseFloat(set.weight) || 0
-                      const curR = parseInt(set.reps) || 0
-                      const prevW = prevSet ? (parseFloat(prevSet.weight) || 0) : 0
-                      const prevR = prevSet ? (parseInt(prevSet.reps) || 0) : 0
-                      const hasInput = set.weight !== '' && curW > 0 && curR > 0
-                      const isNewPR = !!lastPerf && hasInput && curW > (parseFloat(lastPerf.prWeight) || 0)
-                      const beatsPrev = !!prevSet && hasInput && (curW > prevW || (curW === prevW && curR > prevR))
-
-                      return (
-                      <Fragment key={si}>
-                      <div
-                        className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}
-                        style={{
-                          borderRadius: isTargetSet ? '12px' : undefined,
-                          padding: isTargetSet ? '10px 10px' : '8px 0',
-                          margin: isTargetSet ? '6px 0' : undefined,
-                          border: isTargetSet ? '2px solid var(--gold)' : undefined,
-                          boxShadow: isTargetSet ? '0 6px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(253, 210, 9, 0.35), inset 0 0 14px rgba(253, 210, 9, 0.08)' : undefined,
-                          background: isTargetSet ? 'linear-gradient(135deg, rgba(253, 210, 9, 0.16) 0%, rgba(253, 210, 9, 0.05) 100%)' : undefined,
-                          transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-                        }}
-                      >
-                        <div className="exercise-row-num" style={{
-                          color: isTargetSet ? 'var(--gold)' : undefined,
-                          fontWeight: isTargetSet ? 800 : undefined,
-                          fontSize: isTargetSet ? '15px' : undefined,
-                          width: isTargetSet ? '22px' : undefined
-                        }}>
-                          {si+1}
-                        </div>
-                        {/* Stepper KG */}
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'stretch',
-                          height: isTargetSet ? '42px' : '36px',
-                          background: set.completed ? 'var(--gray-900, #14171d)' : (isTargetSet ? 'rgba(0, 0, 0, 0.35)' : 'var(--gray-800)'),
-                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : (isTargetSet ? '1px solid rgba(253, 210, 9, 0.4)' : '1px solid var(--gray-700)'),
-                          borderRadius: 'var(--radius-sm)',
-                          overflow: 'hidden',
-                          flex: 1,
-                          minWidth: 0
-                        }}>
-                          <button
-                            type="button"
-                            disabled={set.completed}
-                            onClick={() => {
-                              if (set.completed) return
-                              const val = parseFloat(set.weight || ghostWeight) || 0
-                              const newVal = Math.max(0, Math.round((val - 2.5) * 10) / 10)
-                              updateSet(ei, si, 'weight', newVal === 0 ? '' : String(newVal))
-                            }}
-                            style={{
-                              flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
-                              border: 'none',
-                              borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
-                              cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              userSelect: 'none', padding: 0
-                            }}
-                            title={set.completed ? "Desmarca la serie para modificar" : "Restar 2.5 kg"}
-                          >
-                            −
-                          </button>
-                          <input
-                            type="number"
-                            step="0.5"
-                            placeholder={ghostWeight !== '' && ghostWeight !== undefined ? String(ghostWeight) : '—'}
-                            disabled={set.completed}
-                            value={set.weight}
-                            onChange={e => updateSet(ei, si, 'weight', e.target.value)}
-                            title={set.weight === '' && ghostWeight ? `Sugerido: ${ghostWeight} kg (Toca ✓ para confirmar)` : undefined}
-                            style={{
-                              textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
-                              background: 'transparent', border: 'none',
-                              color: set.completed ? 'var(--gray-400)' : 'var(--white)',
-                              fontSize: isTargetSet ? '14px' : '13px', fontWeight: 700, padding: 0, outline: 'none',
-                              cursor: set.completed ? 'not-allowed' : 'text'
-                            }}
-                          />
-                          <button
-                            type="button"
-                            disabled={set.completed}
-                            onClick={() => {
-                              if (set.completed) return
-                              const val = parseFloat(set.weight || ghostWeight) || 0
-                              const newVal = Math.round((val + 2.5) * 10) / 10
-                              updateSet(ei, si, 'weight', String(newVal))
-                            }}
-                            style={{
-                              flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
-                              border: 'none',
-                              borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
-                              cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              userSelect: 'none', padding: 0
-                            }}
-                            title={set.completed ? "Desmarca la serie para modificar" : "Sumar 2.5 kg"}
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        {/* Stepper REPS */}
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'stretch',
-                          height: isTargetSet ? '42px' : '36px',
-                          background: set.completed ? 'var(--gray-900, #14171d)' : (isTargetSet ? 'rgba(0, 0, 0, 0.35)' : 'var(--gray-800)'),
-                          border: set.completed ? '1px solid rgba(255,255,255,0.08)' : (isTargetSet ? '1px solid rgba(253, 210, 9, 0.4)' : '1px solid var(--gray-700)'),
-                          borderRadius: 'var(--radius-sm)',
-                          overflow: 'hidden',
-                          flex: 1,
-                          minWidth: 0
-                        }}>
-                          <button
-                            type="button"
-                            disabled={set.completed}
-                            onClick={() => {
-                              if (set.completed) return
-                              const val = parseInt(set.reps || ghostReps) || 0
-                              const newVal = Math.max(1, val - 1)
-                              updateSet(ei, si, 'reps', String(newVal))
-                            }}
-                            style={{
-                              flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
-                              border: 'none',
-                              borderRight: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
-                              cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              userSelect: 'none', padding: 0
-                            }}
-                            title={set.completed ? "Desmarca la serie para modificar" : "Restar 1 rep"}
-                          >
-                            −
-                          </button>
-                          <input
-                            type="number"
-                            placeholder={ghostReps !== '' && ghostReps !== undefined ? String(ghostReps) : '—'}
-                            disabled={set.completed}
-                            value={set.reps}
-                            onChange={e => updateSet(ei, si, 'reps', e.target.value)}
-                            title={set.reps === '' && ghostReps ? `Sugerido: ${ghostReps} reps` : undefined}
-                            style={{
-                              textAlign: 'center', flex: 1.15, width: '100%', minWidth: 0,
-                              background: 'transparent', border: 'none',
-                              color: set.completed ? 'var(--gray-400)' : 'var(--white)',
-                              fontSize: isTargetSet ? '14px' : '13px', fontWeight: 700, padding: 0, outline: 'none',
-                              cursor: set.completed ? 'not-allowed' : 'text'
-                            }}
-                          />
-                          <button
-                            type="button"
-                            disabled={set.completed}
-                            onClick={() => {
-                              if (set.completed) return
-                              const val = parseInt(set.reps || ghostReps) || 0
-                              const newVal = val + 1
-                              updateSet(ei, si, 'reps', String(newVal))
-                            }}
-                            style={{
-                              flex: 1, height: '100%', minWidth: 0,
-                              background: set.completed ? 'rgba(0,0,0,0.3)' : 'var(--gold-tint)',
-                              border: 'none',
-                              borderLeft: set.completed ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--gray-700)',
-                              cursor: set.completed ? 'not-allowed' : 'pointer',
-                              color: set.completed ? 'var(--gray-600)' : 'var(--gold)',
-                              fontSize: isTargetSet ? '18px' : '16px', fontWeight: 'bold',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              userSelect: 'none', padding: 0
-                            }}
-                            title={set.completed ? "Desmarca la serie para modificar" : "Sumar 1 rep"}
-                          >
-                            +
-                          </button>
-                        </div>
-                        <input
-                          className="input-small"
-                          type="number"
-                          placeholder="—"
-                          min="1"
-                          max="10"
-                          disabled={set.completed}
-                          value={set.rpe}
-                          onChange={e => updateSet(ei,si,'rpe',e.target.value)}
-                          style={{
-                            cursor: set.completed ? 'not-allowed' : 'text',
-                            height: isTargetSet ? '42px' : undefined,
-                            fontSize: isTargetSet ? '13px' : undefined
-                          }}
-                        />
-                        <button
-                          className={`exercise-row-check-btn${set.completed ? ' done' : ''}`}
-                          style={{
-                            width: isTargetSet ? '38px' : '34px',
-                            height: isTargetSet ? '38px' : '34px'
-                          }}
-                          onClick={() => toggleSetComplete(ei,si)}
-                        >
-                          {set.completed ? <CheckCircle2 size={isTargetSet ? 22 : 20} /> : <Circle size={isTargetSet ? 22 : 20} />}
-                        </button>
-                        {sets.length > 1 && !set.completed && (
-                          <button className="exercise-row-remove-btn" onClick={() => removeSet(ei,si)} title="Eliminar serie">
-                            <X size={13} />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* One-Hand Quick Bar for the Active Target Set */}
-                      {isTargetSet && (
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '6px',
-                          flexWrap: 'wrap',
-                          padding: '4px 8px 8px',
-                          marginTop: '-2px',
-                        }}>
-                          {/* Quick Weight Increments */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', marginRight: '2px' }}>Carga:</span>
-                            {[+1.25, +2.5, +5].map(inc => (
-                              <button
-                                key={inc}
-                                type="button"
-                                onClick={() => {
-                                  const base = parseFloat(set.weight || ghostWeight) || 0
-                                  const nextW = Math.round((base + inc) * 100) / 100
-                                  updateSet(ei, si, 'weight', String(nextW))
-                                }}
-                                style={{
-                                  padding: '3px 7px',
-                                  borderRadius: '999px',
-                                  border: '1px solid var(--card-border-hover)',
-                                  background: 'var(--surface-subtle)',
-                                  color: 'var(--white)',
-                                  fontSize: '10.5px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  fontVariantNumeric: 'tabular-nums',
-                                }}
-                              >
-                                +{inc}kg
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* 1-Tap RPE / RIR Selector */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', marginRight: '2px' }}>RPE:</span>
-                            {[
-                              { rpe: '7', label: '7' },
-                              { rpe: '8', label: '8' },
-                              { rpe: '9', label: '9' },
-                              { rpe: '10', label: '10' },
-                            ].map(({ rpe, label }) => {
-                              const activeRpe = String(set.rpe) === rpe
-                              return (
-                                <button
-                                  key={rpe}
-                                  type="button"
-                                  onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
-                                  style={{
-                                    padding: '3px 8px',
-                                    borderRadius: '999px',
-                                    border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border-hover)',
-                                    background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
-                                    color: activeRpe ? 'var(--btn-text)' : 'var(--gray-300)',
-                                    fontSize: '10.5px',
-                                    fontWeight: 700,
-                                    cursor: 'pointer',
-                                  }}
-                                  title={`Marcar RPE ${rpe}`}
-                                >
-                                  {label}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {prevSet && (
-                        <div style={{
-                          display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap',
-                          fontSize: '11px', color: 'var(--gray-400)',
-                          padding: '0 0 4px 30px', marginTop: '-2px'
-                        }}>
-                          <span>
-                            Anterior: <strong style={{ color: 'var(--white)' }}>{prevSet.weight} kg × {prevSet.reps}</strong>
-                          </span>
-                          {isNewPR && (
-                            <span style={{ color: 'var(--gold)', fontWeight: 800 }}>🏆 ¡Nuevo PR!</span>
-                          )}
-                          {!isNewPR && beatsPrev && (
-                            <span style={{ color: '#22c55e', fontWeight: 700 }}>▲ Superas la última sesión</span>
-                          )}
-                        </div>
-                      )}
-                      </Fragment>
-                    )})}
-
-                    {sets.length > 1 && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '6px', marginBottom: '8px' }}>
+                      {prog.actionLabel && (
                         <button
                           type="button"
-                          onClick={() => copyFirstSetToAll(ei)}
+                          onClick={() => applySmartOverload(ei, prog)}
                           style={{
+                            flexShrink: 0,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
+                            padding: '4px 9px',
+                            borderRadius: '999px',
+                            background: 'var(--gold-tint)',
+                            color: 'var(--gold)',
+                            border: '1px solid var(--gold-border)',
                             fontSize: '11px',
                             fontWeight: 600,
-                            color: 'var(--gold)',
-                            background: 'rgba(200, 169, 110, 0.08)',
-                            border: '1px solid rgba(200, 169, 110, 0.25)',
-                            borderRadius: '6px',
-                            padding: '4px 8px',
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
                           }}
-                          title="Copiar el peso y reps del Set 1 a todas las series"
+                          title="Aplicar sugerencia a las series pendientes"
                         >
-                          <Sparkles size={11} />
-                          Replicar Serie 1
+                          <Zap size={10} fill="currentColor" />
+                          {prog.actionLabel}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  )}
 
-                    {allDone && (
-                      <div className="exercise-completion-banner">
-                        <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
-                        <span>Ejercicio completado ({done}/{sets.length} series)</span>
+                  {cardio ? (
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', padding: '6px 0 2px' }}>
+                      <div style={{ flex: 1 }}>
+                        <label className="label" style={{ fontSize: '11px' }}>Duración completada (min)</label>
+                        <input
+                          className="input"
+                          type="number"
+                          min="1"
+                          disabled={cardioEntry.completed}
+                          placeholder={ex.duration_minutes || 30}
+                          value={cardioEntry.duration_minutes || ''}
+                          onChange={e => updateSet(ei, 0, 'duration_minutes', e.target.value)}
+                          style={{ cursor: cardioEntry.completed ? 'not-allowed' : 'text' }}
+                        />
                       </div>
-                    )}
-
-                    {sets.length >= 10 ? (
-                      <div className="add-set add-set-limit">Límite de 10 series alcanzado</div>
-                    ) : (
                       <button
-                        type="button"
-                        className="add-set"
-                        onClick={() => addSet(ei)}
+                        className={`exercise-row-check-btn${cardioEntry.completed ? ' done' : ''}`}
+                        style={{ width: '42px', height: '42px', marginBottom: '1px', flexShrink: 0 }}
+                        onClick={() => toggleSetComplete(ei, 0)}
                       >
-                        + AGREGAR SERIE
+                        <Check size={20} strokeWidth={2.5} />
                       </button>
-                    )}
-                  </>
-                )}
-              </div>
-            )
-          })})()}
+                    </div>
+                  ) : (
+                    <>
+                      {/* ── Spacious 5-Column Set Table Header ── */}
+                      {sets.length > 0 && (
+                        <div className="exercise-set-header">
+                          <span className="col-num">SET</span>
+                          <span className="col-prev">ANTERIOR</span>
+                          <span className="col-inp">KG</span>
+                          <span className="col-inp">REPS</span>
+                          <span className="col-act">✓</span>
+                        </div>
+                      )}
+
+                      {sets.map((set, si) => {
+                        const prevSet = lastPerf?.sets?.[si] || lastPerf?.sets?.[lastPerf.sets.length - 1] || null
+                        const prevWeight = sets[si - 1]?.weight || (si === 0 ? (prog?.targetWeight ?? prevSet?.weight ?? lastPerf?.lastWeight ?? '') : (prevSet?.weight ?? ''))
+                        const ghostWeight = set.weight !== '' ? '' : prevWeight
+                        const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || prog?.targetReps || prevSet?.reps || lastPerf?.lastReps || ex.reps || 10)
+                        const isTargetSet = ei === firstPendingEi && si === firstPendingSi && !set.completed
+
+                        const curW = parseFloat(set.weight) || 0
+                        const curR = parseInt(set.reps) || 0
+                        const prevW = prevSet ? (parseFloat(prevSet.weight) || 0) : 0
+                        const prevR = prevSet ? (parseInt(prevSet.reps) || 0) : 0
+                        const hasInput = set.weight !== '' && curW > 0 && curR > 0
+                        const isNewPR = !!lastPerf && hasInput && curW > (parseFloat(lastPerf.prWeight) || 0)
+                        const beatsPrev = !!prevSet && hasInput && (curW > prevW || (curW === prevW && curR > prevR))
+
+                        return (
+                          <Fragment key={si}>
+                            <div className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}>
+                              {/* 1. Set Number Badge */}
+                              <div
+                                className="exercise-row-num"
+                                style={isTargetSet ? {
+                                  background: 'var(--gold-tint)',
+                                  borderColor: 'var(--gold-border)',
+                                  color: 'var(--gold)',
+                                } : undefined}
+                              >
+                                {set.completed ? <Check size={13} strokeWidth={3} /> : si + 1}
+                              </div>
+
+                              {/* 2. ANTERIOR Column (1-tap to copy previous set) */}
+                              <button
+                                type="button"
+                                disabled={set.completed || !prevSet}
+                                onClick={() => {
+                                  if (set.completed || !prevSet) return
+                                  if (prevSet.weight !== undefined && prevSet.weight !== null) {
+                                    updateSet(ei, si, 'weight', String(prevSet.weight))
+                                  }
+                                  if (prevSet.reps !== undefined && prevSet.reps !== null) {
+                                    updateSet(ei, si, 'reps', String(prevSet.reps))
+                                  }
+                                }}
+                                title={prevSet && !set.completed ? `Toca para usar ${prevSet.weight} kg × ${prevSet.reps}` : undefined}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  padding: '2px 4px',
+                                  textAlign: 'left',
+                                  cursor: prevSet && !set.completed ? 'pointer' : 'default',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  minWidth: 0,
+                                  fontVariantNumeric: 'tabular-nums',
+                                }}
+                              >
+                                {prevSet ? (
+                                  <span style={{
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    color: set.completed ? 'var(--gray-500)' : 'var(--gray-300)',
+                                    whiteSpace: 'nowrap',
+                                  }}>
+                                    {prevSet.weight} <span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span> {prevSet.reps}
+                                  </span>
+                                ) : (
+                                  <span style={{ fontSize: '12px', color: 'var(--gray-600)' }}>—</span>
+                                )}
+
+                                {set.rpe && (
+                                  <span style={{
+                                    fontSize: '9.5px',
+                                    fontWeight: 700,
+                                    padding: '1px 5px',
+                                    borderRadius: '4px',
+                                    background: 'var(--surface-subtle)',
+                                    border: '1px solid var(--card-border)',
+                                    color: 'var(--gold)',
+                                    flexShrink: 0,
+                                  }}>
+                                    @{set.rpe}
+                                  </span>
+                                )}
+
+                                {isNewPR ? (
+                                  <span style={{ fontSize: '10px', color: 'var(--gold)', fontWeight: 700 }} title="Nuevo Récord Personal">🏆</span>
+                                ) : beatsPrev ? (
+                                  <span style={{ fontSize: '10px', color: 'var(--green)', fontWeight: 700 }} title="Supera la sesión anterior">▲</span>
+                                ) : null}
+                              </button>
+
+                              {/* 3. Clean Pill Input: KG */}
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step="0.5"
+                                placeholder={ghostWeight !== '' && ghostWeight !== undefined ? String(ghostWeight) : '—'}
+                                disabled={set.completed}
+                                value={set.weight}
+                                onChange={e => updateSet(ei, si, 'weight', e.target.value)}
+                                style={{
+                                  width: '100%',
+                                  height: '36px',
+                                  borderRadius: '10px',
+                                  border: set.completed
+                                    ? '1px solid transparent'
+                                    : isTargetSet
+                                      ? '1px solid var(--gold-border)'
+                                      : '1px solid var(--card-border)',
+                                  background: set.completed
+                                    ? 'rgba(0, 0, 0, 0.2)'
+                                    : 'rgba(255, 255, 255, 0.045)',
+                                  color: set.completed ? 'var(--gray-300)' : 'var(--white)',
+                                  fontSize: '15px',
+                                  fontWeight: 700,
+                                  textAlign: 'center',
+                                  padding: '0 4px',
+                                  outline: 'none',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  cursor: set.completed ? 'not-allowed' : 'text',
+                                }}
+                              />
+
+                              {/* 4. Clean Pill Input: REPS */}
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                placeholder={ghostReps !== '' && ghostReps !== undefined ? String(ghostReps) : '—'}
+                                disabled={set.completed}
+                                value={set.reps}
+                                onChange={e => updateSet(ei, si, 'reps', e.target.value)}
+                                style={{
+                                  width: '100%',
+                                  height: '36px',
+                                  borderRadius: '10px',
+                                  border: set.completed
+                                    ? '1px solid transparent'
+                                    : isTargetSet
+                                      ? '1px solid var(--gold-border)'
+                                      : '1px solid var(--card-border)',
+                                  background: set.completed
+                                    ? 'rgba(0, 0, 0, 0.2)'
+                                    : 'rgba(255, 255, 255, 0.045)',
+                                  color: set.completed ? 'var(--gray-300)' : 'var(--white)',
+                                  fontSize: '15px',
+                                  fontWeight: 700,
+                                  textAlign: 'center',
+                                  padding: '0 4px',
+                                  outline: 'none',
+                                  fontVariantNumeric: 'tabular-nums',
+                                  cursor: set.completed ? 'not-allowed' : 'text',
+                                }}
+                              />
+
+                              {/* 5. Emerald Check Button */}
+                              <button
+                                type="button"
+                                className={`exercise-row-check-btn${set.completed ? ' done' : ''}`}
+                                onClick={() => toggleSetComplete(ei, si)}
+                                title={set.completed ? 'Desmarcar serie' : 'Completar serie'}
+                              >
+                                <Check size={17} strokeWidth={set.completed ? 3 : 2.2} />
+                              </button>
+                            </div>
+
+                            {/* ── Subtle Micro-Assist Bar ONLY under the Active Target Set ── */}
+                            {isTargetSet && (
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '6px',
+                                flexWrap: 'wrap',
+                                padding: '2px 6px 8px',
+                              }}>
+                                {/* Quick Weight Step Chips */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  {[-2.5, +1.25, +2.5, +5].map(inc => (
+                                    <button
+                                      key={inc}
+                                      type="button"
+                                      onClick={() => {
+                                        const base = parseFloat(set.weight || ghostWeight) || 0
+                                        const nextW = Math.max(0, Math.round((base + inc) * 100) / 100)
+                                        updateSet(ei, si, 'weight', nextW === 0 ? '' : String(nextW))
+                                      }}
+                                      style={{
+                                        padding: '3px 7px',
+                                        borderRadius: '7px',
+                                        border: '1px solid var(--card-border)',
+                                        background: 'var(--surface-subtle)',
+                                        color: 'var(--gray-300)',
+                                        fontSize: '10.5px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        fontVariantNumeric: 'tabular-nums',
+                                      }}
+                                    >
+                                      {inc > 0 ? `+${inc}` : inc}kg
+                                    </button>
+                                  ))}
+                                </div>
+
+                                {/* Compact RPE Pills + Optional Delete Set */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', marginRight: '1px' }}>RPE</span>
+                                  {['7', '8', '9', '10'].map(rpe => {
+                                    const activeRpe = String(set.rpe) === rpe
+                                    return (
+                                      <button
+                                        key={rpe}
+                                        type="button"
+                                        onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
+                                        style={{
+                                          padding: '3px 7px',
+                                          borderRadius: '7px',
+                                          border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                          background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
+                                          color: activeRpe ? 'var(--btn-text)' : 'var(--gray-400)',
+                                          fontSize: '10.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                        title={`Esfuerzo RPE ${rpe}`}
+                                      >
+                                        {rpe}
+                                      </button>
+                                    )
+                                  })}
+                                  {sets.length > 1 && (
+                                    <button
+                                      type="button"
+                                      className="exercise-row-remove-btn"
+                                      onClick={() => removeSet(ei, si)}
+                                      title="Eliminar esta serie"
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </Fragment>
+                        )
+                      })}
+
+                      {/* ── Exercise Card Footer: Add Set + Replicate Set 1 ── */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
+                        {sets.length >= 10 ? (
+                          <div className="add-set add-set-limit" style={{ marginTop: 0, flex: 1 }}>
+                            Máximo 10 series
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="add-set"
+                            style={{ marginTop: 0, flex: 1 }}
+                            onClick={() => addSet(ei)}
+                          >
+                            + Añadir serie
+                          </button>
+                        )}
+
+                        {sets.length > 1 && !allDone && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
+                          <button
+                            type="button"
+                            onClick={() => copyFirstSetToAll(ei)}
+                            style={{
+                              padding: '9px 11px',
+                              borderRadius: '10px',
+                              border: '1px solid var(--card-border)',
+                              background: 'var(--surface-subtle)',
+                              color: 'var(--gray-300)',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title="Copiar peso y repeticiones de la Serie 1 al resto"
+                          >
+                            <Sparkles size={11} style={{ color: 'var(--gold)' }} />
+                            Igualar a S1
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })
+          })()}
         </div>
 
         {/* Swap Exercise Modal */}
@@ -2516,7 +2497,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                         onClick={() => handleSwapExercise(ex)}
                         style={{
                           padding: '10px 12px',
-                          background: isCurrentlySelected ? 'rgba(200, 169, 110, 0.12)' : 'var(--gray-800)',
+                          background: isCurrentlySelected ? 'rgba(253, 210, 9, 0.12)' : 'var(--gray-800)',
                           border: isCurrentlySelected ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                           borderRadius: 10,
                           cursor: 'pointer',
@@ -2555,7 +2536,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                             borderRadius: 6,
                             fontSize: 11,
                             fontWeight: 700,
-                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(200,169,110,0.15)',
+                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(253, 210, 9,0.15)',
                             color: isCurrentlySelected ? '#000' : 'var(--gold)',
                             border: '1px solid var(--gold)',
                             cursor: 'pointer',
@@ -2600,7 +2581,7 @@ export default function Workouts({ navigateTo, onLogout }) {
                   className="btn"
                   style={{
                     flex: 2,
-                    background: manualTimerRunning ? 'rgba(200, 169, 110, 0.2)' : 'var(--gold)',
+                    background: manualTimerRunning ? 'rgba(253, 210, 9, 0.2)' : 'var(--gold)',
                     color: manualTimerRunning ? 'var(--gold)' : 'var(--black)',
                     display: 'flex',
                     alignItems: 'center',
@@ -2688,10 +2669,33 @@ export default function Workouts({ navigateTo, onLogout }) {
         )}
 
         <div className="footer-actions">
-          <button className="btn btn-secondary" onClick={pauseWorkout}>PAUSAR</button>
-          <button className="btn" onClick={handleRequestFinish} disabled={saving}>
-            {saving ? <RotateCcw size={16} style={{animation:'spin 1s linear infinite'}} /> : <CheckCircle2 size={16} />}
-            {activeWorkout?.id ? 'GUARDAR CAMBIOS' : 'FINALIZAR'}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={pauseWorkout}
+            style={{ flex: 0.85, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+          >
+            <Pause size={15} />
+            Pausar
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={handleRequestFinish}
+            disabled={saving}
+            style={{
+              flex: 1.4,
+              background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              color: '#09090b',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px'
+            }}
+          >
+            {saving ? <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={16} />}
+            {activeWorkout?.id ? 'Guardar cambios' : 'Finalizar entreno'}
           </button>
         </div>
 
@@ -2699,7 +2703,7 @@ export default function Workouts({ navigateTo, onLogout }) {
         {(isRestActive || restSecondsLeft > 0) && (
           <div style={{
             position: 'fixed',
-            bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))',
+            bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
             left: 0,
             right: 0,
             margin: '0 auto',
@@ -2707,86 +2711,81 @@ export default function Workouts({ navigateTo, onLogout }) {
             width: 'calc(100% - 24px)',
             maxWidth: '440px',
             boxSizing: 'border-box',
-            background: 'rgba(18, 18, 22, 0.96)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-            border: restInfo?.isBetweenExercises ? '1.5px solid var(--gold)' : '1px solid var(--gold)',
+            background: 'rgba(15, 15, 19, 0.96)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid var(--gold-border)',
             borderRadius: '16px',
-            padding: '12px 16px',
-            boxShadow: restInfo?.isBetweenExercises ? '0 12px 36px rgba(0, 0, 0, 0.7), 0 0 22px rgba(253, 210, 9, 0.28)' : '0 8px 32px rgba(0, 0, 0, 0.6)',
+            padding: '12px 14px',
+            boxShadow: '0 12px 36px rgba(0, 0, 0, 0.65)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
             animation: 'fadeToastIn 0.3s ease'
           }}>
             {/* Progress Line */}
-            <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '2px', overflow: 'hidden' }}>
+            <div style={{ height: '3px', background: 'rgba(255,255,255,0.08)', borderRadius: '999px', overflow: 'hidden' }}>
               <div style={{
                 height: '100%',
                 width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
-                background: restSecondsLeft <= 5 ? '#e57373' : 'var(--gold)',
+                background: restSecondsLeft <= 5 ? '#ef4444' : 'var(--gold)',
                 transition: 'width 1s linear, background 0.3s ease'
               }} />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   {restInfo?.isBetweenExercises ? (
                     <span className="rest-between-badge">
                       <Sparkles size={11} /> ¡Ejercicio completado!
                     </span>
                   ) : (
                     <>
-                      <Timer size={13} />
-                      <span>Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber} de ${restInfo.totalSets}` : ''}</span>
+                      <Timer size={12} />
+                      <span>Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}</span>
                     </>
                   )}
                 </div>
-                {restInfo?.isBetweenExercises && restInfo?.motivationalQuote && (
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)', marginTop: '3px', lineHeight: 1.25 }}>
-                    {restInfo.motivationalQuote}
-                  </div>
-                )}
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
                   {restInfo?.isBetweenExercises && restInfo?.nextExerciseName
                     ? `Siguiente: ${restInfo.nextExerciseName}`
-                    : (!restInfo?.isBetweenExercises ? (restInfo?.exerciseName || 'En curso') : '')
+                    : (!restInfo?.isBetweenExercises ? (restInfo?.exerciseName || 'En curso') : (restInfo?.motivationalQuote || ''))
                   }
                 </div>
               </div>
 
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 700, color: restSecondsLeft <= 5 ? '#e57373' : 'var(--gold)', letterSpacing: '1px', flexShrink: 0 }}>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '24px', fontWeight: 800, color: restSecondsLeft <= 5 ? '#ef4444' : 'var(--white)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px', flexShrink: 0 }}>
                 {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-              <button
-                type="button"
-                onClick={() => setRestSecondsLeft(prev => prev + 30)}
-                style={{ flex: 1, padding: '6px 8px', background: 'rgba(200,169,110,0.12)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-              >
-                +30s
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', paddingTop: '4px' }}>
               <button
                 type="button"
                 onClick={() => setRestSecondsLeft(prev => Math.max(0, prev - 15))}
-                style={{ flex: 1, padding: '6px 8px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
                 -15s
               </button>
               <button
                 type="button"
-                onClick={() => setIsRestActive(prev => !prev)}
-                style={{ flex: 1, padding: '6px 8px', background: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: '6px', color: 'var(--white)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                onClick={() => setRestSecondsLeft(prev => prev + 30)}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
-                {isRestActive ? 'Pausar' : 'Reanudar'}
+                +30s
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsRestActive(prev => !prev)}
+                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--white)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                {isRestActive ? 'Pausar' : 'Seguir'}
               </button>
               <button
                 type="button"
                 onClick={() => { setIsRestActive(false); setRestSecondsLeft(0) }}
-                style={{ padding: '6px 12px', background: 'rgba(229,115,115,0.15)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '6px', color: '#e57373', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                style={{ padding: '6px 12px', background: 'var(--gold-tint)', border: '1px solid var(--gold-border)', borderRadius: '8px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
               >
                 Saltar
               </button>
@@ -2822,27 +2821,29 @@ export default function Workouts({ navigateTo, onLogout }) {
   // ── MAIN RENDER ───────────────────────────────────────────────────────────
   return (
     <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button className="icon-btn" onClick={() => view === 'list' ? navigateTo('dashboard') : setView('list')}>
-            <ArrowLeft size={18} />
-          </button>
-          <Dumbbell size={20} color="var(--gold)" />
-          <span className="app-logo-text">FITWORK</span>
-        </div>
-        <div className="app-header-actions">
-          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User size={13} style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button className="icon-btn danger" onClick={onLogout}>
-            <LogOut size={16} />
-          </button>
-        </div>
-      </header>
+      {view !== 'active' && (
+        <header className="app-header">
+          <div className="app-header-brand">
+            <button className="icon-btn" onClick={() => view === 'list' ? navigateTo('dashboard') : setView('list')}>
+              <ArrowLeft size={18} />
+            </button>
+            <Dumbbell size={20} color="var(--gold)" />
+            <span className="app-logo-text">FITWORK</span>
+          </div>
+          <div className="app-header-actions">
+            <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+              <User size={13} style={{ color: 'var(--gold)' }} />
+              <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
+            </button>
+            <button className="icon-btn danger" onClick={onLogout}>
+              <LogOut size={16} />
+            </button>
+          </div>
+        </header>
+      )}
 
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container">

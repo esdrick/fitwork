@@ -427,7 +427,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                     headline: 'Mantén tus pesos actuales y deja 2 repeticiones en recámara (RPE 7–8)',
                     detail: 'Recuperación moderada. Cumple el volumen programado hoy cuidando la técnica sin forzar el fallo muscular absoluto.',
                     accent: 'var(--gold)',
-                    bg: 'rgba(212, 175, 115, 0.08)'
+                    bg: 'rgba(253, 210, 9, 0.08)'
                   }
                 : {
                     badge: '🛡️ DELOAD RECOMENDADO · REDUCIR FATIGA',

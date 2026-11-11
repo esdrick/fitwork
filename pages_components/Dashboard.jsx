@@ -869,7 +869,120 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 </div>
               </div>
 
-              {/* 4. MAPA MUSCULAR & CONSISTENCIA EN BENTO 2 COLUMNAS */}
+              {/* 4. MAPA MUSCULAR & RÉCORDS (1 columna en móvil, 2 en escritorio) */}
+              <div className="grid-2">
+                {/* Impacto Muscular */}
+                <div className="card dash-compact-card">
+                  <div className="dash-card-head">
+                    <div className="card-title" style={{ margin: 0 }}>
+                      <Zap className="w-4 h-4" />
+                      IMPACTO MUSCULAR
+                    </div>
+                    <div className="seg-control">
+                      {[7, 14, 30].map(d => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => handleMuscleMapPeriod(d)}
+                          className={`seg-btn${muscleMapDays === d ? ' active' : ''}`}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {loadingMuscle ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
+                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)' }} />
+                    </div>
+                  ) : muscleMap.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      {muscleMap.slice(0, 6).map(entry => {
+                        const maxVol = muscleMap[0].volume_kg || 1
+                        const pct = Math.max(4, Math.round(((entry.volume_kg || 0) / maxVol) * 100))
+                        const color = INTENSITY_COLORS[entry.intensity] || 'var(--gold)'
+                        return (
+                          <div key={entry.muscle_group}>
+                            <div className="muscle-row-head">
+                              <span className="muscle-row-name">{entry.muscle_group}</span>
+                              <span className="muscle-row-meta">
+                                {entry.sets_count} ser · {Math.round(entry.volume_kg || 0).toLocaleString('es-ES')} kg
+                              </span>
+                            </div>
+                            <div style={{ height: 6, background: 'var(--gray-800)', borderRadius: 99, overflow: 'hidden' }}>
+                              <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 99, transition: 'width 0.6s ease' }} />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p className="empty" style={{ padding: '20px 8px', fontSize: 13, color: 'var(--gray-400)' }}>
+                      Sin series registradas en los últimos {muscleMapDays} días.
+                    </p>
+                  )}
+
+                  <button type="button" onClick={() => navigateTo('muscle_map')} className="card-cta">
+                    <Activity className="w-4 h-4" />
+                    Ver mapa muscular completo
+                    <ChevronRight className="w-4 h-4" style={{ marginLeft: 'auto' }} />
+                  </button>
+                </div>
+
+                {/* Récords Personales */}
+                <div className="card dash-compact-card">
+                  <div className="dash-card-head">
+                    <div className="card-title" style={{ margin: 0 }}>
+                      <Medal className="w-4 h-4" />
+                      RÉCORDS PERSONALES
+                    </div>
+                    {workouts.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('workouts')}
+                        className="link"
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}
+                      >
+                        Historial <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {getPersonalRecords().length > 0 ? (
+                    <div className="pr-list">
+                      {getPersonalRecords().slice(0, 5).map((pr, idx) => (
+                        <div key={idx} className="pr-row">
+                          <span className="pr-rank">{idx + 1}</span>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p className="pr-name">{pr.exerciseName}</p>
+                            <p className="pr-date">{pr.date ? formatDate(pr.date) : ''}</p>
+                          </div>
+                          <div className="pr-weight">
+                            <span className="pr-value">{pr.maxWeight}</span>
+                            <span className="pr-unit">kg</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="empty" style={{ padding: '20px 8px', fontSize: 13, color: 'var(--gray-400)' }}>
+                      Completa tus entrenamientos para desbloquear tus récords de fuerza.
+                    </p>
+                  )}
+
+                  {consistency?.breakdown && (
+                    <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--card-border)' }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--gray-400)', marginBottom: 10 }}>
+                        Balance de Consistencia
+                      </div>
+                      <MiniBar label="Frecuencia semanal" value={consistency.breakdown.frequency || 0} />
+                      <MiniBar label="Intensidad (RPE)" value={consistency.breakdown.intensity || 0} />
+                      <MiniBar label="Variedad muscular" value={consistency.breakdown.variety || 0} />
+                    </div>
+                  )}
+                </div>
+              </div>
               <div className="grid-2">
                 {/* Mapa Muscular */}
                 <div className="card">

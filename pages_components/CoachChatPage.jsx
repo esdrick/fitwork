@@ -189,7 +189,7 @@ function NutritionPlanCreatedCard({ action, onNavigate }) {
     <div style={{
       marginLeft: '38px', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--gold)', background: 'rgba(200,169,110,0.1)',
+      border: '1px solid var(--gold)', background: 'rgba(253, 210, 9,0.1)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -891,7 +891,7 @@ export default function CoachChatPage({ navigateTo }) {
             }}
             onFocus={(e) => {
               e.target.style.borderColor = 'var(--gold)'
-              e.target.style.boxShadow = '0 0 12px rgba(200, 169, 110, 0.2)'
+              e.target.style.boxShadow = '0 0 12px rgba(253, 210, 9, 0.2)'
               handleInputFocus()
             }}
             onBlur={(e) => {
@@ -914,7 +914,7 @@ export default function CoachChatPage({ navigateTo }) {
               cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
-              boxShadow: input.trim() && !loading ? '0 4px 14px rgba(200, 169, 110, 0.3)' : 'none',
+              boxShadow: input.trim() && !loading ? '0 4px 14px rgba(253, 210, 9, 0.3)' : 'none',
             }}
           >
             {loading

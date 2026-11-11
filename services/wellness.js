@@ -48,7 +48,7 @@ export const wellnessMetricsService = {
 
 export const INTENSITY_COLORS = {
   alta: 'var(--gold)',
-  media: '#7a6a40',
+  media: 'rgba(253, 210, 9, 0.55)',
   baja: 'var(--gray-600)',
 }
 
