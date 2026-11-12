@@ -524,19 +524,30 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             <p className="dash-eyebrow">CONTROL DE MACROS & DIETA</p>
             <h1 className="dash-greeting" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 26px)' }}>Nutrición</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="btn btn-sm"
-            style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <Plus className="w-4 h-4" /> Registrar Comida
-          </button>
+          {activeMainTab === 'diary' ? (
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="btn btn-sm"
+              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Plus className="w-4 h-4" /> Registrar Comida
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigateTo('coach')}
+              className="btn btn-sm"
+              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Sparkles className="w-4 h-4" /> Pedir Plan IA
+            </button>
+          )}
         </div>
 
         {/* Main Tab Switcher (Pill Segmented Control) */}
         <div style={{
-          display: 'flex', gap: '6px', marginBottom: '20px', padding: '4px',
+          display: 'flex', gap: '6px', marginBottom: '16px', padding: '4px',
           background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
           borderRadius: '999px'
         }}>
@@ -544,9 +555,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             type="button"
             onClick={() => setActiveMainTab('diary')}
             style={{
-              flex: 1, padding: '10px 14px', fontSize: '12px', fontWeight: activeMainTab === 'diary' ? 700 : 600,
+              flex: 1, padding: '9px 14px', fontSize: '12.5px', fontWeight: activeMainTab === 'diary' ? 700 : 500,
               borderRadius: '999px', border: 'none',
-              cursor: 'pointer', transition: 'all 0.2s ease',
+              cursor: 'pointer', transition: 'all 0.18s ease',
               background: activeMainTab === 'diary' ? 'var(--gold)' : 'transparent',
               color: activeMainTab === 'diary' ? 'var(--btn-text)' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
@@ -558,9 +569,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             type="button"
             onClick={() => setActiveMainTab('plans')}
             style={{
-              flex: 1, padding: '10px 14px', fontSize: '12px', fontWeight: activeMainTab === 'plans' ? 700 : 600,
+              flex: 1, padding: '9px 14px', fontSize: '12.5px', fontWeight: activeMainTab === 'plans' ? 700 : 500,
               borderRadius: '999px', border: 'none',
-              cursor: 'pointer', transition: 'all 0.2s ease',
+              cursor: 'pointer', transition: 'all 0.18s ease',
               background: activeMainTab === 'plans' ? 'var(--gold)' : 'transparent',
               color: activeMainTab === 'plans' ? 'var(--btn-text)' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
@@ -571,68 +582,84 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         </div>
 
         {activeMainTab === 'plans' ? (
-          <div className="space-y-6">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', letterSpacing: '1px', color: 'var(--white)' }}>
-                  MIS PLANES NUTRICIONALES
-                </h2>
-                <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>
-                  Guías de alimentación personalizadas por FitCoach
-                </p>
-              </div>
-              <button
-                onClick={() => navigateTo('coach')}
-                className="btn btn-gold"
-                style={{ padding: '8px 14px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Sparkles size={14} /> Pedir plan a FitCoach
-              </button>
-            </div>
-
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {planSuccessMsg && (
-              <div style={{ padding: '12px 16px', background: 'rgba(39,174,96,0.15)', border: '1px solid var(--green)', borderRadius: 'var(--radius-sm)', color: 'var(--green)', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle2 size={16} /> {planSuccessMsg}
+              <div style={{
+                padding: '10px 14px',
+                background: 'rgba(52, 199, 89, 0.12)',
+                border: '1px solid rgba(52, 199, 89, 0.3)',
+                borderRadius: 'var(--radius-sm)',
+                color: 'var(--green)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <CheckCircle2 size={15} /> {planSuccessMsg}
               </div>
             )}
 
             {plans.length === 0 ? (
-              <div className="card" style={{ textAlign: 'center', padding: '40px 20px' }}>
-                <Utensils size={40} style={{ color: 'var(--gold)', margin: '0 auto 16px', opacity: 0.8 }} />
-                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--white)', marginBottom: '8px' }}>
-                  No tienes ningún plan de alimentación guardado
+              <div className="card" style={{ textAlign: 'center', padding: '36px 20px', borderRadius: '16px' }}>
+                <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
+                <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--white)', marginBottom: '6px' }}>
+                  No tienes planes de alimentación guardados
                 </h3>
-                <p style={{ fontSize: '13px', color: 'var(--gray-400)', maxWidth: '420px', margin: '0 auto 20px' }}>
-                  Pídele a FitCoach en el chat una dieta personalizada (ej: <i>"Genera un plan de 2200 kcal para ganar masa muscular en días A/B"</i>) y se guardará automáticamente aquí.
+                <p style={{ fontSize: '12.5px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.4 }}>
+                  Pídele a FitCoach en el chat una dieta personalizada (ej: <i>"Plan de 2200 kcal para hipertrofia"</i>) y se guardará automáticamente aquí.
                 </p>
-                <button onClick={() => navigateTo('coach')} className="btn btn-gold">
-                  <Sparkles size={16} /> Hablar con FitCoach
+                <button
+                  type="button"
+                  onClick={() => navigateTo('coach')}
+                  className="btn"
+                  style={{ borderRadius: '999px', padding: '10px 20px', fontSize: '13px' }}
+                >
+                  <Sparkles size={15} /> Hablar con FitCoach
                 </button>
               </div>
             ) : (
               <div>
-                {/* Selector de Plan */}
+                {/* Selector Horizontal de Planes (si hay más de 1) */}
                 {plans.length > 1 && (
-                  <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '8px', marginBottom: '16px', WebkitOverflowScrolling: 'touch' }}>
-                    {plans.map(p => (
-                      <button
-                        key={p.id}
-                        onClick={() => {
-                          setSelectedPlanId(p.id)
-                          const days = Object.keys(p.meals_by_day || {})
-                          if (days.length > 0) setSelectedPlanDayKey(days[0])
-                        }}
-                        style={{
-                          padding: '8px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
-                          border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(var(--gold-rgb), 0.15)' : 'var(--gray-800)',
-                          color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
-                          whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
-                        }}
-                      >
-                        {p.name}
-                      </button>
-                    ))}
+                  <div style={{
+                    display: 'flex',
+                    gap: '6px',
+                    overflowX: 'auto',
+                    WebkitOverflowScrolling: 'touch',
+                    scrollbarWidth: 'none',
+                    paddingBottom: '4px',
+                    marginBottom: '8px'
+                  }}>
+                    {plans.map(p => {
+                      const isSel = (p.id === selectedPlanId || (!selectedPlanId && p === plans[0]))
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlanId(p.id)
+                            const days = Object.keys(p.meals_by_day || {})
+                            if (days.length > 0) setSelectedPlanDayKey(days[0])
+                          }}
+                          style={{
+                            padding: '6px 14px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
+                            fontWeight: isSel ? 700 : 500,
+                            border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                            background: isSel ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
+                            color: isSel ? 'var(--gold)' : 'var(--gray-400)',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {p.name}
+                        </button>
+                      )
+                    })}
                   </div>
                 )}
 
@@ -645,81 +672,133 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                   const currentMeals = normalizePlanMeals(rawDayMeals)
 
                   return (
-                    <div className="space-y-4">
-                      {/* 1. Tarjeta Resumen del Plan */}
-                      <div className="card space-y-4">
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--gray-800)', paddingBottom: '12px' }}>
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.name}</span>
-                              <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--btn-text)', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {/* 1. Tarjeta Bento Resumen del Plan */}
+                      <div className="card" style={{ padding: '14px 16px', borderRadius: '16px', boxShadow: 'none' }}>
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          marginBottom: '10px'
+                        }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.2px' }}>
+                                {activePlan.name}
+                              </span>
+                              <span style={{
+                                fontSize: '9.5px',
+                                fontWeight: 700,
+                                color: 'var(--gold)',
+                                background: 'var(--gold-tint)',
+                                border: '1px solid var(--gold-border)',
+                                padding: '1px 7px',
+                                borderRadius: '999px',
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.4px'
+                              }}>
+                                Plan Guía
+                              </span>
                             </div>
                             {activePlan.description && (
-                              <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>{activePlan.description}</p>
+                              <p style={{ fontSize: '11.5px', color: 'var(--gray-400)', marginTop: '2px', lineHeight: 1.3 }}>
+                                {activePlan.description}
+                              </p>
                             )}
                           </div>
-                          <button onClick={() => handleDeletePlan(activePlan.id)} className="action-icon danger" title="Eliminar plan">
-                            <Trash2 size={16} />
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePlan(activePlan.id)}
+                            className="action-icon danger"
+                            title="Eliminar plan"
+                            style={{ width: '30px', height: '30px', flexShrink: 0 }}
+                          >
+                            <Trash2 size={15} />
                           </button>
                         </div>
 
-                        {/* Targets del Plan */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', background: 'var(--gray-800)', padding: '12px 10px', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
+                        {/* Bento Targets Grid */}
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(4, 1fr)',
+                          gap: '6px',
+                          background: 'var(--surface-subtle)',
+                          border: '1px solid var(--card-border)',
+                          padding: '8px 6px',
+                          borderRadius: '12px',
+                          textAlign: 'center'
+                        }}>
                           <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--gold)' }}>{activePlan.target_calories}</div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>kcal</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
+                              {activePlan.target_calories}
+                            </div>
+                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_protein_g}g</div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Proteína</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                              {activePlan.target_protein_g}g
+                            </div>
+                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Proteína</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_carbs_g}g</div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Carbs</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                              {activePlan.target_carbs_g}g
+                            </div>
+                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Carbs</div>
                           </div>
                           <div>
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.target_fat_g}g</div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>Grasas</div>
+                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                              {activePlan.target_fat_g}g
+                            </div>
+                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Grasas</div>
                           </div>
                         </div>
                       </div>
 
-                      {/* 2. Selector Independiente de Días del Plan */}
+                      {/* 2. Selector Compacto de Días del Plan */}
                       {dayKeys.length > 0 && (
-                        <div style={{ margin: '8px 0 4px' }}>
-                          <div style={{
-                            display: 'flex',
-                            gap: '8px',
-                            overflowX: 'auto',
-                            WebkitOverflowScrolling: 'touch',
-                            padding: '4px 2px 8px',
-                            scrollbarWidth: 'none',
-                          }}>
-                            {dayKeys.map(dk => (
+                        <div style={{
+                          display: 'flex',
+                          gap: '6px',
+                          overflowX: 'auto',
+                          WebkitOverflowScrolling: 'touch',
+                          scrollbarWidth: 'none',
+                          padding: '2px 0 4px',
+                        }}>
+                          {dayKeys.map(dk => {
+                            const isDayActive = dk === currentDayKey
+                            return (
                               <button
                                 key={dk}
+                                type="button"
                                 onClick={() => setSelectedPlanDayKey(dk)}
                                 style={{
-                                  padding: '8px 18px', fontSize: '13px', fontWeight: 700, borderRadius: '20px',
-                                  border: dk === currentDayKey ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                                  cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-                                  transition: 'all 0.2s ease',
-                                  background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
-                                  color: dk === currentDayKey ? 'var(--btn-text)' : 'var(--gray-300)',
-                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(var(--gold-rgb), 0.3)' : 'none'
+                                  padding: '6px 14px',
+                                  fontSize: '12px',
+                                  fontWeight: isDayActive ? 700 : 500,
+                                  borderRadius: '999px',
+                                  border: isDayActive ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0,
+                                  transition: 'all 0.15s ease',
+                                  background: isDayActive ? 'var(--gold)' : 'var(--surface-subtle)',
+                                  color: isDayActive ? 'var(--btn-text)' : 'var(--gray-300)',
+                                  boxShadow: isDayActive ? '0 2px 8px rgba(var(--gold-rgb), 0.25)' : 'none',
                                 }}
                               >
                                 {dk}
                               </button>
-                            ))}
-                          </div>
+                            )
+                          })}
                         </div>
                       )}
 
-                      {/* 3. Lista de Comidas del Día */}
-                      <div className="space-y-3">
+                      {/* 3. Lista Compacta de Comidas del Día */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {currentMeals.length === 0 ? (
-                          <div className="card" style={{ textAlign: 'center', padding: '24px' }}>
+                          <div className="card" style={{ textAlign: 'center', padding: '24px', borderRadius: '16px' }}>
                             <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
                               No hay detalles de comidas para este día.
                             </p>
@@ -740,22 +819,60 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             const foodTitle = toText(m.food_name) || toText(m.food) || toText(m.foods) || toText(m.description) || toText(m.title) || toText(m.menu) || toText(m.meal_name) || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
 
                             return (
-                              <div key={idx} className="card" style={{ padding: '16px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(var(--gold-rgb), 0.12)', padding: '3px 8px', borderRadius: '4px' }}>
+                              <div
+                                key={idx}
+                                className="card"
+                                style={{
+                                  padding: '12px 14px',
+                                  borderRadius: '14px',
+                                  boxShadow: 'none',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                                  <span style={{
+                                    fontSize: '10.5px',
+                                    fontWeight: 700,
+                                    color: 'var(--gold)',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.6px',
+                                    background: 'rgba(var(--gold-rgb), 0.10)',
+                                    padding: '2px 7px',
+                                    borderRadius: '6px'
+                                  }}>
                                     {categoryLabel}
                                   </span>
-                                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-800)', padding: '3px 10px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
-                                    {m.calories} kcal
+                                  <span style={{
+                                    fontSize: '12.5px',
+                                    fontWeight: 700,
+                                    color: 'var(--white)',
+                                    fontVariantNumeric: 'tabular-nums'
+                                  }}>
+                                    {m.calories} <span style={{ fontSize: '10.5px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</span>
                                   </span>
                                 </div>
-                                <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', margin: '8px 0 10px', lineHeight: 1.4 }}>
+                                <p style={{
+                                  fontSize: '13.5px',
+                                  fontWeight: 600,
+                                  color: 'var(--white)',
+                                  margin: '6px 0 7px',
+                                  lineHeight: 1.35
+                                }}>
                                   {foodTitle}
-                                </h4>
-                                <div style={{ display: 'flex', gap: '8px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                  <span style={{ background: 'var(--gray-800)', padding: '3px 8px', borderRadius: '4px', border: '1px solid var(--gray-700)' }}>P: {m.protein_g || m.protein || 0}g</span>
-                                  <span style={{ background: 'var(--gray-800)', padding: '3px 8px', borderRadius: '4px', border: '1px solid var(--gray-700)' }}>C: {m.carbs_g || m.carbs || 0}g</span>
-                                  <span style={{ background: 'var(--gray-800)', padding: '3px 8px', borderRadius: '4px', border: '1px solid var(--gray-700)' }}>G: {m.fat_g || m.fat || 0}g</span>
+                                </p>
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  fontSize: '11px',
+                                  color: 'var(--gray-400)',
+                                  fontVariantNumeric: 'tabular-nums'
+                                }}>
+                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.protein_g || m.protein || 0}g</strong> P</span>
+                                  <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.carbs_g || m.carbs || 0}g</strong> C</span>
+                                  <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.fat_g || m.fat || 0}g</strong> G</span>
                                 </div>
                               </div>
                             )
@@ -763,16 +880,29 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         )}
                       </div>
 
-                      {/* 4. Botón 1-Clic para copiar comidas al diario */}
-                      <button
-                        onClick={handleLogPlanDayToDaily}
-                        disabled={planActionLoading || currentMeals.length === 0}
-                        className="btn btn-gold btn-full"
-                        style={{ marginTop: '16px', padding: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}
-                      >
-                        {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
-                        COPIAR COMIDAS DE {currentDayKey.toUpperCase()} A MI DIARIO DE HOY
-                      </button>
+                      {/* 4. Botón Compacto para copiar comidas al diario */}
+                      {currentMeals.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleLogPlanDayToDaily}
+                          disabled={planActionLoading}
+                          className="btn btn-full"
+                          style={{
+                            padding: '12px 18px',
+                            borderRadius: '12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            marginTop: '4px'
+                          }}
+                        >
+                          {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
+                          Copiar comidas de {currentDayKey} a mi diario
+                        </button>
+                      )}
                     </div>
                   )
                 })()}
