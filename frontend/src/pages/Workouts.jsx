@@ -2188,7 +2188,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           <>
                             <span style={{ color: 'var(--gray-600)' }}>·</span>
                             <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px', whiteSpace: 'nowrap' }}>
-                              🏆 PR {lastPerf.prWeight}kg
+                              PR {lastPerf.prWeight}kg
                             </span>
                           </>
                         )}
@@ -2457,7 +2457,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 )}
 
                                 {isNewPR && (
-                                  <span style={{ fontSize: '9px', color: 'var(--gold)', fontWeight: 700, flexShrink: 0 }} title="Nuevo Récord">🏆</span>
+                                  <span style={{ fontSize: '9px', color: 'var(--gold)', fontWeight: 700, flexShrink: 0 }} title="Nuevo Récord">PR</span>
                                 )}
                               </button>
 
@@ -2655,8 +2655,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             }}
                             title="Copiar peso y repeticiones de la Serie 1 al resto"
                           >
-                            <Sparkles size={11} style={{ color: 'var(--gold)' }} />
-                            Igualar a S1
+                            Replicar S1
                           </button>
                         )}
                       </div>
