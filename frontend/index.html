@@ -17,6 +17,7 @@
         var c = t === 'dark' ? '#000000' : '#F2F2F7';
         document.documentElement.setAttribute('data-theme', t);
         document.documentElement.style.backgroundColor = c;
+        document.documentElement.style.colorScheme = t === 'dark' ? 'dark' : 'light';
         if (document.body) document.body.style.backgroundColor = c;
         document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
         ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){

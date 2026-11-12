@@ -13,52 +13,47 @@ function applyThemeMeta(themeName) {
   const isDark = themeName === 'dark'
   const color = isDark ? THEME_COLORS.dark : THEME_COLORS.light
 
-  // 1. Mutate existing theme-color meta tags without deleting them so WebKit keeps observing
-  let metaGeneric = document.querySelector('meta[name="theme-color"]:not([media])')
-  if (!metaGeneric) {
-    metaGeneric = document.createElement('meta')
-    metaGeneric.name = 'theme-color'
-    document.head.appendChild(metaGeneric)
-  }
-  metaGeneric.setAttribute('content', color)
+  // 1. Remove all existing theme-color meta tags so iOS WebKit fully re-evaluates
+  document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove())
 
-  let metaDark = document.querySelector('meta[name="theme-color"][media*="dark"]')
-  if (!metaDark) {
-    metaDark = document.createElement('meta')
-    metaDark.name = 'theme-color'
-    metaDark.media = '(prefers-color-scheme: dark)'
-    document.head.appendChild(metaDark)
-  }
-  metaDark.setAttribute('content', color)
+  // 2. Generic meta theme-color
+  const metaGeneric = document.createElement('meta')
+  metaGeneric.name = 'theme-color'
+  metaGeneric.content = color
+  document.head.appendChild(metaGeneric)
 
-  let metaLight = document.querySelector('meta[name="theme-color"][media*="light"]')
-  if (!metaLight) {
-    metaLight = document.createElement('meta')
-    metaLight.name = 'theme-color'
-    metaLight.media = '(prefers-color-scheme: light)'
-    document.head.appendChild(metaLight)
-  }
-  metaLight.setAttribute('content', color)
+  // 3. Light scheme override for Safari
+  const metaLight = document.createElement('meta')
+  metaLight.name = 'theme-color'
+  metaLight.media = '(prefers-color-scheme: light)'
+  metaLight.content = color
+  document.head.appendChild(metaLight)
 
-  // 2. Set color-scheme on root element
+  // 4. Dark scheme override for Safari (forces Safari in iOS dark mode to respect app light mode)
+  const metaDark = document.createElement('meta')
+  metaDark.name = 'theme-color'
+  metaDark.media = '(prefers-color-scheme: dark)'
+  metaDark.content = color
+  document.head.appendChild(metaDark)
+
+  // 5. Set color-scheme on root element
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
 
-  // 3. Update canvas & overscroll colors to match header exactly
+  // 6. Update canvas & overscroll colors on root and body
   document.documentElement.style.backgroundColor = color
   if (document.body) {
     document.body.style.backgroundColor = color
   }
 
-  // 4. Update apple-mobile-web-app-status-bar-style:
-  // 'default' = black text/icons on light background
-  // 'black-translucent' = white text/icons on dark background
+  // 7. Ensure status-bar-style is ALWAYS 'default'
+  // 'default' allows iOS to paint the theme-color background dynamically with correct light/dark icon contrast
   let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
   if (!metaStatus) {
     metaStatus = document.createElement('meta')
     metaStatus.name = 'apple-mobile-web-app-status-bar-style'
     document.head.appendChild(metaStatus)
   }
-  metaStatus.setAttribute('content', isDark ? 'black-translucent' : 'default')
+  metaStatus.setAttribute('content', 'default')
 }
 
 export function ThemeProvider({ children }) {
