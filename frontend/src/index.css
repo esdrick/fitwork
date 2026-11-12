@@ -23,7 +23,7 @@
   --card-border: rgba(255, 255, 255, 0.06);
   --card-border-hover: rgba(255, 255, 255, 0.12);
   --surface-subtle: rgba(255, 255, 255, 0.035);
-  --header-bg: rgba(9, 9, 11, 0.82);
+  --header-bg: #09090b;
   --nav-bg: rgba(18, 18, 21, 0.88);
   --nav-border: rgba(255, 255, 255, 0.07);
 }
@@ -49,7 +49,7 @@
   --card-border-hover: rgba(15, 23, 42, 0.12);
   --surface-subtle: rgba(15, 23, 42, 0.03);
   --shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-  --header-bg: rgba(246, 247, 249, 0.85);
+  --header-bg: #f6f7f9;
   --nav-bg: rgba(255, 255, 255, 0.85);
   --nav-border: rgba(15, 23, 42, 0.06);
 }

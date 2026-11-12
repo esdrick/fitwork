@@ -466,8 +466,8 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
           <button className="icon-btn" onClick={() => navigateTo(previousPage || 'dashboard')} title="Volver">
             <ArrowLeft size={18} />
           </button>
-          <Dumbbell size={20} color="var(--gold)" />
-          <span className="app-logo-text">FITNESS</span>
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+          <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
           <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">

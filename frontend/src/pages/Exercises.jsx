@@ -1,37 +1,38 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { exerciseService, MUSCLE_GROUPS, EXERCISE_TYPES, METRIC_TYPES } from '../services/exercises'
+import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
 import {
   Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
-  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon, Activity, Timer
+  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { cacheSet, cacheGet } from '../services/dataCache'
-import ExerciseDetailModal from '../components/ExerciseDetailModal'
 
 export default function Exercises({ navigateTo, onLogout }) {
   const { user } = useAuth()
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
+  const [loading, setLoading] = useState(() => !cacheGet('exercises'))
   const [error, setError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExercise, setEditingExercise] = useState(null)
-  const [viewingExercise, setViewingExercise] = useState(null)
-  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '', gif_url: '', exercise_type: 'strength', metric_type: 'reps_weight' })
+  const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
   const [saving, setSaving] = useState(false)
 
   useEffect(() => { loadExercises() }, [])
 
-  const loadExercises = async () => {
-    setLoading(true)
+  const loadExercises = async (forceSpinner = false) => {
+    const cached = cacheGet('exercises')
+    if (cached) setExercises(cached)
+    if (forceSpinner || !cached) {
+      setLoading(true)
+    }
     try {
       const data = await exerciseService.getAll()
       setExercises(data)
       cacheSet('exercises', data)
     } catch (err) {
-      const cached = cacheGet('exercises')
       if (cached) setExercises(cached)
       else setError('Error al cargar ejercicios')
     } finally {
@@ -48,7 +49,7 @@ export default function Exercises({ navigateTo, onLogout }) {
 
   const openCreateModal = () => {
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '', gif_url: '', exercise_type: 'functional', metric_type: 'reps_weight' })
+    setFormData({ name: '', muscle_group: MUSCLE_GROUPS[0], description: '', youtube_video_id: '' })
     setIsModalOpen(true)
   }
 
@@ -59,9 +60,6 @@ export default function Exercises({ navigateTo, onLogout }) {
       muscle_group: exercise.muscle_group,
       description: exercise.description || '',
       youtube_video_id: exercise.youtube_video_id || '',
-      gif_url: exercise.gif_url || '',
-      exercise_type: exercise.exercise_type || 'strength',
-      metric_type: exercise.metric_type || 'reps_weight',
     })
     setIsModalOpen(true)
   }
@@ -69,9 +67,8 @@ export default function Exercises({ navigateTo, onLogout }) {
   const closeModal = () => {
     setIsModalOpen(false)
     setEditingExercise(null)
-    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '', gif_url: '', exercise_type: 'strength', metric_type: 'reps_weight' })
+    setFormData({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
   }
-
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -118,7 +115,7 @@ export default function Exercises({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('dashboard')} className="icon-btn">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
@@ -190,10 +187,8 @@ export default function Exercises({ navigateTo, onLogout }) {
         )}
 
         {loading ? (
-          <div className="grid-3" style={{ gap: '16px' }}>
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="skeleton-box" style={{ height: '90px', borderRadius: 'var(--radius-md)' }} />
-            ))}
+          <div className="loading">
+            <Loader2 className="w-8 h-8 animate-spin" />
           </div>
         ) : filteredExercises.length === 0 ? (
           <div className="empty">
@@ -211,14 +206,9 @@ export default function Exercises({ navigateTo, onLogout }) {
         ) : (
           <div className="grid-1 grid-md-2 grid-lg-3">
             {filteredExercises.map((exercise) => (
-              <div
-                key={exercise.id}
-                className="card"
-                style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
-                onClick={() => setViewingExercise(exercise)}
-              >
-                <div className="card-header" style={{ marginBottom: '8px' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+              <div key={exercise.id} className="card">
+                <div className="card-header">
+                  <div>
                     <h3 className="card-heading">{exercise.name}</h3>
                     <span className="badge badge-gold" style={{ marginTop: '8px', display: 'inline-flex' }}>
                       {exercise.muscle_group}
@@ -227,7 +217,7 @@ export default function Exercises({ navigateTo, onLogout }) {
                       <p className="card-desc" style={{ marginTop: '8px' }}>{exercise.description}</p>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: '4px' }} onClick={e => e.stopPropagation()}>
+                  <div style={{ display: 'flex', gap: '4px' }}>
                     {!exercise.is_system && (
                       <button
                         type="button"
@@ -250,25 +240,16 @@ export default function Exercises({ navigateTo, onLogout }) {
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
+                <a
+                  href={getYoutubeSearchUrl(exercise.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="card-link"
-                  style={{
-                    marginTop: 'auto',
-                    background: 'none',
-                    border: 'none',
-                    borderTop: '1px solid var(--card-border)',
-                    width: '100%',
-                    paddingTop: '12px'
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setViewingExercise(exercise)
-                  }}
                 >
                   <Video className="w-4 h-4" />
-                  Ver técnica y anatomía
-                </button>
+                  Ver ejecución
+                  <ExternalLink className="w-3 h-3" />
+                </a>
               </div>
             ))}
           </div>
@@ -327,35 +308,7 @@ export default function Exercises({ navigateTo, onLogout }) {
                   </select>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
-                  <div>
-                    <label className="label">Modalidad *</label>
-                    <select
-                      value={formData.exercise_type}
-                      onChange={(e) => setFormData({ ...formData, exercise_type: e.target.value })}
-                      className="select"
-                    >
-                      {EXERCISE_TYPES.map(t => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Métrica principal *</label>
-                    <select
-                      value={formData.metric_type}
-                      onChange={(e) => setFormData({ ...formData, metric_type: e.target.value })}
-                      className="select"
-                    >
-                      {METRIC_TYPES.map(m => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-
-                <div style={{ marginBottom: '16px' }}>
+                <div style={{ marginBottom: '24px' }}>
                   <label className="label">ID de video YouTube (opcional)</label>
                   <input
                     type="text"
@@ -365,21 +318,7 @@ export default function Exercises({ navigateTo, onLogout }) {
                     placeholder="Ej: dQw4w9WgXcQ"
                   />
                   <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    Si se deja vacío, el sistema buscará el clip del ejercicio automáticamente
-                  </p>
-                </div>
-
-                <div style={{ marginBottom: '24px' }}>
-                  <label className="label">URL de GIF o Imagen demostrativa (opcional)</label>
-                  <input
-                    type="url"
-                    value={formData.gif_url}
-                    onChange={(e) => setFormData({ ...formData, gif_url: e.target.value })}
-                    className="input"
-                    placeholder="https://.../tecnica.gif"
-                  />
-                  <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    Enlace directo a animación GIF o ilustración biomecánica
+                    El enlace buscará el ejercicio en YouTube automáticamente
                   </p>
                 </div>
 
@@ -409,17 +348,6 @@ export default function Exercises({ navigateTo, onLogout }) {
               </form>
             </div>
           </div>
-        )}
-
-        {viewingExercise && (
-          <ExerciseDetailModal
-            exercise={viewingExercise}
-            onClose={() => setViewingExercise(null)}
-            onAskCoach={(ex) => {
-              setViewingExercise(null)
-              navigateTo('coach')
-            }}
-          />
         )}
       </main>
     </div>

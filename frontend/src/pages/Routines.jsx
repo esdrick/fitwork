@@ -3,26 +3,37 @@ import { useAuth } from '../context/AuthContext'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
 import { exerciseService, MUSCLE_GROUPS } from '../services/exercises'
 import { workoutService } from '../services/workouts'
-import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search } from 'lucide-react'
+import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search, Info } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
 import { cacheSet, cacheGet } from '../services/dataCache'
 
 const EMPTY_DAY_DESCRIPTIONS = { monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: '' }
 const EMPTY_ROUTINE_DATA = { name: '', description: '', is_public: false, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS }, schedule: { monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: [] } }
-const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, work_seconds: 40, execution_mode: 'sets_reps', notes: '', duration_minutes: 30, distance_meters: 1000 }
+const EMPTY_EXERCISE_ENTRY = { exercise_id: '', sets: 3, reps: 10, rest_seconds: 60, notes: '', duration_minutes: 30 }
 
+const parseRoutineHelper = (r) => {
+  try {
+    const s = JSON.parse(r.description)
+    if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '', day_descriptions: s.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS } }
+  } catch (e) {}
+  return { ...r, schedule: EMPTY_ROUTINE_DATA.schedule, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS } }
+}
 
 export default function Routines({ navigateTo, onLogout }) {
   const { user, updateUser } = useAuth()
-  const [routines, setRoutines] = useState([])
+  const [routines, setRoutines] = useState(() => {
+    const cr = cacheGet('routines_raw')
+    return cr ? cr.map(parseRoutineHelper) : []
+  })
   const [publicRoutines, setPublicRoutines] = useState([])
-  const [exercises, setExercises] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
+  const [loading, setLoading] = useState(() => !cacheGet('routines_raw'))
   const [error, setError] = useState('')
   const [view, setView] = useState('list')
   const [listTab, setListTab] = useState('mine')
   const [selectedRoutine, setSelectedRoutine] = useState(null)
+  const [selectedExerciseInfo, setSelectedExerciseInfo] = useState(null)
   const [formData, setFormData] = useState(EMPTY_ROUTINE_DATA)
   const [currentDay, setCurrentDay] = useState('monday')
   const [saving, setSaving] = useState(false)
@@ -41,11 +52,6 @@ export default function Routines({ navigateTo, onLogout }) {
   const { theme, toggleTheme } = useTheme()
 
   useEffect(() => { loadData() }, [])
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-    document.documentElement.scrollTop = 0
-    document.body.scrollTop = 0
-  }, [view])
   useEffect(() => { if (listTab === 'community') { loadPublicRoutines(); loadData() } }, [listTab])
   useEffect(() => {
     if (user?.active_routine_id !== undefined) {
@@ -92,25 +98,32 @@ export default function Routines({ navigateTo, onLogout }) {
     setPendingRoutineSwitch(null)
   }
 
-  const parseRoutine = (r) => {
-    try {
-      const s = JSON.parse(r.description)
-      if (s?.schedule) return { ...r, schedule: s.schedule, description: s.description || '', day_descriptions: s.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS } }
-    } catch (e) {}
-    return { ...r, schedule: EMPTY_ROUTINE_DATA.schedule, day_descriptions: { ...EMPTY_DAY_DESCRIPTIONS } }
-  }
+  const parseRoutine = parseRoutineHelper
 
-  const loadData = async () => {
-    setLoading(true)
+  const loadData = async (forceSpinner = false) => {
+    const cr = cacheGet('routines_raw')
+    const ce = cacheGet('exercises')
+    if (cr) setRoutines(cr.map(parseRoutine))
+    if (ce) setExercises(ce)
+
+    if (forceSpinner || !cr) {
+      setLoading(true)
+    }
+
     try {
-      const [routinesData, exercisesData] = await Promise.all([routineService.getAll(), exerciseService.getAll()])
+      const fetchExPromise = (ce && ce.length > 0 && !forceSpinner)
+        ? Promise.resolve(ce)
+        : exerciseService.getAll().catch(() => ce || [])
+
+      const [routinesData, exercisesData] = await Promise.all([
+        routineService.getAll(),
+        fetchExPromise
+      ])
       setRoutines(routinesData.map(parseRoutine))
       setExercises(exercisesData)
       cacheSet('routines_raw', routinesData)
-      cacheSet('exercises', exercisesData)
+      if (exercisesData && exercisesData.length > 0) cacheSet('exercises', exercisesData)
     } catch (err) {
-      const cr = cacheGet('routines_raw')
-      const ce = cacheGet('exercises')
       if (cr) setRoutines(cr.map(parseRoutine))
       if (ce) setExercises(ce)
       if (!cr) setError('Error al cargar datos')
@@ -152,6 +165,7 @@ export default function Routines({ navigateTo, onLogout }) {
   }
 
   const getDayLabel = (dayValue) => DAYS_OF_WEEK.find(d => d.value === dayValue)?.label || dayValue
+  const getExercise = (exerciseId) => exercises.find(e => e.id === parseInt(exerciseId)) || null
   const getExerciseName = (exerciseId) => exercises.find(e => e.id === parseInt(exerciseId))?.name || 'Ejercicio desconocido'
   const getExerciseMuscleGroup = (exerciseId) => exercises.find(e => e.id === parseInt(exerciseId))?.muscle_group || ''
   const getTotalExercises = (schedule) => Object.values(schedule).reduce((total, dayExercises) => total + dayExercises.length, 0)
@@ -478,16 +492,49 @@ export default function Routines({ navigateTo, onLogout }) {
                       <div key={index} style={{background:'var(--gray-800)',borderRadius:'var(--radius-sm)',padding:'12px',marginBottom:'8px'}}>
                         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'8px'}}>
                           <span style={{fontSize:'14px',fontWeight:500,color:'var(--white)'}}>{getExerciseName(ex.exercise_id)}</span>
-                          <a
-                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{display:'flex',alignItems:'center',gap:'4px',fontSize:'11px',color:'#e57373',textDecoration:'none',flexShrink:0}}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <Video className="w-3 h-3" />
-                            Ver
-                          </a>
+                          <div style={{display:'flex',alignItems:'center',gap:'6px'}}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                const found = getExercise(ex.exercise_id)
+                                setSelectedExerciseInfo({
+                                  id: ex.exercise_id,
+                                  name: found?.name || getExerciseName(ex.exercise_id),
+                                  muscle_group: found?.muscle_group || getExerciseMuscleGroup(ex.exercise_id),
+                                  description: found?.description || ex.notes || ''
+                                })
+                              }}
+                              style={{
+                                display:'inline-flex',
+                                alignItems:'center',
+                                gap:'3px',
+                                fontSize:'11px',
+                                color:'var(--gold)',
+                                background:'rgba(253, 210, 9, 0.1)',
+                                border:'1px solid rgba(253, 210, 9, 0.3)',
+                                borderRadius:'4px',
+                                padding:'3px 6px',
+                                cursor:'pointer',
+                                fontWeight:500,
+                                flexShrink:0
+                              }}
+                              title="Ver información y técnica del ejercicio"
+                            >
+                              <Info className="w-3.5 h-3.5" />
+                              Info
+                            </button>
+                            <a
+                              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11px',color:'#e57373',background:'rgba(229, 115, 115, 0.1)',border:'1px solid rgba(229, 115, 115, 0.3)',borderRadius:'4px',padding:'3px 6px',textDecoration:'none',flexShrink:0}}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              <Video className="w-3 h-3" />
+                              Ver
+                            </a>
+                          </div>
                         </div>
                         <div className="flex items-center gap-4" style={{fontSize:'12px',color:'var(--gray-400)'}}>
                           {getExerciseMuscleGroup(ex.exercise_id) === 'Cardio' ? (
@@ -746,76 +793,40 @@ export default function Routines({ navigateTo, onLogout }) {
                     </div>
                     <button onClick={() => removeExerciseFromDay(currentDay, index)} className="action-icon delete" style={{marginBottom:'1px',flexShrink:0}}><XCircle className="w-5 h-5" /></button>
                   </div>
-                  {/* Selector de Modo de Ejecución */}
-                  <div style={{display:'flex',gap:'8px',marginBottom:'10px',alignItems:'center'}}>
-                    <select
-                      value={ex.execution_mode || (getExerciseMuscleGroup(ex.exercise_id) === 'Cardio' ? 'distance_time' : 'sets_reps')}
-                      onChange={(e) => updateExerciseInDay(currentDay, index, 'execution_mode', e.target.value)}
-                      className="select"
-                      style={{fontSize:'12px',padding:'4px 8px',height:'32px',width:'auto'}}
-                    >
-                      <option value="sets_reps">Series / Repeticiones</option>
-                      <option value="time_based">Por Tiempo / Intervalos (HIIT / Isométrico)</option>
-                      <option value="distance_time">Distancia / Duración Cardio</option>
-                    </select>
-                  </div>
-
-                  {/* Fila 2: según modo */}
-                  {(ex.execution_mode === 'time_based') ? (
-                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(95px, 1fr))',gap:'8px',marginBottom:'10px'}}>
-                      <div>
-                        <label className="label">Rondas/Series</label>
-                        <input type="number" min="1" value={ex.sets ?? 3} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} className="input" />
-                      </div>
-                      <div>
-                        <label className="label">Trabajo (s)</label>
-                        <input type="number" min="5" step="5" value={ex.work_seconds ?? 40} onChange={(e) => updateExerciseInDay(currentDay, index, 'work_seconds', parseInt(e.target.value) || 5)} className="input" />
-                      </div>
-                      <div>
-                        <label className="label">Descanso (s)</label>
-                        <input type="number" min="0" step="5" value={ex.rest_seconds ?? 20} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} className="input" />
-                      </div>
-                    </div>
-                  ) : (ex.execution_mode === 'distance_time' || getExerciseMuscleGroup(ex.exercise_id) === 'Cardio') ? (
-                    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px',marginBottom:'10px'}}>
-                      <div>
-                        <label className="label">Duración (min)</label>
-                        <input type="number" min="1" value={ex.duration_minutes ?? 30} onChange={(e) => updateExerciseInDay(currentDay, index, 'duration_minutes', parseInt(e.target.value) || 1)} className="input" />
-                      </div>
-                      <div>
-                        <label className="label">Distancia (m)</label>
-                        <input type="number" min="0" step="100" value={ex.distance_meters ?? 1000} onChange={(e) => updateExerciseInDay(currentDay, index, 'distance_meters', parseInt(e.target.value) || 0)} className="input" />
-                      </div>
+                  {/* Fila 2: series/reps o duración según tipo */}
+                  {getExerciseMuscleGroup(ex.exercise_id) === 'Cardio' ? (
+                    <div style={{marginBottom:'10px'}}>
+                      <label className="label">Duración objetivo (min)</label>
+                      <input type="number" min="1" value={ex.duration_minutes ?? 30} onChange={(e) => updateExerciseInDay(currentDay, index, 'duration_minutes', parseInt(e.target.value) || 1)} className="input" />
                     </div>
                   ) : (
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(95px, 1fr))',gap:'8px',marginBottom:'10px'}}>
                       <div>
                         <label className="label">Series</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', Math.max(1, ex.sets - 1))} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', Math.max(1, ex.sets - 1))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="1" value={ex.sets} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', ex.sets + 1)} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', ex.sets + 1)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                       <div>
                         <label className="label">Reps</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', Math.max(1, ex.reps - 1))} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', Math.max(1, ex.reps - 1))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="1" value={ex.reps} onChange={(e) => updateExerciseInDay(currentDay, index, 'reps', parseInt(e.target.value) || 1)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', ex.reps + 1)} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', ex.reps + 1)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                       <div>
                         <label className="label">Descanso (s)</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', Math.max(0, ex.rest_seconds - 15))} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', Math.max(0, ex.rest_seconds - 15))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="0" step="15" value={ex.rest_seconds} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', ex.rest_seconds + 15)} style={{width:'34px',height:'100%',background:'var(--gold-tint)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', ex.rest_seconds + 15)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                     </div>
                   )}
-
                   {/* Fila 3: notas */}
                   <input type="text" value={ex.notes} onChange={(e) => updateExerciseInDay(currentDay, index, 'notes', e.target.value)} className="input" placeholder="Notas opcionales (ej: último set al fallo)" />
                 </div>
@@ -840,8 +851,12 @@ export default function Routines({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          {view === 'list' && <button onClick={() => navigateTo('dashboard')} className="icon-btn"><ArrowLeft className="w-5 h-5" /></button>}
-          <Dumbbell className="w-8 h-8" style={{color:'var(--gold)'}} />
+          {view !== 'list' && (
+            <button onClick={() => setView('list')} className="icon-btn" title="Volver a rutinas">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          )}
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
@@ -855,12 +870,7 @@ export default function Routines({ navigateTo, onLogout }) {
       <PullToRefresh onRefresh={loadData} disabled={view === 'create'}>
       <main className="main-container">
         {view === 'list' && <div className="flex flex-col gap-4 mb-8"><div><h1 className="page-title">MIS RUTINAS</h1><p className="page-subtitle">Gestiona tus planes de entrenamiento</p></div><button onClick={goToCreate} className="btn" style={{alignSelf:'flex-start'}}><Plus className="w-5 h-5" />Nueva Rutina</button></div>}
-        {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
-            <div className="skeleton-box" style={{ height: '140px', borderRadius: 'var(--radius-md)' }} />
-          </div>
-        ) : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
+        {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
       </main>
       </PullToRefresh>
 
@@ -904,7 +914,46 @@ export default function Routines({ navigateTo, onLogout }) {
                       {dayDesc && <p style={{fontSize:'11px',color:'var(--gray-500)',marginBottom:'8px'}}>{dayDesc}</p>}
                       {dayExs.map((ex, i) => (
                         <div key={i} style={{padding:'8px',background:'var(--gray-800)',borderRadius:'4px',marginBottom:'6px'}}>
-                          <div style={{fontSize:'12px',fontWeight:500,color:'var(--white)',marginBottom:'4px'}}>{getExerciseName(ex.exercise_id)}</div>
+                          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'4px'}}>
+                            <div style={{fontSize:'12px',fontWeight:500,color:'var(--white)'}}>{getExerciseName(ex.exercise_id)}</div>
+                            <div style={{display:'flex',alignItems:'center',gap:'4px'}}>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  const found = getExercise(ex.exercise_id)
+                                  setSelectedExerciseInfo({
+                                    id: ex.exercise_id,
+                                    name: found?.name || getExerciseName(ex.exercise_id),
+                                    muscle_group: found?.muscle_group || getExerciseMuscleGroup(ex.exercise_id),
+                                    description: found?.description || ''
+                                  })
+                                }}
+                                style={{
+                                  background:'transparent',
+                                  border:'none',
+                                  color:'var(--gold)',
+                                  cursor:'pointer',
+                                  padding:'1px 3px',
+                                  display:'inline-flex',
+                                  alignItems:'center',
+                                  justifyContent:'center'
+                                }}
+                                title="Información y técnica del ejercicio"
+                              >
+                                <Info className="w-3.5 h-3.5" />
+                              </button>
+                              <a
+                                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{display:'inline-flex',alignItems:'center',color:'#e57373',textDecoration:'none',padding:'1px 3px'}}
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <Video className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </div>
                           <div style={{fontSize:'11px',color:'var(--gray-500)',display:'flex',gap:'8px'}}>
                             {getExerciseMuscleGroup(ex.exercise_id) === 'Cardio'
                               ? <span>{ex.duration_minutes || 30} min</span>
@@ -1062,6 +1111,60 @@ export default function Routines({ navigateTo, onLogout }) {
             <div style={{display:'flex',gap:10}}>
               <button className="btn btn-secondary" style={{flex:1}} onClick={() => setPendingRoutineSwitch(null)}>Cancelar</button>
               <button className="btn" style={{flex:1}} onClick={confirmRoutineSwitch}>Confirmar cambio</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedExerciseInfo && (
+        <div className="modal-overlay" onClick={() => setSelectedExerciseInfo(null)} style={{zIndex: 9999}}>
+          <div className="modal" style={{maxWidth: 440, width: '92vw', padding: '20px'}} onClick={e => e.stopPropagation()}>
+            <div className="modal-header" style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:'14px'}}>
+              <div>
+                <h2 className="modal-title" style={{fontSize: '18px', marginBottom: '4px'}}>
+                  {selectedExerciseInfo.name}
+                </h2>
+                {selectedExerciseInfo.muscle_group && (
+                  <span className="badge badge-gold" style={{fontSize: '11px', display: 'inline-flex', marginTop: '4px'}}>
+                    {selectedExerciseInfo.muscle_group}
+                  </span>
+                )}
+              </div>
+              <button className="icon-btn" onClick={() => setSelectedExerciseInfo(null)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div style={{marginBottom: '20px'}}>
+              {selectedExerciseInfo.description ? (
+                <div style={{fontSize: '13px', color: 'var(--gray-300)', lineHeight: '1.6', background: 'var(--gray-900)', padding: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-800)', whiteSpace: 'pre-wrap'}}>
+                  {selectedExerciseInfo.description}
+                </div>
+              ) : (
+                <p style={{fontSize: '13px', color: 'var(--gray-400)', fontStyle: 'italic', margin: '8px 0'}}>
+                  Sin descripción o notas adicionales registradas para este ejercicio.
+                </p>
+              )}
+            </div>
+
+            <div style={{display: 'flex', gap: '8px', justifyContent: 'flex-end'}}>
+              <a
+                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(selectedExerciseInfo.name + ' ejercicio gym tecnica')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary btn-sm"
+                style={{display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#e57373'}}
+              >
+                <Video className="w-4 h-4" />
+                Ver técnica en video
+              </a>
+              <button
+                type="button"
+                onClick={() => setSelectedExerciseInfo(null)}
+                className="btn btn-primary btn-sm"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
         </div>

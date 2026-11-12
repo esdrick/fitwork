@@ -496,10 +496,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          <button onClick={() => navigateTo('dashboard')} className="icon-btn">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <Apple className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
@@ -522,16 +519,16 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
         {/* Page header minimalista */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', marginBottom: '18px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
           <div>
-            <p className="dash-eyebrow">NUTRICIÓN INTELIGENTE</p>
-            <h1 className="dash-greeting" style={{ fontSize: 'clamp(22px, 4vw, 28px)' }}>Combustible y Planes IA</h1>
+            <p className="dash-eyebrow">CONTROL DE MACROS & DIETA</p>
+            <h1 className="dash-greeting" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 26px)' }}>Nutrición</h1>
           </div>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
             className="btn btn-sm"
-            style={{ borderRadius: '999px', padding: '8px 14px', fontWeight: 700 }}
+            style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <Plus className="w-4 h-4" /> Registrar Comida
           </button>
@@ -806,85 +803,62 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         ) : (
           <div className="space-y-6">
 
-            {/* BENTO HERO: SINCRONIZACIÓN ENTRENO-NUTRICIÓN DINÁMICA */}
+            {/* SINCRONIZACIÓN ENTRENO-NUTRICIÓN DINÁMICA */}
             <div className="card" style={{
-              padding: '16px 18px',
-              border: workoutSyncData.trained ? '1px solid var(--border-gold)' : '1px solid var(--border-subtle)',
+              padding: '12px 16px',
+              border: workoutSyncData.trained ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
               background: workoutSyncData.trained
-                ? 'linear-gradient(145deg, rgba(253, 210, 9, 0.10) 0%, var(--surface-card) 65%)'
-                : 'var(--surface-card)'
+                ? 'linear-gradient(145deg, rgba(253, 210, 9, 0.08) 0%, var(--card-bg) 65%)'
+                : 'var(--card-bg)'
             }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: '210px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                    <span style={{
-                      display: 'inline-flex', alignItems: 'center', gap: '5px',
-                      padding: '3px 10px', borderRadius: '999px', fontSize: '10px', fontWeight: 800,
-                      letterSpacing: '0.6px', textTransform: 'uppercase',
-                      background: workoutSyncData.trained ? 'rgba(46, 204, 113, 0.14)' : 'var(--surface-subtle)',
-                      color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
-                      border: workoutSyncData.trained ? '1px solid rgba(46, 204, 113, 0.35)' : '1px solid var(--border-subtle)'
-                    }}>
-                      <Zap size={11} />
-                      {workoutSyncData.trained ? 'Día de Entreno Detectado' : 'Día de Descanso / Basal'}
-                    </span>
-                    {workoutSyncData.trained && (
-                      <span style={{ fontSize: '11px', color: 'var(--gold)', fontWeight: 700 }}>
-                        {workoutSyncData.totalSets} series · {workoutSyncData.totalVolumeKg.toLocaleString()} kg
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', marginBottom: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '220px' }}>
+                  <span style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '5px',
+                    padding: '3px 9px', borderRadius: '999px', fontSize: '10px', fontWeight: 800,
+                    letterSpacing: '0.5px', textTransform: 'uppercase',
+                    background: workoutSyncData.trained ? 'rgba(46, 204, 113, 0.14)' : 'var(--surface-subtle)',
+                    color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
+                    border: workoutSyncData.trained ? '1px solid rgba(46, 204, 113, 0.35)' : '1px solid var(--card-border)'
+                  }}>
+                    <Zap size={11} />
+                    {workoutSyncData.trained ? 'Día de Entreno' : 'Día Basal'}
+                  </span>
+                  <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)' }}>
                     {workoutSyncData.trained
-                      ? `Superávit Peri-Entreno: +${workoutSyncData.extraCalories} kcal (+${workoutSyncData.extraCarbs}g Carbs · +${workoutSyncData.extraProtein}g Proteína)`
-                      : 'Meta calórica basal activa para recuperación'}
-                  </h3>
-                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', lineHeight: 1.45 }}>
-                    {workoutSyncData.trained
-                      ? `Ajustamos automáticamente tu objetivo diario según el volumen de tu sesión (${workoutSyncData.names.join(', ') || 'Entrenamiento'}) para optimizar la síntesis proteica y reponer glucógeno.`
-                      : 'Hoy no tienes sesiones registradas. Cuando registres un entrenamiento, FitWork ajustará tus carbohidratos y proteínas automáticamente.'}
-                  </p>
+                      ? `+${workoutSyncData.extraCalories} kcal peri-entreno (+${workoutSyncData.extraProtein}g P)`
+                      : 'Meta calórica de descanso y recuperación'}
+                  </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   {workoutSyncData.trained ? (
                     <button
                       type="button"
                       onClick={() => setDynamicSyncEnabled(prev => !prev)}
                       className="quick-pill"
                       style={{
-                        padding: '7px 12px',
+                        padding: '4px 10px', fontSize: '11px',
                         background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
                         color: dynamicSyncEnabled ? '#0a0a0a' : 'var(--gray-300)',
-                        borderColor: dynamicSyncEnabled ? 'var(--gold)' : 'var(--border-subtle)',
                         fontWeight: 700
                       }}
                     >
-                      {dynamicSyncEnabled ? '✓ Meta Dinámica Activa' : 'Activar Meta Dinámica'}
+                      {dynamicSyncEnabled ? '✓ Dinámica Activa' : 'Activar Dinámica'}
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => navigateTo('workouts')}
-                      className="quick-pill"
-                      style={{ padding: '7px 12px' }}
+                      onClick={() => navigateTo('coach')}
+                      style={{
+                        background: 'none', border: 'none', color: 'var(--gold)',
+                        fontSize: '11.5px', fontWeight: 700, cursor: 'pointer',
+                        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
+                      }}
                     >
-                      <Dumbbell size={12} /> Ir a Entrenar
+                      <Sparkles size={12} /> Sugerencia FitCoach
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('coach')}
-                    style={{
-                      background: 'none', border: 'none', color: 'var(--gold)',
-                      fontSize: '11px', fontWeight: 700, cursor: 'pointer',
-                      display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
-                    }}
-                  >
-                    <Sparkles size={12} /> Pedir comida post-entreno a FitCoach
-                  </button>
                 </div>
               </div>
             </div>
@@ -1357,7 +1331,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
       {/* Modal: Selector de alimentos */}
       {showFoodSelector && (
-        <div className="modal-overlay" style={{ zIndex: 300 }}>
+        <div className="modal-overlay" style={{ zIndex: 1300 }}>
           <div className="modal" style={{ maxWidth: '520px' }}>
             <div className="modal-header">
               <h2 className="modal-title">SELECCIONAR ALIMENTO</h2>

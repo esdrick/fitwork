@@ -333,7 +333,7 @@ export default function Wellness({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">

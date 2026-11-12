@@ -2495,7 +2495,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         onClick={() => handleSwapExercise(ex)}
                         style={{
                           padding: '10px 12px',
-                          background: isCurrentlySelected ? 'rgba(200, 169, 110, 0.12)' : 'var(--gray-800)',
+                          background: isCurrentlySelected ? 'rgba(253, 210, 9, 0.12)' : 'var(--gray-800)',
                           border: isCurrentlySelected ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                           borderRadius: 10,
                           cursor: 'pointer',
@@ -2534,7 +2534,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             borderRadius: 6,
                             fontSize: 11,
                             fontWeight: 700,
-                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(200,169,110,0.15)',
+                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(253, 210, 9,0.15)',
                             color: isCurrentlySelected ? '#000' : 'var(--gold)',
                             border: '1px solid var(--gold)',
                             cursor: 'pointer',
@@ -2579,7 +2579,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   className="btn"
                   style={{
                     flex: 2,
-                    background: manualTimerRunning ? 'rgba(200, 169, 110, 0.2)' : 'var(--gold)',
+                    background: manualTimerRunning ? 'rgba(253, 210, 9, 0.2)' : 'var(--gold)',
                     color: manualTimerRunning ? 'var(--gold)' : 'var(--black)',
                     display: 'flex',
                     alignItems: 'center',
@@ -2822,10 +2822,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       {view !== 'active' && (
         <header className="app-header">
           <div className="app-header-brand">
-            <button className="icon-btn" onClick={() => view === 'list' ? navigateTo('dashboard') : setView('list')}>
-              <ArrowLeft size={18} />
-            </button>
-            <Dumbbell size={20} color="var(--gold)" />
+            {view !== 'list' && (
+              <button className="icon-btn" onClick={() => setView('list')}>
+                <ArrowLeft size={18} />
+              </button>
+            )}
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
             <span className="app-logo-text">FITWORK</span>
           </div>
           <div className="app-header-actions">

@@ -33,18 +33,14 @@ export default function RootLayout({ children }) {
                 });
               }
               var t=localStorage.getItem('theme')||'dark';
-              var c=t==='dark'?'#0a0a0a':'#ffffff';
+              var c=t==='dark'?'#09090b':'#f6f7f9';
               document.documentElement.setAttribute('data-theme',t);
               document.documentElement.style.backgroundColor=c;
+              document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
               if(document.body)document.body.style.backgroundColor=c;
-              document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
-              ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){
-                var meta=document.createElement('meta');
-                meta.name='theme-color';
-                if(m)meta.media=m;
-                meta.content=c;
-                document.head.appendChild(meta);
-              });
+              document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.setAttribute('content',c)});
+              var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+              if(s)s.setAttribute('content',t==='dark'?'black-translucent':'default');
             }catch(e){document.documentElement.setAttribute('data-theme','dark');}`,
           }}
         />

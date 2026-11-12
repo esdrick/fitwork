@@ -2824,10 +2824,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       {view !== 'active' && (
         <header className="app-header">
           <div className="app-header-brand">
-            <button className="icon-btn" onClick={() => view === 'list' ? navigateTo('dashboard') : setView('list')}>
-              <ArrowLeft size={18} />
-            </button>
-            <Dumbbell size={20} color="var(--gold)" />
+            {view !== 'list' && (
+              <button className="icon-btn" onClick={() => setView('list')}>
+                <ArrowLeft size={18} />
+              </button>
+            )}
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
             <span className="app-logo-text">FITWORK</span>
           </div>
           <div className="app-header-actions">

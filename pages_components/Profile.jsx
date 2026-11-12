@@ -400,7 +400,7 @@ export default function Profile({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          <Dumbbell className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
