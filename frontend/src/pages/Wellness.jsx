@@ -408,6 +408,210 @@ export default function Wellness({ navigateTo, onLogout }) {
         {/* ─── TAB 1: CHECK-IN HOY & AUTORREGULACIÓN ──────────────────────────── */}
         {activeTab === 'today' && (
           <div>
+            {todayLog && !editing ? (
+              /* Vista Resumen Check-in Registrado */
+              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                  <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <CheckCircle2 size={18} style={{ color: 'var(--green)' }} />
+                    <span>Check-in de hoy completado</span>
+                  </div>
+                  <button onClick={() => setEditing(true)} className="icon-btn" title="Editar registro" style={{ padding: '6px' }}>
+                    <Edit2 size={16} />
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'center', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
+                  {/* Sueño */}
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+                      SUEÑO DE ANOCHE
+                    </div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 36, color: 'var(--gold)', lineHeight: 1 }}>
+                      {todayLog.sleep_hours ? `${todayLog.sleep_hours}h` : '—'}
+                    </div>
+                    {todayLog.sleep_start && todayLog.sleep_end && (
+                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 4 }}>
+                        {todayLog.sleep_start} → {todayLog.sleep_end}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Mood */}
+                  <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 8 }}>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+                      ESTADO DE ÁNIMO
+                    </div>
+                    <div style={{ fontSize: 32, lineHeight: 1.2 }}>
+                      {todayLog.mood ? moodEmoji[todayLog.mood] : '—'}
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--white)', marginTop: 2 }}>
+                      {todayLog.mood ? moodLabels[todayLog.mood] : 'No registrado'}
+                    </div>
+                  </div>
+                </div>
+
+                {todayLog.notes && (
+                  <div style={{
+                    marginTop: 14, padding: '10px 14px',
+                    background: 'var(--surface-subtle)', borderRadius: 'var(--radius-sm)',
+                    fontSize: 13, color: 'var(--gray-300)', fontStyle: 'italic',
+                    borderLeft: '2px solid var(--gold)'
+                  }}>
+                    "{todayLog.notes}"
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Formulario de Check-in */
+              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                  <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Moon size={18} style={{ color: 'var(--gold)' }} />
+                    <span>{editing ? 'Editar Check-in Diario' : 'Check-in Rápido de Descanso'}</span>
+                  </div>
+                  {editing && (
+                    <button onClick={() => setEditing(false)} className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: 11 }}>
+                      Cancelar
+                    </button>
+                  )}
+                </div>
+
+                {/* Slider Horas + 1-Tap Quick Pills */}
+                <div style={{ marginBottom: 20 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <label className="label" style={{ margin: 0 }}>Horas de sueño</label>
+                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: sleepHours ? 'var(--gold)' : 'var(--gray-500)' }}>
+                      {sleepHours !== '' ? `${parseFloat(sleepHours)}h` : '0h'}
+                    </span>
+                  </div>
+                  <input
+                    type="range" min={0} max={12} step={0.5}
+                    value={sleepHours === '' ? 0 : sleepHours}
+                    onChange={e => setSleepHours(e.target.value)}
+                    style={{ width: '100%', boxSizing: 'border-box', accentColor: 'var(--gold)', height: '6px' }}
+                  />
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+                    {[6, 6.5, 7, 7.5, 8, 8.5, 9].map(h => {
+                      const active = parseFloat(sleepHours) === h
+                      return (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => setSleepHours(String(h))}
+                          className="quick-pill"
+                          style={{
+                            flex: 1, minWidth: 42, justifyContent: 'center',
+                            background: active ? 'var(--gold)' : undefined,
+                            color: active ? '#0a0a0a' : undefined,
+                            borderColor: active ? 'var(--gold)' : undefined,
+                            fontWeight: 700
+                          }}
+                        >
+                          {h}h
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Inputs de Horario (Adaptables y sin desbordes) */}
+                <div className="sleep-time-grid" style={{ marginBottom: 20 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <label className="label" style={{ display: 'block', marginBottom: 6 }}>Me acosté (opcional)</label>
+                    <input
+                      type="time"
+                      className="input"
+                      value={sleepStart}
+                      style={{ width: '100%', boxSizing: 'border-box' }}
+                      onChange={e => { setSleepStart(e.target.value); calcSleepHours(e.target.value, sleepEnd) }}
+                    />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <label className="label" style={{ display: 'block', marginBottom: 6 }}>Me levanté (opcional)</label>
+                    <input
+                      type="time"
+                      className="input"
+                      value={sleepEnd}
+                      style={{ width: '100%', boxSizing: 'border-box' }}
+                      onChange={e => { setSleepEnd(e.target.value); calcSleepHours(sleepStart, e.target.value) }}
+                    />
+                  </div>
+                </div>
+
+                {/* Selección de Mood (5 opciones responsivas) */}
+                <div style={{ marginBottom: 20 }}>
+                  <label className="label" style={{ display: 'block', marginBottom: 10 }}>¿Cómo te sientes hoy?</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, width: '100%', boxSizing: 'border-box' }}>
+                    {MOOD_OPTIONS.map(opt => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setMood(mood === opt.value ? null : opt.value)}
+                        title={opt.label}
+                        style={{
+                          minWidth: 0,
+                          padding: '10px 2px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: mood === opt.value ? '1.5px solid var(--gold)' : '1px solid var(--border-subtle)',
+                          background: mood === opt.value ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4,
+                          transition: 'all var(--transition)'
+                        }}
+                      >
+                        <span style={{ fontSize: 22, lineHeight: 1 }}>{opt.emoji}</span>
+                        <span style={{
+                          fontSize: 9,
+                          fontWeight: mood === opt.value ? 700 : 500,
+                          color: mood === opt.value ? 'var(--gold)' : 'var(--gray-400)',
+                          fontFamily: 'var(--font-body)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: '100%'
+                        }}>
+                          {opt.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Notas */}
+                <div style={{ marginBottom: 20 }}>
+                  <label className="label" style={{ display: 'block', marginBottom: 6 }}>Notas personales (opcional)</label>
+                  <textarea
+                    className="input"
+                    rows={2}
+                    placeholder="¿Algún dolor, estrés o algo relevante?"
+                    value={notes}
+                    onChange={e => setNotes(e.target.value)}
+                    style={{ resize: 'none', width: '100%', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ width: '100%', justifyContent: 'center', borderRadius: 999 }}
+                  onClick={handleSave}
+                  disabled={saving || (!sleepHours && !mood)}
+                >
+                  {saving ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>
+                  ) : saved ? (
+                    <><CheckCircle2 className="w-4 h-4" /> Guardado</>
+                  ) : (
+                    <><Save className="w-4 h-4" /> {editing ? 'Actualizar check-in' : 'Guardar check-in'}</>
+                  )}
+                </button>
+              </div>
+            )}
+
             {/* HERO BENTO: ÍNDICE DE RECUPERACIÓN + AUTORREGULACIÓN DE ENTRENAMIENTO */}
             {recovery && (() => {
               const score = Math.round(recovery.index || 0)
@@ -540,210 +744,6 @@ export default function Wellness({ navigateTo, onLogout }) {
                 </div>
               )
             })()}
-
-            {todayLog && !editing ? (
-              /* Vista Resumen Check-in Registrado */
-              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <CheckCircle2 size={18} style={{ color: 'var(--green)' }} />
-                    <span>Check-in de hoy completado</span>
-                  </div>
-                  <button onClick={() => setEditing(true)} className="icon-btn" title="Editar registro" style={{ padding: '6px' }}>
-                    <Edit2 size={16} />
-                  </button>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'center', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
-                  {/* Sueño */}
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                      SUEÑO DE ANOCHE
-                    </div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 36, color: 'var(--gold)', lineHeight: 1 }}>
-                      {todayLog.sleep_hours ? `${todayLog.sleep_hours}h` : '—'}
-                    </div>
-                    {todayLog.sleep_start && todayLog.sleep_end && (
-                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 4 }}>
-                        {todayLog.sleep_start} → {todayLog.sleep_end}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Mood */}
-                  <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 8 }}>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                      ESTADO DE ÁNIMO
-                    </div>
-                    <div style={{ fontSize: 32, lineHeight: 1.2 }}>
-                      {todayLog.mood ? moodEmoji[todayLog.mood] : '—'}
-                    </div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--white)', marginTop: 2 }}>
-                      {todayLog.mood ? moodLabels[todayLog.mood] : 'No registrado'}
-                    </div>
-                  </div>
-                </div>
-
-                {todayLog.notes && (
-                  <div style={{
-                    marginTop: 14, padding: '10px 14px',
-                    background: 'var(--surface-subtle)', borderRadius: 'var(--radius-sm)',
-                    fontSize: 13, color: 'var(--gray-300)', fontStyle: 'italic',
-                    borderLeft: '2px solid var(--gold)'
-                  }}>
-                    "{todayLog.notes}"
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* Formulario de Check-in */
-              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Moon size={18} style={{ color: 'var(--gold)' }} />
-                    <span>{editing ? 'Editar Check-in Diario' : 'Check-in Rápido de Descanso'}</span>
-                  </div>
-                  {editing && (
-                    <button onClick={() => setEditing(false)} className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: 11 }}>
-                      Cancelar
-                    </button>
-                  )}
-                </div>
-
-                {/* Slider Horas + 1-Tap Quick Pills */}
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <label className="label" style={{ margin: 0 }}>Horas de sueño</label>
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: sleepHours ? 'var(--gold)' : 'var(--gray-500)' }}>
-                      {sleepHours !== '' ? `${parseFloat(sleepHours)}h` : '0h'}
-                    </span>
-                  </div>
-                  <input
-                    type="range" min={0} max={12} step={0.5}
-                    value={sleepHours === '' ? 0 : sleepHours}
-                    onChange={e => setSleepHours(e.target.value)}
-                    style={{ width: '100%', boxSizing: 'border-box', accentColor: 'var(--gold)', height: '6px' }}
-                  />
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-                    {[6, 6.5, 7, 7.5, 8, 8.5, 9].map(h => {
-                      const active = parseFloat(sleepHours) === h
-                      return (
-                        <button
-                          key={h}
-                          type="button"
-                          onClick={() => setSleepHours(String(h))}
-                          className="quick-pill"
-                          style={{
-                            flex: 1, minWidth: 42, justifyContent: 'center',
-                            background: active ? 'var(--gold)' : undefined,
-                            color: active ? '#0a0a0a' : undefined,
-                            borderColor: active ? 'var(--gold)' : undefined,
-                            fontWeight: 700
-                          }}
-                        >
-                          {h}h
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Inputs de Horario (Adaptables y sin desbordes) */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12, marginBottom: 20, width: '100%', boxSizing: 'border-box' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <label className="label" style={{ display: 'block', marginBottom: 6 }}>Me acosté (opcional)</label>
-                    <input
-                      type="time"
-                      className="input"
-                      value={sleepStart}
-                      style={{ width: '100%', boxSizing: 'border-box' }}
-                      onChange={e => { setSleepStart(e.target.value); calcSleepHours(e.target.value, sleepEnd) }}
-                    />
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <label className="label" style={{ display: 'block', marginBottom: 6 }}>Me levanté (opcional)</label>
-                    <input
-                      type="time"
-                      className="input"
-                      value={sleepEnd}
-                      style={{ width: '100%', boxSizing: 'border-box' }}
-                      onChange={e => { setSleepEnd(e.target.value); calcSleepHours(sleepStart, e.target.value) }}
-                    />
-                  </div>
-                </div>
-
-                {/* Selección de Mood (5 opciones responsivas) */}
-                <div style={{ marginBottom: 20 }}>
-                  <label className="label" style={{ display: 'block', marginBottom: 10 }}>¿Cómo te sientes hoy?</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, width: '100%', boxSizing: 'border-box' }}>
-                    {MOOD_OPTIONS.map(opt => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setMood(mood === opt.value ? null : opt.value)}
-                        title={opt.label}
-                        style={{
-                          minWidth: 0,
-                          padding: '10px 2px',
-                          borderRadius: 'var(--radius-sm)',
-                          border: mood === opt.value ? '1.5px solid var(--gold)' : '1px solid var(--border-subtle)',
-                          background: mood === opt.value ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: 4,
-                          transition: 'all var(--transition)'
-                        }}
-                      >
-                        <span style={{ fontSize: 22, lineHeight: 1 }}>{opt.emoji}</span>
-                        <span style={{
-                          fontSize: 9,
-                          fontWeight: mood === opt.value ? 700 : 500,
-                          color: mood === opt.value ? 'var(--gold)' : 'var(--gray-400)',
-                          fontFamily: 'var(--font-body)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          maxWidth: '100%'
-                        }}>
-                          {opt.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Notas */}
-                <div style={{ marginBottom: 20 }}>
-                  <label className="label" style={{ display: 'block', marginBottom: 6 }}>Notas personales (opcional)</label>
-                  <textarea
-                    className="input"
-                    rows={2}
-                    placeholder="¿Algún dolor, estrés o algo relevante?"
-                    value={notes}
-                    onChange={e => setNotes(e.target.value)}
-                    style={{ resize: 'none', width: '100%', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ width: '100%', justifyContent: 'center', borderRadius: 999 }}
-                  onClick={handleSave}
-                  disabled={saving || (!sleepHours && !mood)}
-                >
-                  {saving ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>
-                  ) : saved ? (
-                    <><CheckCircle2 className="w-4 h-4" /> Guardado</>
-                  ) : (
-                    <><Save className="w-4 h-4" /> {editing ? 'Actualizar check-in' : 'Guardar check-in'}</>
-                  )}
-                </button>
-              </div>
-            )}
           </div>
         )}
 

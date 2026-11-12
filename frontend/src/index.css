@@ -1680,5 +1680,27 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
 }
 
+/* Fix iOS WebKit time input overflow on small screens like iPhone SE */
+input[type="time"] {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  -webkit-appearance: none;
+}
+
+.sleep-time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 440px) {
+  .sleep-time-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 
 

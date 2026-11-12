@@ -237,7 +237,15 @@ export default function Routines({ navigateTo, onLogout }) {
         key={routine.id}
         className={`card${isActive ? ' active' : ''}`}
         onClick={() => isCommunity ? setPreviewRoutine(routine) : goToDetail(routine)}
-        style={{cursor:'pointer', display:'flex',flexDirection:'column',gap:'18px',padding:'28px'}}
+        style={{
+          cursor: 'pointer',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+          padding: '20px',
+          border: isActive ? '1px solid var(--border-gold)' : undefined,
+          background: isActive ? 'var(--gold-tint)' : undefined
+        }}
       >
         {/* Header: nombre + badges */}
         <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:'12px'}}>
@@ -354,14 +362,15 @@ export default function Routines({ navigateTo, onLogout }) {
               <button
                 onClick={() => toggleActiveRoutine(routine.id)}
                 className="btn btn-secondary"
-                style={{flex:1,fontSize:'13px',padding:'8px',justifyContent:'center',
-                  ...(isActive ? {borderColor:'var(--gold)',color:'var(--gold)'} : {})
+                style={{
+                  flex: 1, fontSize: '12px', padding: '8px 12px', justifyContent: 'center', borderRadius: 999, fontWeight: 700,
+                  ...(isActive ? { borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(253,210,9,0.12)' } : {})
                 }}
               >
-                <Star className="w-4 h-4" style={isActive ? {fill:'var(--gold)'} : {}} />
+                <Star className="w-3.5 h-3.5" style={isActive ? { fill: 'var(--gold)' } : {}} />
                 {isActive ? 'Rutina activa' : 'Usar esta semana'}
               </button>
-              <button onClick={() => goToDetail(routine)} className="btn btn-secondary" style={{fontSize:'13px',padding:'8px 12px'}}>
+              <button onClick={() => goToDetail(routine)} className="btn btn-secondary" style={{ fontSize: '12px', padding: '8px 12px', borderRadius: 999 }}>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </>
@@ -373,27 +382,61 @@ export default function Routines({ navigateTo, onLogout }) {
 
   const renderListView = () => (
     <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
-      {/* Tabs */}
-      <div style={{display:'flex',gap:'4px',background:'var(--gray-900)',borderRadius:'var(--radius)',padding:'4px',border:'1px solid var(--gray-800)'}}>
+      {/* Tabs (Pill Segmented Control) */}
+      <div style={{
+        display: 'flex', gap: '6px', marginBottom: '8px', padding: '4px',
+        background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
+        borderRadius: 999, overflowX: 'auto', WebkitOverflowScrolling: 'touch'
+      }}>
         <button
+          type="button"
           onClick={() => setListTab('mine')}
-          style={{flex:1,padding:'8px 16px',borderRadius:'calc(var(--radius) - 2px)',fontSize:'13px',fontWeight:600,border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',
+          style={{
+            flex: 1, padding: '9px 16px', fontSize: '12px', fontWeight: listTab === 'mine' ? 700 : 600,
+            borderRadius: 999, border: 'none', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
             background: listTab === 'mine' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'mine' ? 'var(--black)' : 'var(--gray-400)',
+            color: listTab === 'mine' ? '#0a0a0a' : 'var(--gray-300)',
+            transition: 'all 0.2s ease'
           }}
         >
-          <User className="w-4 h-4" />Mis Rutinas
-          {routines.length > 0 && <span style={{fontSize:'11px',padding:'1px 7px',borderRadius:'10px',background: listTab === 'mine' ? 'rgba(0,0,0,0.2)' : 'var(--gray-800)'}}>{routines.length}</span>}
+          <User className="w-4 h-4" />
+          <span>Mis Rutinas</span>
+          {routines.length > 0 && (
+            <span style={{
+              fontSize: '11px', padding: '1px 8px', borderRadius: 999,
+              background: listTab === 'mine' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
+              color: listTab === 'mine' ? '#0a0a0a' : 'var(--gray-400)',
+              fontWeight: 700
+            }}>
+              {routines.length}
+            </span>
+          )}
         </button>
         <button
+          type="button"
           onClick={() => setListTab('community')}
-          style={{flex:1,padding:'8px 16px',borderRadius:'calc(var(--radius) - 2px)',fontSize:'13px',fontWeight:600,border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'6px',
+          style={{
+            flex: 1, padding: '9px 16px', fontSize: '12px', fontWeight: listTab === 'community' ? 700 : 600,
+            borderRadius: 999, border: 'none', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
             background: listTab === 'community' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'community' ? 'var(--black)' : 'var(--gray-400)',
+            color: listTab === 'community' ? '#0a0a0a' : 'var(--gray-300)',
+            transition: 'all 0.2s ease'
           }}
         >
-          <Users className="w-4 h-4" />Comunidad
-          {publicRoutines.length > 0 && <span style={{fontSize:'11px',padding:'1px 7px',borderRadius:'10px',background: listTab === 'community' ? 'rgba(0,0,0,0.2)' : 'var(--gray-800)'}}>{publicRoutines.length}</span>}
+          <Users className="w-4 h-4" />
+          <span>Comunidad</span>
+          {publicRoutines.length > 0 && (
+            <span style={{
+              fontSize: '11px', padding: '1px 8px', borderRadius: 999,
+              background: listTab === 'community' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
+              color: listTab === 'community' ? '#0a0a0a' : 'var(--gray-400)',
+              fontWeight: 700
+            }}>
+              {publicRoutines.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -408,21 +451,47 @@ export default function Routines({ navigateTo, onLogout }) {
           ) : (
             <>
               {activeRoutineId ? (
-                <div className="alert" style={{display:'flex',alignItems:'center',gap:'12px'}}>
-                  <Star className="w-5 h-5" style={{color:'var(--gold)',flexShrink:0}} />
-                  <div style={{flex:1,minWidth:0}}>
-                    <div className="alert-title" style={{marginBottom:'2px'}}>
-                      {routines.find(r => r.id === parseInt(activeRoutineId))?.name || 'Seleccionada'} — activa esta semana
+                <div className="card" style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
+                  padding: '14px 18px', border: '1px solid var(--border-gold)',
+                  background: 'var(--gold-tint)', flexWrap: 'wrap'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: '50%', background: 'var(--gold)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                    }}>
+                      <Star className="w-4 h-4" style={{ color: '#0a0a0a', fill: '#0a0a0a' }} />
                     </div>
-                    <p className="alert-text">Se usará en la pantalla de Entrenamientos</p>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--gold)' }}>
+                        RUTINA ACTIVA ESTA SEMANA
+                      </div>
+                      <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {routines.find(r => r.id === parseInt(activeRoutineId))?.name || 'Rutina en curso'}
+                      </div>
+                    </div>
                   </div>
+                  <span style={{ fontSize: '11px', color: 'var(--gray-300)', fontWeight: 600 }}>
+                    Vinculada a Entrenamientos
+                  </span>
                 </div>
               ) : (
-                <div className="alert" style={{display:'flex',alignItems:'center',gap:'12px'}}>
-                  <Target className="w-5 h-5" style={{color:'var(--gold)',flexShrink:0}} />
+                <div className="card" style={{
+                  display: 'flex', alignItems: 'center', gap: '14px',
+                  padding: '14px 18px', border: '1px dashed var(--border-subtle)',
+                  background: 'var(--surface-subtle)'
+                }}>
+                  <div style={{
+                    width: 36, height: 36, borderRadius: '50%', background: 'var(--surface)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                    border: '1px solid var(--border-subtle)'
+                  }}>
+                    <Target className="w-4 h-4" style={{ color: 'var(--gray-400)' }} />
+                  </div>
                   <div>
-                    <div className="alert-title" style={{marginBottom:'2px'}}>Ninguna rutina activa</div>
-                    <p className="alert-text">Pulsa "Usar esta semana" en la rutina que quieras entrenar</p>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)' }}>Ninguna rutina activa</div>
+                    <p style={{ fontSize: '12px', color: 'var(--gray-400)', margin: '2px 0 0 0' }}>Pulsa "Usar esta semana" en la rutina que quieras entrenar hoy</p>
                   </div>
                 </div>
               )}
@@ -436,11 +505,21 @@ export default function Routines({ navigateTo, onLogout }) {
 
       {listTab === 'community' && (
         <>
-          <div className="alert" style={{display:'flex',alignItems:'center',gap:'12px'}}>
-            <Globe className="w-5 h-5" style={{color:'var(--gold)',flexShrink:0}} />
+          <div className="card" style={{
+            display: 'flex', alignItems: 'center', gap: '14px',
+            padding: '14px 18px', border: '1px solid var(--border-subtle)',
+            background: 'var(--surface-subtle)'
+          }}>
+            <div style={{
+              width: 36, height: 36, borderRadius: '50%', background: 'var(--surface)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              border: '1px solid var(--border-subtle)'
+            }}>
+              <Globe className="w-4 h-4" style={{ color: 'var(--gold)' }} />
+            </div>
             <div>
-              <div className="alert-title" style={{marginBottom:'2px'}}>Rutinas de la comunidad</div>
-              <p className="alert-text">Copia cualquier rutina pública a tu biblioteca para usarla</p>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)' }}>Rutinas de la comunidad</div>
+              <p style={{ fontSize: '12px', color: 'var(--gray-400)', margin: '2px 0 0 0' }}>Copia cualquier rutina pública a tu biblioteca para empezar a entrenarla</p>
             </div>
           </div>
           {publicRoutines.length === 0 ? (
@@ -871,7 +950,22 @@ export default function Routines({ navigateTo, onLogout }) {
       </header>
       <PullToRefresh onRefresh={loadData} disabled={view === 'create'}>
       <main className="main-container">
-        {view === 'list' && <div className="flex flex-col gap-4 mb-8"><div><h1 className="page-title">MIS RUTINAS</h1><p className="page-subtitle">Gestiona tus planes de entrenamiento</p></div><button onClick={goToCreate} className="btn" style={{alignSelf:'flex-start'}}><Plus className="w-5 h-5" />Nueva Rutina</button></div>}
+        {view === 'list' && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
+            <div>
+              <p className="dash-eyebrow">PLANES DE ENTRENAMIENTO</p>
+              <h1 className="dash-greeting" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 26px)' }}>Rutinas</h1>
+            </div>
+            <button
+              type="button"
+              onClick={goToCreate}
+              className="btn btn-sm"
+              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Plus className="w-4 h-4" /> Nueva Rutina
+            </button>
+          </div>
+        )}
         {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : <>{view === 'list' && renderListView()}{view === 'detail' && renderDetailView()}{view === 'create' && renderCreateView()}</>}
       </main>
       </PullToRefresh>
