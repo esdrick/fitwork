@@ -24,6 +24,26 @@ import PullToRefresh from '../components/PullToRefresh'
 import { cacheSet, cacheGet } from '../services/dataCache'
 import { workoutService } from '../services/workouts'
 
+// Los planes generados por FitCoach pueden guardar las comidas de un día como
+// array, como objeto { desayuno: {...}, cena: {...} } o como { meals: [...] }.
+function normalizePlanMeals(raw) {
+  if (!raw) return []
+  if (Array.isArray(raw)) return raw.filter(Boolean)
+  if (typeof raw === 'string') {
+    try { return normalizePlanMeals(JSON.parse(raw)) } catch { return [{ name: raw }] }
+  }
+  if (typeof raw === 'object') {
+    if (Array.isArray(raw.meals)) return raw.meals.filter(Boolean)
+    return Object.entries(raw).map(([key, val]) => {
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        return { meal_type: val.meal_type || key, ...val }
+      }
+      return { meal_type: key, name: String(val ?? '') }
+    })
+  }
+  return []
+}
+
 export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const { user } = useAuth()
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -177,7 +197,12 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         setAllWorkouts(workoutsData)
         cacheSet('workouts', workoutsData)
       }
-      const validPlans = Array.isArray(plansData) ? plansData : []
+      const validPlans = (Array.isArray(plansData) ? plansData : []).map(p => {
+        let mbd = p?.meals_by_day
+        if (typeof mbd === 'string') { try { mbd = JSON.parse(mbd) } catch { mbd = {} } }
+        if (!mbd || typeof mbd !== 'object' || Array.isArray(mbd)) mbd = Array.isArray(mbd) ? { 'Día 1': mbd } : {}
+        return { ...p, meals_by_day: mbd }
+      })
       setPlans(validPlans)
       if (validPlans.length > 0 && !selectedPlanId) {
         const active = validPlans.find(p => p.is_active) || validPlans[0]
@@ -213,7 +238,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const handleLogPlanDayToDaily = async () => {
     const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
     if (!activePlan || !selectedPlanDayKey) return
-    const dayMeals = activePlan.meals_by_day?.[selectedPlanDayKey] || []
+    const dayMeals = normalizePlanMeals(activePlan.meals_by_day?.[selectedPlanDayKey])
     if (dayMeals.length === 0) {
       alert('No hay comidas registradas para este día del plan.')
       return
@@ -387,7 +412,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const macroChartData = dailyStats ? [
     { name: 'Proteína', value: dailyStats.total_protein, color: 'var(--gold)' },
     { name: 'Carbs', value: dailyStats.total_carbs, color: '#4a9d5c' },
-    { name: 'Grasas', value: dailyStats.total_fat, color: '#8a7048' },
+    { name: 'Grasas', value: dailyStats.total_fat, color: '#a78bfa' },
   ].filter(d => d.value > 0) : []
 
   const mealsByType = MEAL_TYPES.map(type => ({
@@ -601,7 +626,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         style={{
                           padding: '8px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
                           border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(200,169,110,0.15)' : 'var(--gray-800)',
+                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(253, 210, 9,0.15)' : 'var(--gray-800)',
                           color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
                           whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                         }}
@@ -617,7 +642,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                   if (!activePlan) return null
                   const dayKeys = Object.keys(activePlan.meals_by_day || {})
                   const currentDayKey = selectedPlanDayKey || dayKeys[0] || ''
-                  const currentMeals = activePlan.meals_by_day?.[currentDayKey] || []
+                  const rawDayMeals = activePlan.meals_by_day?.[currentDayKey]
+                  const currentMeals = normalizePlanMeals(rawDayMeals)
 
                   return (
                     <div className="space-y-4">
@@ -681,7 +707,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                   transition: 'all 0.2s ease',
                                   background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
                                   color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
-                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(200,169,110,0.3)' : 'none'
+                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(253, 210, 9,0.3)' : 'none'
                                 }}
                               >
                                 {dk}
@@ -701,16 +727,23 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                           </div>
                         ) : (
                           currentMeals.map((m, idx) => {
-                            const rawName = String(m.name || '').trim();
-                            const rawType = String(m.meal_type || '').trim();
+                            const rawName = typeof m.name === 'string' ? m.name.trim() : '';
+                            const rawType = typeof m.meal_type === 'string' ? m.meal_type.trim() : '';
                             const isCategory = ['desayuno', 'almuerzo', 'comida', 'cena', 'snack', 'merienda'].includes(rawName.toLowerCase());
                             const categoryLabel = isCategory ? rawName : (rawType || `Comida ${idx + 1}`);
-                            const foodTitle = m.food_name || m.food || m.description || m.title || m.menu || m.meal_name || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
+                            const toText = (v) => {
+                              if (v == null) return ''
+                              if (typeof v === 'string' || typeof v === 'number') return String(v)
+                              if (Array.isArray(v)) return v.map(toText).filter(Boolean).join(', ')
+                              if (typeof v === 'object') return toText(v.name || v.food || v.description || '')
+                              return ''
+                            };
+                            const foodTitle = toText(m.food_name) || toText(m.food) || toText(m.foods) || toText(m.description) || toText(m.title) || toText(m.menu) || toText(m.meal_name) || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
 
                             return (
                               <div key={idx} className="card" style={{ padding: '16px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(200,169,110,0.12)', padding: '3px 8px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(253, 210, 9,0.12)', padding: '3px 8px', borderRadius: '4px' }}>
                                     {categoryLabel}
                                   </span>
                                   <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-800)', padding: '3px 10px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
@@ -776,7 +809,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               padding: '16px 18px',
               border: workoutSyncData.trained ? '1px solid var(--border-gold)' : '1px solid var(--border-subtle)',
               background: workoutSyncData.trained
-                ? 'linear-gradient(145deg, rgba(212, 175, 115, 0.10) 0%, var(--surface-card) 65%)'
+                ? 'linear-gradient(145deg, rgba(253, 210, 9, 0.10) 0%, var(--surface-card) 65%)'
                 : 'var(--surface-card)'
             }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
@@ -942,7 +975,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                     {[
                       { key: 'protein', label: 'Proteína', current: consumedStats.protein, goal: effectiveGoals.protein, bonus: applyBonus ? workoutSyncData.extraProtein : 0, color: 'var(--gold)' },
                       { key: 'carbs', label: 'Carbs', current: consumedStats.carbs, goal: effectiveGoals.carbs, bonus: applyBonus ? workoutSyncData.extraCarbs : 0, color: '#4a9d5c' },
-                      { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat, bonus: 0, color: '#c89b6e' },
+                      { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat, bonus: 0, color: '#a78bfa' },
                     ].map(m => {
                       const pct = Math.min(100, Math.round((m.current / Math.max(1, m.goal)) * 100))
                       return (
@@ -1122,13 +1155,14 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               <div style={{ textAlign: 'center', padding: '24px 0' }}>
                 <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)', margin: '0 auto' }} />
               </div>
-            ) : !historyStats || historyStats.daily_stats.every(d => d.meals_count === 0) ? (
+            ) : !historyStats || !Array.isArray(historyStats.daily_stats) || historyStats.daily_stats.every(d => !(d.meals_count ?? d.meal_count)) ? (
               <p style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>
                 Sin comidas registradas esta semana
               </p>
             ) : (
               <div>
-                {historyStats.daily_stats.filter(d => d.meals_count > 0).map((day) => {
+                {historyStats.daily_stats.filter(d => (d.meals_count ?? d.meal_count) > 0).map((day) => {
+                  day = { ...day, meals_count: day.meals_count ?? day.meal_count ?? 0 }
                   const dayDate = new Date(day.date + 'T12:00:00')
                   const dayLabel = dayDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })
                   const isToday = new Date().toDateString() === dayDate.toDateString()
@@ -1142,7 +1176,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         display: 'flex', alignItems: 'center',
                         padding: '12px 8px', borderBottom: '1px solid var(--gray-800)',
                         cursor: 'pointer', borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'rgba(200,169,110,0.06)' : 'transparent',
+                        background: isSelected ? 'rgba(253, 210, 9,0.06)' : 'transparent',
                         transition: 'background 150ms'
                       }}
                     >
@@ -1168,7 +1202,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Promedio semanal</span>
                   <span style={{ fontFamily: 'var(--font-display)', fontSize: '16px', color: 'var(--gold)', letterSpacing: '1px' }}>
-                    {Math.round(historyStats.average_calories)} kcal/día
+                    {Math.round(historyStats.average_calories || 0)} kcal/día
                   </span>
                 </div>
               </div>
@@ -1504,7 +1538,7 @@ function USDAFoodItem({ food, onImport, onSelect }) {
             {Math.round(food.calories_per_100g)} kcal/100g · P:{Math.round(food.protein_per_100g)}g C:{Math.round(food.carbs_per_100g)}g G:{Math.round(food.fat_per_100g)}g
           </p>
         </div>
-        <span style={{ fontSize: '11px', background: 'rgba(200,169,110,0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ fontSize: '11px', background: 'rgba(253, 210, 9,0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Globe className="w-3 h-3" /> USDA
         </span>
       </div>
