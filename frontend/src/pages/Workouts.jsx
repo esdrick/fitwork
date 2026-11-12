@@ -198,7 +198,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     return (ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))) ? ca : []
   })
   const historyLoadedRef = useRef(false)
-  const [swapModal, setSwapModal] = useState({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
+  const [swapModal, setSwapModal] = useState({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })
+  const [addExerciseModal, setAddExerciseModal] = useState({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })
+  const [activeToast, setActiveToast] = useState('')
+  const showActiveToast = (msg) => {
+    setActiveToast(msg)
+    setTimeout(() => setActiveToast(''), 3500)
+  }
   const [showRpeGuide, setShowRpeGuide] = useState(false)
   const [workoutStartTime, setWorkoutStartTime] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -681,22 +687,24 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       isOpen: true,
       exerciseIndex: ei,
       search: '',
-      selectedMuscleGroup: currentMuscleGroup
+      selectedMuscleGroup: currentMuscleGroup,
+      makePermanent: false
     })
   }
 
-  const handleSwapExercise = (newExercise) => {
+  const handleSwapExercise = async (newExercise) => {
     if (swapModal.exerciseIndex === null) return
     const ei = swapModal.exerciseIndex
     const currentActive = activeExercises[ei]
     const newExId = parseInt(newExercise.id)
     const origId = currentActive.original_exercise_id || currentActive.exercise_id
-    const isSubstituted = newExId !== parseInt(origId)
+    const isPermanent = !!swapModal.makePermanent
+    const isSubstituted = !isPermanent && (newExId !== parseInt(origId))
 
     const updatedExercise = {
       ...currentActive,
       exercise_id: newExId,
-      original_exercise_id: origId,
+      original_exercise_id: isPermanent ? newExId : origId,
       is_substituted: isSubstituted,
     }
 
@@ -733,7 +741,197 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     const nextExerciseSets = { ...exerciseSets, [ei]: newSets }
     setExerciseSets(nextExerciseSets)
     persistProgress(nextExerciseSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
-    setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })
+
+    if (isPermanent && selectedRoutine?.id && !selectedRoutine.is_system) {
+      try {
+        const activeDate = workoutTargetDate || new Date()
+        const activeDayOfWeek = getDayOfWeek(activeDate)
+        const currentSchedule = { ...(selectedRoutine.schedule || {}) }
+        const dayList = [...(currentSchedule[activeDayOfWeek] || [])]
+
+        if (dayList[ei]) {
+          dayList[ei] = {
+            ...dayList[ei],
+            exercise_id: newExId
+          }
+        } else {
+          const foundIdx = dayList.findIndex(e => parseInt(e.exercise_id) === parseInt(origId))
+          if (foundIdx !== -1) {
+            dayList[foundIdx] = { ...dayList[foundIdx], exercise_id: newExId }
+          }
+        }
+        currentSchedule[activeDayOfWeek] = dayList
+
+        const updatedRoutine = {
+          ...selectedRoutine,
+          schedule: currentSchedule
+        }
+
+        const payload = {
+          name: selectedRoutine.name,
+          description: JSON.stringify({
+            description: selectedRoutine.description || '',
+            schedule: currentSchedule,
+            day_descriptions: selectedRoutine.day_descriptions || {}
+          }),
+          day_of_week: selectedRoutine.day_of_week || 'monday',
+          exercise_ids: [],
+          is_public: !!selectedRoutine.is_public
+        }
+
+        await routineService.update(selectedRoutine.id, payload)
+        setSelectedRoutine(updatedRoutine)
+        setRoutines(prev => prev.map(r => r.id === selectedRoutine.id ? updatedRoutine : r))
+
+        const cached = cacheGet('routines_raw') || []
+        const updatedCache = cached.map(r => r.id === selectedRoutine.id ? { ...r, description: payload.description } : r)
+        cacheSet('routines_raw', updatedCache)
+
+        showActiveToast('Ejercicio actualizado permanentemente en la rutina')
+      } catch (err) {
+        console.error('Error saving permanent routine change:', err)
+        if (err.queued) {
+          showActiveToast('Cambio guardado en la rutina (se sincronizará online)')
+        }
+      }
+    } else {
+      showActiveToast('Ejercicio sustituido para esta sesión')
+    }
+
+    setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })
+  }
+
+  const openAddExerciseModal = () => {
+    setAddExerciseModal({
+      isOpen: true,
+      search: '',
+      selectedMuscleGroup: '',
+      makePermanent: true
+    })
+  }
+
+  const handleAddExerciseToSession = async (exercise) => {
+    const newExId = parseInt(exercise.id)
+    const isCardio = isCardioEx(newExId)
+    const lastPerf = getLastPerformanceForExercise(newExId)
+    const isPermanent = !!addExerciseModal.makePermanent
+    const newEi = activeExercises.length
+    const defaultSetsCount = 3
+    const defaultReps = 10
+    const defaultRest = 60
+
+    const newExerciseEntry = {
+      exercise_id: newExId,
+      original_exercise_id: newExId,
+      is_substituted: false,
+      sets: defaultSetsCount,
+      reps: defaultReps,
+      rest_seconds: defaultRest,
+      order: newEi
+    }
+
+    const newActiveExercises = [...activeExercises, newExerciseEntry]
+    setActiveExercises(newActiveExercises)
+
+    let newSets = []
+    if (isCardio) {
+      newSets = [{ duration_minutes: 30, completed: false }]
+    } else if (lastPerf && lastPerf.sets && lastPerf.sets.length > 0) {
+      newSets = Array.from({ length: defaultSetsCount }, (_, idx) => {
+        const matchingPrev = lastPerf.sets[idx] || lastPerf.sets[lastPerf.sets.length - 1]
+        return {
+          reps: matchingPrev?.reps || defaultReps,
+          weight: matchingPrev?.weight !== undefined && matchingPrev?.weight !== null && matchingPrev?.weight !== '' ? String(matchingPrev.weight) : '',
+          rpe: '',
+          completed: false
+        }
+      })
+    } else {
+      newSets = Array.from({ length: defaultSetsCount }, () => ({
+        reps: defaultReps,
+        weight: '',
+        rpe: '',
+        completed: false
+      }))
+    }
+
+    const nextExerciseSets = { ...exerciseSets, [newEi]: newSets }
+    setExerciseSets(nextExerciseSets)
+    persistProgress(nextExerciseSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
+
+    if (isPermanent && selectedRoutine?.id && !selectedRoutine.is_system) {
+      try {
+        const activeDate = workoutTargetDate || new Date()
+        const activeDayOfWeek = getDayOfWeek(activeDate)
+        const currentSchedule = { ...(selectedRoutine.schedule || {}) }
+        const dayList = [...(currentSchedule[activeDayOfWeek] || [])]
+
+        dayList.push({
+          exercise_id: newExId,
+          sets: defaultSetsCount,
+          reps: defaultReps,
+          rest_seconds: defaultRest,
+          notes: ''
+        })
+        currentSchedule[activeDayOfWeek] = dayList
+
+        const updatedRoutine = {
+          ...selectedRoutine,
+          schedule: currentSchedule
+        }
+
+        const payload = {
+          name: selectedRoutine.name,
+          description: JSON.stringify({
+            description: selectedRoutine.description || '',
+            schedule: currentSchedule,
+            day_descriptions: selectedRoutine.day_descriptions || {}
+          }),
+          day_of_week: selectedRoutine.day_of_week || 'monday',
+          exercise_ids: [],
+          is_public: !!selectedRoutine.is_public
+        }
+
+        await routineService.update(selectedRoutine.id, payload)
+        setSelectedRoutine(updatedRoutine)
+        setRoutines(prev => prev.map(r => r.id === selectedRoutine.id ? updatedRoutine : r))
+
+        const cached = cacheGet('routines_raw') || []
+        const updatedCache = cached.map(r => r.id === selectedRoutine.id ? { ...r, description: payload.description } : r)
+        cacheSet('routines_raw', updatedCache)
+
+        showActiveToast('Ejercicio añadido permanentemente a la rutina')
+      } catch (err) {
+        console.error('Error saving permanent routine addition:', err)
+        if (err.queued) {
+          showActiveToast('Ejercicio añadido a la rutina (se sincronizará online)')
+        }
+      }
+    } else {
+      showActiveToast('Ejercicio añadido a la sesión de hoy')
+    }
+
+    setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })
+  }
+
+  const removeExerciseFromActive = (ei) => {
+    const curSets = exerciseSets[ei] || []
+    const hasCompleted = curSets.some(s => s.completed)
+    if (hasCompleted) {
+      if (!confirm('Este ejercicio ya tiene series completadas. ¿Seguro que deseas quitarlo de la sesión?')) return
+    }
+    const newActive = activeExercises.filter((_, idx) => idx !== ei)
+    setActiveExercises(newActive)
+    const nextSets = {}
+    newActive.forEach((_, newIdx) => {
+      const oldIdx = newIdx >= ei ? newIdx + 1 : newIdx
+      if (exerciseSets[oldIdx]) {
+        nextSets[newIdx] = exerciseSets[oldIdx]
+      }
+    })
+    setExerciseSets(nextSets)
+    persistProgress(nextSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActive)
+    showActiveToast('Ejercicio quitado de la sesión')
   }
 
   const handleRevertExercise = (ei) => {
@@ -1697,8 +1895,39 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return searchMatch && groupMatch
     })
 
+    const filteredAddExercises = exercises.filter(ex => {
+      const searchMatch = !addExerciseModal.search || ex.name.toLowerCase().includes(addExerciseModal.search.toLowerCase())
+      const groupMatch = !addExerciseModal.selectedMuscleGroup || ex.muscle_group === addExerciseModal.selectedMuscleGroup
+      return searchMatch && groupMatch
+    })
+
     return (
       <div className="active-workout-view">
+        {/* Floating Active Toast Feedback */}
+        {activeToast && (
+          <div style={{
+            position: 'fixed',
+            top: '72px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1100,
+            background: 'var(--gold)',
+            color: '#09090b',
+            padding: '9px 18px',
+            borderRadius: '999px',
+            fontWeight: 700,
+            fontSize: '12px',
+            boxShadow: '0 6px 24px rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '7px',
+            whiteSpace: 'nowrap',
+            animation: 'fadeToastIn 0.25s ease'
+          }}>
+            <CheckCircle2 size={16} />
+            <span>{activeToast}</span>
+          </div>
+        )}
         {/* ── Sleek Sticky Live Session Top Bar (Hevy / Apple Fitness style) ── */}
         <div style={{
           position: 'sticky',
@@ -1969,6 +2198,25 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         title="Sustituir por otro ejercicio o máquina"
                       >
                         <ArrowLeftRight size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeExerciseFromActive(ei)}
+                        style={{
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--card-border)',
+                          background: 'var(--surface-subtle)',
+                          color: 'var(--gray-400)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer'
+                        }}
+                        title="Quitar ejercicio de la sesión"
+                      >
+                        <Trash2 size={13} />
                       </button>
                       <a
                         href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
@@ -2387,6 +2635,34 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               )
             })
           })()}
+
+          {/* Botón para agregar nuevo ejercicio al final de la rutina */}
+          <button
+            type="button"
+            onClick={openAddExerciseModal}
+            className="btn btn-secondary"
+            style={{
+              width: '100%',
+              padding: '13px 16px',
+              borderRadius: '12px',
+              border: '1.5px dashed var(--gold)',
+              background: 'rgba(253, 210, 9, 0.05)',
+              color: 'var(--gold)',
+              fontSize: '13px',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              cursor: 'pointer',
+              marginTop: '4px',
+              marginBottom: '16px',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <Plus size={16} />
+            <span>Agregar ejercicio a la rutina</span>
+          </button>
         </div>
 
         {/* Swap Exercise Modal */}
@@ -2405,10 +2681,42 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     </p>
                   )}
                 </div>
-                <button type="button" onClick={() => setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '' })} className="icon-btn">
+                <button type="button" onClick={() => setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })} className="icon-btn">
                   <X size={16} />
                 </button>
               </div>
+
+              {/* Opción de guardar permanente en la rutina */}
+              {selectedRoutine && !selectedRoutine.is_system && (
+                <label style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: swapModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
+                  background: swapModal.makePermanent ? 'rgba(253, 210, 9, 0.12)' : 'var(--surface-subtle)',
+                  cursor: 'pointer',
+                  marginBottom: '10px',
+                  userSelect: 'none',
+                  transition: 'all 0.15s ease'
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={!!swapModal.makePermanent}
+                    onChange={e => setSwapModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
+                    style={{ accentColor: 'var(--gold)', width: 16, height: 16, cursor: 'pointer' }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: swapModal.makePermanent ? 'var(--gold)' : 'var(--white)' }}>
+                      Guardar cambio permanente en la rutina
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '1px' }}>
+                      Se actualizará "{selectedRoutine.name}" para los próximos entrenamientos
+                    </div>
+                  </div>
+                </label>
+              )}
 
               {/* Search Bar */}
               <div style={{ position: 'relative', marginBottom: 10 }}>
@@ -2542,6 +2850,202 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           }}
                         >
                           {isCurrentlySelected ? 'Actual' : 'Elegir'}
+                        </button>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Add Exercise Modal */}
+        {addExerciseModal.isOpen && (
+          <div className="modal-overlay" onClick={() => setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })}>
+            <div className="modal" style={{ maxWidth: 440, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+              <div className="modal-header" style={{ marginBottom: 12 }}>
+                <div>
+                  <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
+                    <Plus size={18} color="var(--gold)" />
+                    AGREGAR EJERCICIO
+                  </h2>
+                  <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
+                    Añade un nuevo ejercicio a tu sesión
+                  </p>
+                </div>
+                <button type="button" onClick={() => setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })} className="icon-btn">
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Opción de guardar permanente en la rutina */}
+              {selectedRoutine && !selectedRoutine.is_system && (
+                <label style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: addExerciseModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
+                  background: addExerciseModal.makePermanent ? 'rgba(253, 210, 9, 0.12)' : 'var(--surface-subtle)',
+                  cursor: 'pointer',
+                  marginBottom: '10px',
+                  userSelect: 'none',
+                  transition: 'all 0.15s ease'
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={!!addExerciseModal.makePermanent}
+                    onChange={e => setAddExerciseModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
+                    style={{ accentColor: 'var(--gold)', width: 16, height: 16, cursor: 'pointer' }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: addExerciseModal.makePermanent ? 'var(--gold)' : 'var(--white)' }}>
+                      Guardar permanentemente en la rutina
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '1px' }}>
+                      Se incluirá en "{selectedRoutine.name}" para cuando la vuelvas a hacer
+                    </div>
+                  </div>
+                </label>
+              )}
+
+              {/* Search Bar */}
+              <div style={{ position: 'relative', marginBottom: 10 }}>
+                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Buscar ejercicio..."
+                  value={addExerciseModal.search}
+                  onChange={e => setAddExerciseModal(prev => ({ ...prev, search: e.target.value }))}
+                  style={{ paddingLeft: 32, fontSize: 13 }}
+                  autoFocus
+                />
+                {addExerciseModal.search && (
+                  <button
+                    type="button"
+                    onClick={() => setAddExerciseModal(prev => ({ ...prev, search: '' }))}
+                    style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Muscle Group Filter Chips */}
+              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 8, scrollbarWidth: 'none' }}>
+                <button
+                  type="button"
+                  onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 16,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    border: '1px solid',
+                    cursor: 'pointer',
+                    background: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
+                    color: addExerciseModal.selectedMuscleGroup === '' ? '#000' : 'var(--gray-300)',
+                    borderColor: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
+                  }}
+                >
+                  Todos
+                </button>
+                {MUSCLE_GROUPS.map(mg => {
+                  const isSel = addExerciseModal.selectedMuscleGroup === mg
+                  return (
+                    <button
+                      key={mg}
+                      type="button"
+                      onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 16,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        border: '1px solid',
+                        cursor: 'pointer',
+                        background: isSel ? 'var(--gold)' : 'var(--gray-800)',
+                        color: isSel ? '#000' : 'var(--gray-300)',
+                        borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
+                      }}
+                    >
+                      {mg}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Exercise List */}
+              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 180, maxHeight: 360, paddingRight: 4 }}>
+                {filteredAddExercises.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--gray-400)', fontSize: 13 }}>
+                    No se encontraron ejercicios.
+                  </div>
+                ) : (
+                  filteredAddExercises.map(ex => {
+                    const lastPerf = getLastPerformanceForExercise(ex.id)
+                    return (
+                      <div
+                        key={ex.id}
+                        onClick={() => handleAddExerciseToSession(ex)}
+                        style={{
+                          padding: '10px 12px',
+                          background: 'var(--gray-800)',
+                          border: '1px solid var(--gray-700)',
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {ex.name}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
+                              {ex.muscle_group}
+                            </span>
+                            {lastPerf ? (
+                              <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
+                                <Clock size={11} />
+                                Último: {lastPerf.lastWeight} kg × {lastPerf.lastReps} reps
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>
+                                Sin historial previo
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: 'rgba(253, 210, 9, 0.15)',
+                            color: 'var(--gold)',
+                            border: '1px solid var(--gold)',
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <Plus size={12} />
+                          Añadir
                         </button>
                       </div>
                     )
