@@ -1,3 +1,5 @@
+'use client'
+
 import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { exerciseService } from '../services/exercises'
@@ -1032,12 +1034,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       <div className="chart-container">
                         <ResponsiveContainer width="100%" height={220}>
                           <BarChart data={getWeeklyVolumeData()}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--surface-subtle)" vertical={false} />
                             <XAxis dataKey="week" tick={{ fill: '#8e8e99', fontSize: 11 }} axisLine={false} tickLine={false} />
                             <YAxis tick={{ fill: '#8e8e99', fontSize: 11 }} axisLine={false} tickLine={false} width={45} />
                             <Tooltip
                               formatter={(value) => [`${value.toLocaleString()} kg`, 'Volumen total']}
-                              cursor={{ fill: 'rgba(253, 210, 9, 0.08)', radius: 6 }}
+                              cursor={{ fill: 'rgba(var(--gold-rgb), 0.08)', radius: 6 }}
                               contentStyle={{
                                 backgroundColor: 'var(--gray-900)',
                                 border: '1px solid var(--card-border-hover)',
@@ -1082,7 +1084,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                 <div style={{ height: '170px' }}>
                                   <ResponsiveContainer width="100%" height="100%">
                                     <LineChart data={data}>
-                                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                                      <CartesianGrid strokeDasharray="3 3" stroke="var(--surface-subtle)" vertical={false} />
                                       <XAxis dataKey="date" tick={{ fill: '#8e8e99', fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                       <YAxis tick={{ fill: '#8e8e99', fontSize: 11 }} axisLine={false} tickLine={false} domain={['dataMin - 5', 'dataMax + 5']} width={40} />
                                       <Tooltip

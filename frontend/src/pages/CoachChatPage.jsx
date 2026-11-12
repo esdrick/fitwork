@@ -1,7 +1,9 @@
+'use client'
+
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
 import {
-  ArrowLeft, Send, Loader2, User,
+  ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
   CheckCircle, ArrowRight, Plus, History, Trash2, X,
 } from 'lucide-react'
@@ -88,7 +90,7 @@ function MessageBubble({ msg }) {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0, marginTop: '2px',
         }}>
-          <Sparkles size={15} color={isError ? 'var(--red)' : 'var(--btn-text)'} />
+          <Bot size={15} color={isError ? 'var(--red)' : 'var(--black)'} />
         </div>
       )}
       <div style={{
@@ -97,7 +99,7 @@ function MessageBubble({ msg }) {
         borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
         background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-800)',
         border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
-        color: isUser ? 'var(--btn-text)' : 'var(--white)',
+        color: isUser ? 'var(--black)' : 'var(--white)',
         fontSize: '14px',
         lineHeight: '1.6',
         wordBreak: 'break-word',
@@ -155,7 +157,7 @@ function RoutineUpdatedCard({ action, onNavigate }) {
     <div style={{
       marginLeft: '38px', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--gold)', background: 'var(--gold-tint)',
+      border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -187,7 +189,7 @@ function NutritionPlanCreatedCard({ action, onNavigate }) {
     <div style={{
       marginLeft: '38px', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--gold)', background: 'var(--gold-tint)',
+      border: '1px solid var(--gold)', background: 'rgba(var(--gold-rgb), 0.1)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -221,7 +223,7 @@ function TypingIndicator() {
         width: '30px', height: '30px', borderRadius: '50%', background: 'var(--gold)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
-        <Sparkles size={15} color="var(--btn-text)" />
+        <Bot size={15} color="var(--black)" />
       </div>
       <div style={{
         padding: '13px 16px', borderRadius: '18px 18px 18px 4px',
@@ -358,7 +360,7 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
   )
 }
 
-export default function CoachChatPage({ navigateTo, previousPage }) {
+export default function CoachChatPage({ navigateTo }) {
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -665,6 +667,7 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
         top: 0,
         left: 0,
         right: 0,
+        bottom: 0,
         height: viewportHeight ? `${viewportHeight}px` : '100dvh',
         width: '100vw',
         display: 'flex',
@@ -689,7 +692,7 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
           zIndex: 10,
         }}>
           <button
-            onClick={() => navigateTo(previousPage || 'dashboard')}
+            onClick={() => navigateTo('dashboard')}
             style={{
               background: 'var(--gray-800)',
               border: 'none', color: 'var(--white)',
@@ -708,7 +711,7 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <Sparkles size={18} color="var(--btn-text)" />
+            <Bot size={18} color="#0a0a0a" />
           </div>
 
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -824,7 +827,7 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
                     width: '100%', padding: '15px 16px',
                     borderRadius: '14px',
                     border: '1px solid var(--gold)',
-                    background: 'var(--gold-tint)',
+                    background: 'rgba(212,175,55,0.08)',
                     color: 'var(--gold)',
                     fontSize: '14px', fontWeight: 600,
                     cursor: 'pointer',
@@ -833,10 +836,10 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
                     touchAction: 'manipulation',
                     transition: 'background 0.2s',
                   }}
-                  onTouchStart={(e) => (e.currentTarget.style.background = 'var(--gold-border)')}
-                  onTouchEnd={(e) => (e.currentTarget.style.background = 'var(--gold-tint)')}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gold-border)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--gold-tint)')}
+                  onTouchStart={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.18)')}
+                  onTouchEnd={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
                 >
                   <Icon size={16} style={{ flexShrink: 0 }} />
                   {label}
@@ -888,7 +891,7 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
             }}
             onFocus={(e) => {
               e.target.style.borderColor = 'var(--gold)'
-              e.target.style.boxShadow = '0 0 12px rgba(200, 169, 110, 0.2)'
+              e.target.style.boxShadow = '0 0 12px rgba(var(--gold-rgb), 0.2)'
               handleInputFocus()
             }}
             onBlur={(e) => {
@@ -907,11 +910,11 @@ export default function CoachChatPage({ navigateTo, previousPage }) {
               width: '46px', height: '46px',
               borderRadius: '50%', border: 'none',
               background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-800)',
-              color: input.trim() && !loading ? 'var(--btn-text)' : 'var(--gray-500)',
+              color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
               cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
-              boxShadow: input.trim() && !loading ? '0 4px 14px var(--gold-border)' : 'none',
+              boxShadow: input.trim() && !loading ? '0 4px 14px rgba(var(--gold-rgb), 0.3)' : 'none',
             }}
           >
             {loading

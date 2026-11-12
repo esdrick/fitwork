@@ -396,7 +396,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   borderRadius: 999, border: 'none', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
                   background: active ? 'var(--gold)' : 'transparent',
-                  color: active ? '#0a0a0a' : 'var(--gray-300)',
+                  color: active ? 'var(--btn-text)' : 'var(--gray-300)',
                   transition: 'all 0.2s ease'
                 }}
               >
@@ -505,7 +505,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                           style={{
                             flex: 1, minWidth: 42, justifyContent: 'center',
                             background: active ? 'var(--gold)' : undefined,
-                            color: active ? '#0a0a0a' : undefined,
+                            color: active ? 'var(--btn-text)' : undefined,
                             borderColor: active ? 'var(--gold)' : undefined,
                             fontWeight: 700
                           }}
@@ -631,7 +631,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                     headline: 'Mantén tus pesos actuales y deja 2 repeticiones en recámara (RPE 7–8)',
                     detail: 'Recuperación moderada. Cumple el volumen programado hoy cuidando la técnica sin forzar el fallo muscular absoluto.',
                     accent: 'var(--gold)',
-                    bg: 'rgba(253, 210, 9, 0.08)'
+                    bg: 'rgba(var(--gold-rgb), 0.08)'
                   }
                 : {
                     badge: '🛡️ DELOAD RECOMENDADO · REDUCIR FATIGA',

@@ -1,3 +1,5 @@
+'use client'
+
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { routineService, DAYS_OF_WEEK } from '../services/routines'
@@ -362,7 +364,7 @@ export default function Routines({ navigateTo, onLogout }) {
                 className="btn btn-secondary"
                 style={{
                   flex: 1, fontSize: '12px', padding: '8px 12px', justifyContent: 'center', borderRadius: 999, fontWeight: 700,
-                  ...(isActive ? { borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(253,210,9,0.12)' } : {})
+                  ...(isActive ? { borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(var(--gold-rgb), 0.12)' } : {})
                 }}
               >
                 <Star className="w-3.5 h-3.5" style={isActive ? { fill: 'var(--gold)' } : {}} />
@@ -394,7 +396,7 @@ export default function Routines({ navigateTo, onLogout }) {
             borderRadius: 999, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
             background: listTab === 'mine' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'mine' ? '#0a0a0a' : 'var(--gray-300)',
+            color: listTab === 'mine' ? 'var(--btn-text)' : 'var(--gray-300)',
             transition: 'all 0.2s ease'
           }}
         >
@@ -404,7 +406,7 @@ export default function Routines({ navigateTo, onLogout }) {
             <span style={{
               fontSize: '11px', padding: '1px 8px', borderRadius: 999,
               background: listTab === 'mine' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
-              color: listTab === 'mine' ? '#0a0a0a' : 'var(--gray-400)',
+              color: listTab === 'mine' ? 'var(--btn-text)' : 'var(--gray-400)',
               fontWeight: 700
             }}>
               {routines.length}
@@ -419,7 +421,7 @@ export default function Routines({ navigateTo, onLogout }) {
             borderRadius: 999, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
             background: listTab === 'community' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'community' ? '#0a0a0a' : 'var(--gray-300)',
+            color: listTab === 'community' ? 'var(--btn-text)' : 'var(--gray-300)',
             transition: 'all 0.2s ease'
           }}
         >
@@ -429,7 +431,7 @@ export default function Routines({ navigateTo, onLogout }) {
             <span style={{
               fontSize: '11px', padding: '1px 8px', borderRadius: 999,
               background: listTab === 'community' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
-              color: listTab === 'community' ? '#0a0a0a' : 'var(--gray-400)',
+              color: listTab === 'community' ? 'var(--btn-text)' : 'var(--gray-400)',
               fontWeight: 700
             }}>
               {publicRoutines.length}
@@ -459,7 +461,7 @@ export default function Routines({ navigateTo, onLogout }) {
                       width: 36, height: 36, borderRadius: '50%', background: 'var(--gold)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                     }}>
-                      <Star className="w-4 h-4" style={{ color: '#0a0a0a', fill: '#0a0a0a' }} />
+                      <Star className="w-4 h-4" style={{ color: 'var(--btn-text)', fill: 'var(--btn-text)' }} />
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--gold)' }}>
@@ -590,8 +592,8 @@ export default function Routines({ navigateTo, onLogout }) {
                                 gap:'3px',
                                 fontSize:'11px',
                                 color:'var(--gold)',
-                                background:'rgba(253, 210, 9, 0.1)',
-                                border:'1px solid rgba(253, 210, 9, 0.3)',
+                                background:'rgba(var(--gold-rgb), 0.1)',
+                                border:'1px solid rgba(var(--gold-rgb), 0.3)',
                                 borderRadius:'4px',
                                 padding:'3px 6px',
                                 cursor:'pointer',
@@ -824,7 +826,7 @@ export default function Routines({ navigateTo, onLogout }) {
                                       fontSize:'11px',fontWeight:600,whiteSpace:'nowrap',cursor:'pointer',flexShrink:0,
                                       background: catFilter === cat ? 'var(--gold)' : 'transparent',
                                       borderColor: catFilter === cat ? 'var(--gold)' : 'var(--gray-600)',
-                                      color: catFilter === cat ? '#000' : 'var(--gray-400)',
+                                      color: catFilter === cat ? 'var(--btn-text)' : 'var(--gray-400)',
                                     }}
                                   >
                                     {cat || 'Todos'}
@@ -883,25 +885,25 @@ export default function Routines({ navigateTo, onLogout }) {
                       <div>
                         <label className="label">Series</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', Math.max(1, ex.sets - 1))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', Math.max(1, ex.sets - 1))} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="1" value={ex.sets} onChange={(e) => updateExerciseInDay(currentDay, index, 'sets', parseInt(e.target.value) || 1)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', ex.sets + 1)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'sets', ex.sets + 1)} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                       <div>
                         <label className="label">Reps</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', Math.max(1, ex.reps - 1))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', Math.max(1, ex.reps - 1))} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="1" value={ex.reps} onChange={(e) => updateExerciseInDay(currentDay, index, 'reps', parseInt(e.target.value) || 1)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', ex.reps + 1)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'reps', ex.reps + 1)} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                       <div>
                         <label className="label">Descanso (s)</label>
                         <div style={{display:'flex',alignItems:'stretch',height:'40px',background:'var(--gray-800)',border:'1px solid var(--gray-700)',borderRadius:'var(--radius-sm)',overflow:'hidden'}}>
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', Math.max(0, ex.rest_seconds - 15))} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', Math.max(0, ex.rest_seconds - 15))} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderRight:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>−</button>
                           <input type="number" min="0" step="15" value={ex.rest_seconds} onChange={(e) => updateExerciseInDay(currentDay, index, 'rest_seconds', parseInt(e.target.value) || 0)} style={{textAlign:'center',flex:1,width:'100%',background:'transparent',border:'none',color:'var(--white)',fontSize:'16px',fontWeight:600,padding:0,outline:'none'}} />
-                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', ex.rest_seconds + 15)} style={{width:'34px',height:'100%',background:'rgba(253, 210, 9,0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
+                          <button type="button" onClick={() => updateExerciseInDay(currentDay, index, 'rest_seconds', ex.rest_seconds + 15)} style={{width:'34px',height:'100%',background:'rgba(var(--gold-rgb), 0.08)',border:'none',borderLeft:'1px solid var(--gray-700)',cursor:'pointer',color:'var(--gold)',fontSize:'16px',fontWeight:'bold',display:'flex',alignItems:'center',justifyContent:'center',userSelect:'none',padding:0}}>+</button>
                         </div>
                       </div>
                     </div>

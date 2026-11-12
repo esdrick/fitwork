@@ -548,7 +548,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               borderRadius: '999px', border: 'none',
               cursor: 'pointer', transition: 'all 0.2s ease',
               background: activeMainTab === 'diary' ? 'var(--gold)' : 'transparent',
-              color: activeMainTab === 'diary' ? '#0a0a0a' : 'var(--gray-300)',
+              color: activeMainTab === 'diary' ? 'var(--btn-text)' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
             }}
           >
@@ -562,7 +562,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               borderRadius: '999px', border: 'none',
               cursor: 'pointer', transition: 'all 0.2s ease',
               background: activeMainTab === 'plans' ? 'var(--gold)' : 'transparent',
-              color: activeMainTab === 'plans' ? '#0a0a0a' : 'var(--gray-300)',
+              color: activeMainTab === 'plans' ? 'var(--btn-text)' : 'var(--gray-300)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
             }}
           >
@@ -625,7 +625,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         style={{
                           padding: '8px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600,
                           border: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(253, 210, 9,0.15)' : 'var(--gray-800)',
+                          background: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'rgba(var(--gold-rgb), 0.15)' : 'var(--gray-800)',
                           color: (p.id === selectedPlanId || (!selectedPlanId && p === plans[0])) ? 'var(--gold)' : 'var(--gray-300)',
                           whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                         }}
@@ -652,7 +652,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                           <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>{activePlan.name}</span>
-                              <span style={{ fontSize: '10px', fontWeight: 700, color: '#000', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
+                              <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--btn-text)', background: 'var(--gold)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>Plan Guía</span>
                             </div>
                             {activePlan.description && (
                               <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>{activePlan.description}</p>
@@ -705,8 +705,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                   cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                                   transition: 'all 0.2s ease',
                                   background: dk === currentDayKey ? 'var(--gold)' : 'var(--gray-800)',
-                                  color: dk === currentDayKey ? '#000' : 'var(--gray-300)',
-                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(253, 210, 9,0.3)' : 'none'
+                                  color: dk === currentDayKey ? 'var(--btn-text)' : 'var(--gray-300)',
+                                  boxShadow: dk === currentDayKey ? '0 2px 10px rgba(var(--gold-rgb), 0.3)' : 'none'
                                 }}
                               >
                                 {dk}
@@ -742,7 +742,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             return (
                               <div key={idx} className="card" style={{ padding: '16px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(253, 210, 9,0.12)', padding: '3px 8px', borderRadius: '4px' }}>
+                                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '1px', background: 'rgba(var(--gold-rgb), 0.12)', padding: '3px 8px', borderRadius: '4px' }}>
                                     {categoryLabel}
                                   </span>
                                   <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gold)', background: 'var(--gray-800)', padding: '3px 10px', borderRadius: '12px', border: '1px solid var(--gray-700)' }}>
@@ -808,7 +808,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               padding: '12px 16px',
               border: workoutSyncData.trained ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
               background: workoutSyncData.trained
-                ? 'linear-gradient(145deg, rgba(253, 210, 9, 0.08) 0%, var(--card-bg) 65%)'
+                ? 'linear-gradient(145deg, rgba(var(--gold-rgb), 0.08) 0%, var(--card-bg) 65%)'
                 : 'var(--card-bg)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
@@ -840,7 +840,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       style={{
                         padding: '4px 10px', fontSize: '11px',
                         background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
-                        color: dynamicSyncEnabled ? '#0a0a0a' : 'var(--gray-300)',
+                        color: dynamicSyncEnabled ? 'var(--btn-text)' : 'var(--gray-300)',
                         fontWeight: 700
                       }}
                     >
@@ -1152,7 +1152,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         display: 'flex', alignItems: 'center',
                         padding: '12px 8px', borderBottom: '1px solid var(--gray-800)',
                         cursor: 'pointer', borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'rgba(253, 210, 9,0.06)' : 'transparent',
+                        background: isSelected ? 'rgba(var(--gold-rgb), 0.06)' : 'transparent',
                         transition: 'background 150ms'
                       }}
                     >
@@ -1514,7 +1514,7 @@ function USDAFoodItem({ food, onImport, onSelect }) {
             {Math.round(food.calories_per_100g)} kcal/100g · P:{Math.round(food.protein_per_100g)}g C:{Math.round(food.carbs_per_100g)}g G:{Math.round(food.fat_per_100g)}g
           </p>
         </div>
-        <span style={{ fontSize: '11px', background: 'rgba(253, 210, 9,0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ fontSize: '11px', background: 'rgba(var(--gold-rgb), 0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Globe className="w-3 h-3" /> USDA
         </span>
       </div>

@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 const ThemeContext = createContext()
 
 // Exact background hex matching globals.css --black and --header-bg
-const THEME_COLORS = { light: '#f6f7f9', dark: '#09090b' }
+const THEME_COLORS = { light: '#F2F2F7', dark: '#000000' }
 
 function applyThemeMeta(themeName) {
   if (typeof document === 'undefined') return

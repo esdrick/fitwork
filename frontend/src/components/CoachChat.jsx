@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '../services/coach'
-import { MessageCircle, X, Send, Loader2, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus, History, Trash2 } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
@@ -206,7 +206,7 @@ function MessageBubble({ msg }) {
             marginTop: '2px',
           }}
         >
-          <Sparkles size={14} color={isError ? 'var(--red)' : 'var(--btn-text)'} />
+          <Bot size={14} color={isError ? 'var(--red)' : 'var(--black)'} />
         </div>
       )}
       <div
@@ -216,7 +216,7 @@ function MessageBubble({ msg }) {
           borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
           background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-800)',
           border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
-          color: isUser ? 'var(--btn-text)' : 'var(--white)',
+          color: isUser ? 'var(--black)' : 'var(--white)',
           fontSize: '13px',
           lineHeight: '1.55',
           wordBreak: 'break-word',
@@ -260,7 +260,7 @@ function TypingIndicator() {
           flexShrink: 0,
         }}
       >
-        <Sparkles size={14} color="var(--btn-text)" />
+        <Bot size={14} color="var(--black)" />
       </div>
       <div
         style={{
@@ -301,7 +301,6 @@ export default function CoachChat({ navigateTo }) {
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
 
-  // Scroll to bottom when messages change
   useEffect(() => {
     if (open) {
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
@@ -309,7 +308,6 @@ export default function CoachChat({ navigateTo }) {
     }
   }, [open, messages])
 
-  // Cargar sesión guardada si existe
   useEffect(() => {
     if (!open) return
     const loadSession = async () => {
@@ -330,7 +328,6 @@ export default function CoachChat({ navigateTo }) {
     loadSession()
   }, [open])
 
-  // Detect mobile breakpoint
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 480)
     window.addEventListener('resize', check)
@@ -488,7 +485,7 @@ export default function CoachChat({ navigateTo }) {
                   justifyContent: 'center',
                 }}
               >
-                <Sparkles size={18} color="var(--btn-text)" />
+                <Bot size={18} color="var(--black)" />
               </div>
               <div>
                 <div
@@ -596,7 +593,7 @@ export default function CoachChat({ navigateTo }) {
                       padding: '14px 16px',
                       borderRadius: '12px',
                       border: '1px solid var(--gold)',
-                      background: 'var(--gold-tint)',
+                      background: 'rgba(212,175,55,0.08)',
                       color: 'var(--gold)',
                       fontSize: '14px',
                       fontWeight: 600,
@@ -671,7 +668,7 @@ export default function CoachChat({ navigateTo }) {
                 borderRadius: '14px',
                 border: 'none',
                 background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
-                color: input.trim() && !loading ? 'var(--btn-text)' : 'var(--gray-500)',
+                color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
                 cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',

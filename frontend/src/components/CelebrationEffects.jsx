@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
-import { Trophy, Flame, Sparkles, CheckCircle2, ArrowRight, Clock, Dumbbell, Award, Share2, X, ChevronRight, Zap, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Trophy, Flame, Sparkles, CheckCircle2, ArrowRight, Clock, Award, X, Zap, RotateCcw } from 'lucide-react'
 
 // ─── CANVAS CONFETTI EFFECT ──────────────────────────────────────────────────
 export function ConfettiCanvas({ active = true, duration = 4000, particleCount = 70 }) {
@@ -189,7 +189,7 @@ export function ExerciseCompletionToast({
             maxWidth: '440px',
             background: 'linear-gradient(145deg, #18181c 0%, #101014 100%)',
             border: '1.5px solid var(--gold)',
-            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(253, 210, 9, 0.25)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(var(--gold-rgb), 0.25)',
             borderRadius: '16px',
             padding: '18px 20px',
             color: 'var(--white)',
@@ -222,9 +222,9 @@ export function ExerciseCompletionToast({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                background: 'rgba(253, 210, 9, 0.15)',
+                background: 'rgba(var(--gold-rgb), 0.15)',
                 color: 'var(--gold)',
-                border: '1px solid rgba(253, 210, 9, 0.35)',
+                border: '1px solid rgba(var(--gold-rgb), 0.35)',
                 fontSize: '11px',
                 fontWeight: 800,
                 letterSpacing: '1px',
@@ -251,8 +251,8 @@ export function ExerciseCompletionToast({
           {nextExerciseName ? (
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--surface-subtle)',
                 borderRadius: '12px',
                 padding: '12px',
                 marginBottom: '14px'

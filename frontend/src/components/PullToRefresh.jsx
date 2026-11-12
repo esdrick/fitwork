@@ -1,3 +1,5 @@
+'use client'
+
 import { useState, useRef, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 
@@ -21,14 +23,14 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
     if (!el) return
 
     const onTouchStart = (e) => {
-      if (window.scrollY > 0) return
+      if (typeof window !== 'undefined' && window.scrollY > 0) return
       startY.current = e.touches[0].clientY
       isPulling.current = true
     }
 
     const onTouchMove = (e) => {
       if (!isPulling.current || startY.current === null) return
-      if (window.scrollY > 0) {
+      if (typeof window !== 'undefined' && window.scrollY > 0) {
         isPulling.current = false
         pullDistRef.current = 0
         setPullDistance(0)

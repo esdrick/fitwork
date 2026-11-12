@@ -117,7 +117,7 @@ export default function Onboarding() {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'radial-gradient(ellipse at top, rgba(253, 210, 9,0.06) 0%, var(--black) 65%)',
+      background: 'radial-gradient(ellipse at top, rgba(var(--gold-rgb), 0.06) 0%, var(--black) 65%)',
       padding: '24px 20px',
     }}>
       {/* Logo */}
@@ -125,7 +125,7 @@ export default function Onboarding() {
         <div style={{
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           width: '56px', height: '56px', borderRadius: '50%',
-          background: 'rgba(253, 210, 9,0.12)', border: '1px solid rgba(253, 210, 9,0.25)',
+          background: 'rgba(var(--gold-rgb), 0.12)', border: '1px solid rgba(var(--gold-rgb), 0.25)',
           marginBottom: '12px',
         }}>
           <Dumbbell style={{ width: '24px', height: '24px', color: 'var(--gold)' }} />

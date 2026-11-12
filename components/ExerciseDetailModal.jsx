@@ -106,7 +106,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px',
-                    background: mediaTab === 'gif' ? 'var(--gold-tint, rgba(253, 210, 9, 0.15))' : 'var(--gray-800)',
+                    background: mediaTab === 'gif' ? 'var(--gold-tint, rgba(var(--gold-rgb), 0.15))' : 'var(--gray-800)',
                     color: mediaTab === 'gif' ? 'var(--gold)' : 'var(--gray-400)',
                     border: mediaTab === 'gif' ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                     borderRadius: '9999px'
@@ -126,7 +126,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px',
-                    background: mediaTab === 'video' ? 'var(--gold-tint, rgba(253, 210, 9, 0.15))' : 'var(--gray-800)',
+                    background: mediaTab === 'video' ? 'var(--gold-tint, rgba(var(--gold-rgb), 0.15))' : 'var(--gray-800)',
                     color: mediaTab === 'video' ? 'var(--gold)' : 'var(--gray-400)',
                     border: mediaTab === 'video' ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                     borderRadius: '9999px'

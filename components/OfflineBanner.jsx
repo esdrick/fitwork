@@ -33,7 +33,7 @@ export function OfflineBanner() {
   if (!visible && !showSyncing) return null
 
   const bgColor = justReconnected || showSyncing ? 'var(--gold)' : 'var(--gray-800)'
-  const textColor = justReconnected || showSyncing ? '#000' : 'var(--gray-300)'
+  const textColor = justReconnected || showSyncing ? 'var(--btn-text)' : 'var(--gray-300)'
   const borderColor = justReconnected || showSyncing ? 'var(--gold)' : 'var(--gray-700)'
 
   let content

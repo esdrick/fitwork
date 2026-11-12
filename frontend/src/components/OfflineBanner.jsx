@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import { WifiOff, Wifi, RefreshCw } from 'lucide-react'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -17,21 +19,21 @@ export function OfflineBanner() {
       setVisible(true)
     } else if (wasOffline) {
       setJustReconnected(true)
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         setVisible(false)
         setJustReconnected(false)
         setWasOffline(false)
       }, 2500)
+      return () => clearTimeout(timer)
     }
-  }, [isOnline])
+  }, [isOnline, wasOffline])
 
-  // Mostrar banner de sync aunque ya esté online (si hay pendientes sincronizando)
   const showSyncing = isOnline && syncing && pending > 0
 
   if (!visible && !showSyncing) return null
 
   const bgColor = justReconnected || showSyncing ? 'var(--gold)' : 'var(--gray-800)'
-  const textColor = justReconnected || showSyncing ? '#000' : 'var(--gray-300)'
+  const textColor = justReconnected || showSyncing ? 'var(--btn-text)' : 'var(--gray-300)'
   const borderColor = justReconnected || showSyncing ? 'var(--gold)' : 'var(--gray-700)'
 
   let content

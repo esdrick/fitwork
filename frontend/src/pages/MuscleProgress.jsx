@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
@@ -449,7 +451,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       return { label: 'Entrenado Ayer · En recuperación', color: '#ffb74d', bg: 'rgba(255, 183, 77, 0.15)', border: 'rgba(255, 183, 77, 0.3)' }
     }
     if (daysSinceLast === 2) {
-      return { label: 'Recuperación óptima', color: 'var(--gold)', bg: 'rgba(253, 210, 9, 0.15)', border: 'rgba(253, 210, 9, 0.3)' }
+      return { label: 'Recuperación óptima', color: 'var(--gold)', bg: 'rgba(var(--gold-rgb), 0.15)', border: 'rgba(var(--gold-rgb), 0.3)' }
     }
     return { label: `Listo · Hace ${daysSinceLast} días`, color: 'var(--green)', bg: 'rgba(39, 174, 96, 0.15)', border: 'rgba(39, 174, 96, 0.3)' }
   }
@@ -610,7 +612,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    boxShadow: isSelected ? '0 0 12px rgba(253, 210, 9, 0.4)' : 'none',
+                    boxShadow: isSelected ? '0 0 12px rgba(var(--gold-rgb), 0.4)' : 'none',
                     transition: 'all 0.2s ease'
                   }}
                 >
@@ -620,7 +622,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                       fontSize: '10px',
                       padding: '1px 6px',
                       borderRadius: '10px',
-                      background: isSelected ? 'rgba(0,0,0,0.25)' : 'rgba(253, 210, 9, 0.2)',
+                      background: isSelected ? 'rgba(0,0,0,0.25)' : 'rgba(var(--gold-rgb), 0.2)',
                       color: isSelected ? 'var(--btn-text)' : 'var(--gold)',
                       fontWeight: 700
                     }}>
@@ -760,7 +762,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                   <div style={{ width: '100%', height: '180px', minWidth: 0 }}>
                     <ResponsiveContainer width="100%" height={180} minWidth={0}>
                       <BarChart data={currentChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--surface-subtle)" />
                         <XAxis dataKey="date" stroke="var(--gray-500)" fontSize={11} tickLine={false} />
                         <YAxis stroke="var(--gray-500)" fontSize={11} tickLine={false} />
                         <Tooltip
@@ -839,7 +841,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                             width: '32px',
                             height: '32px',
                             borderRadius: '8px',
-                            background: 'rgba(253, 210, 9, 0.1)',
+                            background: 'rgba(var(--gold-rgb), 0.1)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',

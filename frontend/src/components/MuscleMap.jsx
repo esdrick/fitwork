@@ -1,3 +1,5 @@
+'use client'
+
 import React, { useState } from 'react'
 import { MUSCLE_PARTS, MUSCLE_LABELS } from '../data/exerciseGuideData'
 
@@ -34,8 +36,8 @@ export default function MuscleMap({
       ? heatmapData[muscleKey]
       : (heatmapData[muscleKey]?.sets || 0)
     if (!val || val <= 0) return null
-    if (val < 4) return 'rgba(253, 210, 9, 0.35)'
-    if (val < 10) return 'rgba(253, 210, 9, 0.65)'
+    if (val < 4) return 'rgba(var(--gold-rgb), 0.35)'
+    if (val < 10) return 'rgba(var(--gold-rgb), 0.65)'
     if (val < 18) return '#fdd209'
     return '#ffe247'
   }
@@ -50,7 +52,7 @@ export default function MuscleMap({
       return 'var(--muscle-active-bg, #fdd209)'
     }
     if (isSecondary(muscleKey)) {
-      return 'var(--muscle-secondary-bg, rgba(253, 210, 9, 0.45))'
+      return 'var(--muscle-secondary-bg, rgba(var(--gold-rgb), 0.45))'
     }
     return 'var(--muscle-inactive-bg, #1e1f24)'
   }
@@ -72,7 +74,7 @@ export default function MuscleMap({
 
   const getFilter = (muscleKey) => {
     if (isSelected(muscleKey)) {
-      return 'drop-shadow(0 0 8px rgba(253, 210, 9, 0.85))'
+      return 'drop-shadow(0 0 8px rgba(var(--gold-rgb), 0.85))'
     }
     if (getHeatmapColor(muscleKey) || isPrimary(muscleKey)) {
       return 'drop-shadow(0 0 5px var(--gold-border))'
@@ -110,7 +112,7 @@ export default function MuscleMap({
       padding: '16px 12px',
       background: 'var(--card-bg, rgba(22, 22, 26, 0.7))',
       borderRadius: 'var(--radius-md, 10px)',
-      border: '1px solid var(--card-border, rgba(255, 255, 255, 0.08))',
+      border: '1px solid var(--card-border, var(--surface-subtle))',
       boxSizing: 'border-box'
     }}>
       {/* Tooltip o Nombre del Músculo */}
@@ -589,7 +591,7 @@ export default function MuscleMap({
           gap: '14px',
           marginTop: '16px',
           paddingTop: '12px',
-          borderTop: '1px solid var(--card-border, rgba(255, 255, 255, 0.08))',
+          borderTop: '1px solid var(--card-border, var(--surface-subtle))',
           width: '100%',
           maxWidth: '380px',
           fontSize: '11px',
@@ -602,11 +604,11 @@ export default function MuscleMap({
                 <span>0 series</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'rgba(253, 210, 9, 0.4)' }} />
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'rgba(var(--gold-rgb), 0.4)' }} />
                 <span>1–5 series</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'rgba(253, 210, 9, 0.7)' }} />
+                <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'rgba(var(--gold-rgb), 0.7)' }} />
                 <span>6–12 series</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>

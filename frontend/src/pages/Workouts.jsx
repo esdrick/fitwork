@@ -1,3 +1,5 @@
+'use client'
+
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '../services/workouts'
@@ -1912,7 +1914,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             transform: 'translateX(-50%)',
             zIndex: 1100,
             background: 'var(--gold)',
-            color: '#09090b',
+            color: 'var(--btn-text)',
             padding: '9px 18px',
             borderRadius: '999px',
             fontWeight: 700,
@@ -1935,7 +1937,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           zIndex: 100,
           margin: '-12px -12px 16px -12px',
           padding: '12px 14px 10px',
-          background: 'rgba(10, 10, 13, 0.88)',
+          background: 'var(--header-bg)',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
           borderBottom: '1px solid var(--card-border)',
@@ -2069,7 +2071,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           {/* Sleek 3px Progress Line */}
           <div style={{
             height: '3px',
-            background: 'rgba(255, 255, 255, 0.06)',
+            background: 'var(--surface-subtle)',
             borderRadius: '999px',
             overflow: 'hidden',
             marginTop: '10px',
@@ -2111,56 +2113,71 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
               return (
                 <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
-                  {/* ── Clean Exercise Header ── */}
-                  <div className="exercise-head">
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                        <span className="exercise-name">{getExerciseName(ex.exercise_id)}</span>
-                        {ex.is_substituted && (
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            background: 'var(--gold-tint)',
-                            color: 'var(--gold)',
-                            border: '1px solid var(--gold-border)',
-                            padding: '1px 7px',
-                            borderRadius: '999px'
+                  {/* ── iOS Clean 2-Row Exercise Header ── */}
+                  <div style={{ marginBottom: '10px' }}>
+                    {/* Row 1: Exercise title + Sets Completed Pill */}
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className="exercise-name" style={{
+                            fontSize: '15px',
+                            fontWeight: 700,
+                            letterSpacing: '-0.2px',
+                            lineHeight: 1.25,
+                            color: 'var(--white)'
                           }}>
-                            <ArrowLeftRight size={9} />
-                            Sustituto
+                            {getExerciseName(ex.exercise_id)}
                           </span>
-                        )}
+                          {ex.is_substituted && (
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              fontSize: '9.5px',
+                              fontWeight: 600,
+                              background: 'var(--gold-tint)',
+                              color: 'var(--gold)',
+                              border: '1px solid var(--gold-border)',
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              whiteSpace: 'nowrap'
+                            }}>
+                              <ArrowLeftRight size={9} />
+                              Sustituto
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      {ex.is_substituted && (
-                        <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span>Original: {getExerciseName(ex.original_exercise_id)}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRevertExercise(ei)}
-                            style={{
-                              background: 'none', border: 'none', color: 'var(--gold)',
-                              fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', padding: 0
-                            }}
-                          >
-                            Restaurar
-                          </button>
-                        </div>
-                      )}
+                      <div className={`sets-count${allDone ? ' done' : ''}`} style={{ flexShrink: 0, marginTop: '1px' }}>
+                        {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                      </div>
+                    </div>
 
-                      {/* Single-line clean metadata spec + PR badge */}
+                    {/* Row 2: Target Spec / PR on Left, Action Toolbar on Right */}
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      marginTop: '5px'
+                    }}>
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '6px',
-                        flexWrap: 'wrap',
                         fontSize: '12px',
                         color: 'var(--gray-400)',
-                        marginTop: '3px',
-                        fontVariantNumeric: 'tabular-nums'
+                        fontVariantNumeric: 'tabular-nums',
+                        minWidth: 0,
+                        overflow: 'hidden',
+                        whiteSpace: 'nowrap',
+                        textOverflow: 'ellipsis'
                       }}>
                         <span>
                           {cardio
@@ -2170,78 +2187,104 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         {!cardio && lastPerf && parseFloat(lastPerf.prWeight) > 0 && (
                           <>
                             <span style={{ color: 'var(--gray-600)' }}>·</span>
-                            <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px' }}>
+                            <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px', whiteSpace: 'nowrap' }}>
                               🏆 PR {lastPerf.prWeight}kg
                             </span>
                           </>
                         )}
                       </div>
-                    </div>
 
-                    {/* Right Compact Action Icons + Progress Pill */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        onClick={() => openSwapModal(ei)}
-                        style={{
-                          width: '30px',
-                          height: '30px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--card-border)',
-                          background: 'var(--surface-subtle)',
-                          color: 'var(--gray-300)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer'
-                        }}
-                        title="Sustituir por otro ejercicio o máquina"
-                      >
-                        <ArrowLeftRight size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeExerciseFromActive(ei)}
-                        style={{
-                          width: '30px',
-                          height: '30px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--card-border)',
-                          background: 'var(--surface-subtle)',
-                          color: 'var(--gray-400)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer'
-                        }}
-                        title="Quitar ejercicio de la sesión"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                      <a
-                        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          width: '30px',
-                          height: '30px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--card-border)',
-                          background: 'var(--surface-subtle)',
-                          color: 'var(--gray-300)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          textDecoration: 'none',
-                        }}
-                        title="Ver técnica en YouTube"
-                      >
-                        <Video size={13} />
-                      </a>
-                      <div className={`sets-count${allDone ? ' done' : ''}`}>
-                        {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                      {/* iOS Action Buttons Toolbar */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => openSwapModal(ei)}
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--card-border)',
+                            background: 'var(--surface-subtle)',
+                            color: 'var(--gray-300)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer'
+                          }}
+                          title="Sustituir por otro ejercicio o máquina"
+                        >
+                          <ArrowLeftRight size={12} />
+                        </button>
+                        <a
+                          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--card-border)',
+                            background: 'var(--surface-subtle)',
+                            color: 'var(--gray-300)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textDecoration: 'none',
+                          }}
+                          title="Ver técnica en YouTube"
+                        >
+                          <Video size={12} />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => removeExerciseFromActive(ei)}
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--card-border)',
+                            background: 'var(--surface-subtle)',
+                            color: 'var(--gray-400)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer'
+                          }}
+                          title="Quitar ejercicio de la sesión"
+                        >
+                          <Trash2 size={12} />
+                        </button>
                       </div>
                     </div>
+
+                    {/* Row 3 (if substituted): Restore notice */}
+                    {ex.is_substituted && (
+                      <div style={{
+                        fontSize: '11px',
+                        color: 'var(--gray-400)',
+                        marginTop: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}>
+                        <span>Original: {getExerciseName(ex.original_exercise_id)}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRevertExercise(ei)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: 'var(--gold)',
+                            fontSize: '11px',
+                            textDecoration: 'underline',
+                            cursor: 'pointer',
+                            padding: 0
+                          }}
+                        >
+                          Restaurar
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* ── Compact 1-Line Progressive Overload Bar ── */}
@@ -2249,7 +2292,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     <div style={{
                       marginBottom: '12px',
                       padding: '7px 10px',
-                      background: 'rgba(255, 255, 255, 0.025)',
+                      background: 'var(--surface-subtle)',
                       border: '1px solid var(--card-border)',
                       borderRadius: '10px',
                       display: 'flex',
@@ -2387,49 +2430,35 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 style={{
                                   background: 'none',
                                   border: 'none',
-                                  padding: '2px 4px',
+                                  padding: '2px 2px',
                                   textAlign: 'left',
                                   cursor: prevSet && !set.completed ? 'pointer' : 'default',
                                   display: 'flex',
                                   alignItems: 'center',
-                                  gap: '5px',
+                                  gap: '3px',
                                   minWidth: 0,
+                                  overflow: 'hidden',
                                   fontVariantNumeric: 'tabular-nums',
                                 }}
                               >
                                 {prevSet ? (
                                   <span style={{
-                                    fontSize: '12.5px',
+                                    fontSize: '12px',
                                     fontWeight: 600,
                                     color: set.completed ? 'var(--gray-500)' : 'var(--gray-300)',
                                     whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
                                   }}>
-                                    {prevSet.weight} <span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span> {prevSet.reps}
+                                    {prevSet.weight}<span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span>{prevSet.reps}
                                   </span>
                                 ) : (
                                   <span style={{ fontSize: '12px', color: 'var(--gray-600)' }}>—</span>
                                 )}
 
-                                {set.rpe && (
-                                  <span style={{
-                                    fontSize: '9.5px',
-                                    fontWeight: 700,
-                                    padding: '1px 5px',
-                                    borderRadius: '4px',
-                                    background: 'var(--surface-subtle)',
-                                    border: '1px solid var(--card-border)',
-                                    color: 'var(--gold)',
-                                    flexShrink: 0,
-                                  }}>
-                                    @{set.rpe}
-                                  </span>
+                                {isNewPR && (
+                                  <span style={{ fontSize: '9px', color: 'var(--gold)', fontWeight: 700, flexShrink: 0 }} title="Nuevo Récord">🏆</span>
                                 )}
-
-                                {isNewPR ? (
-                                  <span style={{ fontSize: '10px', color: 'var(--gold)', fontWeight: 700 }} title="Nuevo Récord Personal">🏆</span>
-                                ) : beatsPrev ? (
-                                  <span style={{ fontSize: '10px', color: 'var(--green)', fontWeight: 700 }} title="Supera la sesión anterior">▲</span>
-                                ) : null}
                               </button>
 
                               {/* 3. Clean Pill Input: KG */}
@@ -2452,7 +2481,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                       : '1px solid var(--card-border)',
                                   background: set.completed
                                     ? 'rgba(0, 0, 0, 0.2)'
-                                    : 'rgba(255, 255, 255, 0.045)',
+                                    : 'var(--surface-subtle)',
                                   color: set.completed ? 'var(--gray-300)' : 'var(--white)',
                                   fontSize: '15px',
                                   fontWeight: 700,
@@ -2483,7 +2512,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                       : '1px solid var(--card-border)',
                                   background: set.completed
                                     ? 'rgba(0, 0, 0, 0.2)'
-                                    : 'rgba(255, 255, 255, 0.045)',
+                                    : 'var(--surface-subtle)',
                                   color: set.completed ? 'var(--gray-300)' : 'var(--white)',
                                   fontSize: '15px',
                                   fontWeight: 700,
@@ -2512,12 +2541,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
-                                gap: '6px',
-                                flexWrap: 'wrap',
-                                padding: '2px 6px 8px',
+                                gap: '8px',
+                                overflowX: 'auto',
+                                WebkitOverflowScrolling: 'touch',
+                                scrollbarWidth: 'none',
+                                padding: '3px 4px 6px',
                               }}>
                                 {/* Quick Weight Step Chips */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
                                   {[-2.5, +1.25, +2.5, +5].map(inc => (
                                     <button
                                       key={inc}
@@ -2545,7 +2576,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 </div>
 
                                 {/* Compact RPE Pills + Optional Delete Set */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
                                   <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', marginRight: '1px' }}>RPE</span>
                                   {['7', '8', '9', '10'].map(rpe => {
                                     const activeRpe = String(set.rpe) === rpe
@@ -2646,7 +2677,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               padding: '13px 16px',
               borderRadius: '12px',
               border: '1.5px dashed var(--gold)',
-              background: 'rgba(253, 210, 9, 0.05)',
+              background: 'rgba(var(--gold-rgb), 0.05)',
               color: 'var(--gold)',
               fontSize: '13px',
               fontWeight: 700,
@@ -2695,7 +2726,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   padding: '9px 12px',
                   borderRadius: '10px',
                   border: swapModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
-                  background: swapModal.makePermanent ? 'rgba(253, 210, 9, 0.12)' : 'var(--surface-subtle)',
+                  background: swapModal.makePermanent ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
                   cursor: 'pointer',
                   marginBottom: '10px',
                   userSelect: 'none',
@@ -2755,7 +2786,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     border: '1px solid',
                     cursor: 'pointer',
                     background: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
-                    color: swapModal.selectedMuscleGroup === '' ? '#000' : 'var(--gray-300)',
+                    color: swapModal.selectedMuscleGroup === '' ? 'var(--btn-text)' : 'var(--gray-300)',
                     borderColor: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
                   }}
                 >
@@ -2777,7 +2808,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         border: '1px solid',
                         cursor: 'pointer',
                         background: isSel ? 'var(--gold)' : 'var(--gray-800)',
-                        color: isSel ? '#000' : 'var(--gray-300)',
+                        color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
                         borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
                       }}
                     >
@@ -2803,7 +2834,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         onClick={() => handleSwapExercise(ex)}
                         style={{
                           padding: '10px 12px',
-                          background: isCurrentlySelected ? 'rgba(253, 210, 9, 0.12)' : 'var(--gray-800)',
+                          background: isCurrentlySelected ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--gray-800)',
                           border: isCurrentlySelected ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
                           borderRadius: 10,
                           cursor: 'pointer',
@@ -2842,8 +2873,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             borderRadius: 6,
                             fontSize: 11,
                             fontWeight: 700,
-                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(253, 210, 9,0.15)',
-                            color: isCurrentlySelected ? '#000' : 'var(--gold)',
+                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(var(--gold-rgb), 0.15)',
+                            color: isCurrentlySelected ? 'var(--btn-text)' : 'var(--gold)',
                             border: '1px solid var(--gold)',
                             cursor: 'pointer',
                             flexShrink: 0
@@ -2888,7 +2919,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   padding: '9px 12px',
                   borderRadius: '10px',
                   border: addExerciseModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
-                  background: addExerciseModal.makePermanent ? 'rgba(253, 210, 9, 0.12)' : 'var(--surface-subtle)',
+                  background: addExerciseModal.makePermanent ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
                   cursor: 'pointer',
                   marginBottom: '10px',
                   userSelect: 'none',
@@ -2948,7 +2979,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     border: '1px solid',
                     cursor: 'pointer',
                     background: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
-                    color: addExerciseModal.selectedMuscleGroup === '' ? '#000' : 'var(--gray-300)',
+                    color: addExerciseModal.selectedMuscleGroup === '' ? 'var(--btn-text)' : 'var(--gray-300)',
                     borderColor: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
                   }}
                 >
@@ -2970,7 +3001,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         border: '1px solid',
                         cursor: 'pointer',
                         background: isSel ? 'var(--gold)' : 'var(--gray-800)',
-                        color: isSel ? '#000' : 'var(--gray-300)',
+                        color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
                         borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
                       }}
                     >
@@ -3034,7 +3065,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             borderRadius: 6,
                             fontSize: 11,
                             fontWeight: 700,
-                            background: 'rgba(253, 210, 9, 0.15)',
+                            background: 'rgba(var(--gold-rgb), 0.15)',
                             color: 'var(--gold)',
                             border: '1px solid var(--gold)',
                             cursor: 'pointer',
@@ -3083,7 +3114,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   className="btn"
                   style={{
                     flex: 2,
-                    background: manualTimerRunning ? 'rgba(253, 210, 9, 0.2)' : 'var(--gold)',
+                    background: manualTimerRunning ? 'rgba(var(--gold-rgb), 0.2)' : 'var(--gold)',
                     color: manualTimerRunning ? 'var(--gold)' : 'var(--black)',
                     display: 'flex',
                     alignItems: 'center',
@@ -3189,7 +3220,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               flex: 1.4,
               background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
               borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
-              color: '#09090b',
+              color: 'var(--btn-text)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -3213,7 +3244,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             width: 'calc(100% - 24px)',
             maxWidth: '440px',
             boxSizing: 'border-box',
-            background: 'rgba(15, 15, 19, 0.96)',
+            background: 'var(--nav-bg)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             border: '1px solid var(--gold-border)',
@@ -3226,7 +3257,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             animation: 'fadeToastIn 0.3s ease'
           }}>
             {/* Progress Line */}
-            <div style={{ height: '3px', background: 'rgba(255,255,255,0.08)', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ height: '3px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
               <div style={{
                 height: '100%',
                 width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,

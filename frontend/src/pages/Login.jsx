@@ -1,3 +1,5 @@
+'use client'
+
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { authService } from '../services/auth'
@@ -254,8 +256,8 @@ export default function Login() {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: 'var(--gold-tint)',
-              border: '1px solid var(--gold-border)',
+              background: 'rgba(var(--gold-rgb), 0.12)',
+              border: '1px solid rgba(var(--gold-rgb), 0.25)',
               marginBottom: '16px',
             }}
           >
@@ -644,4 +646,3 @@ export default function Login() {
     </div>
   )
 }
-
