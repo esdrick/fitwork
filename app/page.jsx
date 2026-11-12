@@ -16,6 +16,7 @@ import CoachChatPage from '@/pages_components/CoachChatPage'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
 import { Dumbbell, Home, Calendar, Apple, Sparkles, Database, RefreshCw, LogOut, ShieldAlert } from 'lucide-react'
+import { useHaptic } from '@/hooks/useHaptic'
 
 function PageSkeleton({ onRefresh }) {
   return (
@@ -255,20 +256,7 @@ function ResetPasswordPage() {
 }
 
 function BottomNavBar({ currentTab, navigateTo }) {
-  const containerRef = useRef(null)
-  const [width, setWidth] = useState(390)
-
-  useEffect(() => {
-    const updateWidth = () => {
-      if (containerRef.current) {
-        const clientW = containerRef.current.clientWidth || containerRef.current.offsetWidth
-        if (clientW > 0) setWidth(clientW)
-      }
-    }
-    updateWidth()
-    window.addEventListener('resize', updateWidth)
-    return () => window.removeEventListener('resize', updateWidth)
-  }, [])
+  const { vibrateTap } = useHaptic()
 
   const leftTabs = [
     { id: 'dashboard', label: 'Inicio', icon: Home },
@@ -281,70 +269,13 @@ function BottomNavBar({ currentTab, navigateTo }) {
   const isCoachActive = currentTab === 'coach'
 
   const handleTabClick = (id) => {
+    vibrateTap?.()
     navigateTo(id)
   }
 
-  // Floating pill geometry with generous raised dome wrapping OVER the center button
-  const W = width || 390
-  const cx = W / 2
-  const topY = 32       // Baseline top edge of side bars
-  const rCorner = 30    // Generous Apple-style corner radius
-  const bumpW = 58      // Smooth dome start half-width
-  const apexY = 2       // Peak of the dome curve (30px above baseline, wrapping OVER the circle)
-  const bottomY = 102   // Bottom edge of floating pill
-
-  // Enclosed floating pill with continuous raised center dome
-  const pathD = `M ${rCorner} ${topY} L ${cx - bumpW} ${topY} C ${cx - 36} ${topY}, ${cx - 30} ${apexY}, ${cx} ${apexY} C ${cx + 30} ${apexY}, ${cx + 36} ${topY}, ${cx + bumpW} ${topY} L ${W - rCorner} ${topY} A ${rCorner} ${rCorner} 0 0 1 ${W} ${topY + rCorner} L ${W} ${bottomY - rCorner} A ${rCorner} ${rCorner} 0 0 1 ${W - rCorner} ${bottomY} L ${rCorner} ${bottomY} A ${rCorner} ${rCorner} 0 0 1 0 ${bottomY - rCorner} L 0 ${topY + rCorner} A ${rCorner} ${rCorner} 0 0 1 ${rCorner} ${topY} Z`
-
-  // Top highlight rim stroke
-  const strokeD = `M 0.5 ${topY + rCorner} A ${rCorner} ${rCorner} 0 0 1 ${rCorner} ${topY + 0.5} L ${cx - bumpW} ${topY + 0.5} C ${cx - 36} ${topY + 0.5}, ${cx - 30} ${apexY + 0.5}, ${cx} ${apexY + 0.5} C ${cx + 30} ${apexY + 0.5}, ${cx + 36} ${topY + 0.5}, ${cx + bumpW} ${topY + 0.5} L ${W - rCorner} ${topY + 0.5} A ${rCorner} ${rCorner} 0 0 1 ${W - 0.5} ${topY + rCorner}`
-
-  // Full subtle border outline
-  const borderD = pathD
-
   return (
     <div className="floating-nav-wrapper">
-      <nav ref={containerRef} className="floating-bottom-nav">
-        {/* SVG curved continuous backdrop with Apple-style frosted glassmorphism */}
-        <svg
-          className="nav-curved-svg"
-          viewBox={`0 0 ${W} ${bottomY + 2}`}
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="nav-grad-dark" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1c1c1e" stopOpacity="0.85" />
-              <stop offset="50%" stopColor="#121214" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#080808" stopOpacity="0.96" />
-            </linearGradient>
-            <linearGradient id="nav-grad-light" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
-              <stop offset="50%" stopColor="#f4f4f5" stopOpacity="0.93" />
-              <stop offset="100%" stopColor="#e4e4e7" stopOpacity="0.96" />
-            </linearGradient>
-            <linearGradient id="nav-stroke-top-dark" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.45)" />
-              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.08)" />
-            </linearGradient>
-            <linearGradient id="nav-stroke-top-light" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.95)" />
-              <stop offset="100%" stopColor="rgba(0, 0, 0, 0.08)" />
-            </linearGradient>
-            <linearGradient id="nav-border-outline-dark" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.16)" />
-              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.04)" />
-            </linearGradient>
-            <linearGradient id="nav-border-outline-light" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(0, 0, 0, 0.08)" />
-              <stop offset="100%" stopColor="rgba(0, 0, 0, 0.03)" />
-            </linearGradient>
-          </defs>
-          <path d={pathD} className="nav-svg-fill" />
-          <path d={borderD} className="nav-svg-border" fill="none" strokeWidth="1" />
-          <path d={strokeD} className="nav-svg-stroke" fill="none" strokeWidth="1.2" />
-        </svg>
-
+      <nav className="floating-bottom-nav">
         <div className="nav-content-row">
           {leftTabs.map(({ id, label, icon: Icon }) => {
             const isActive = currentTab === id
@@ -355,7 +286,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
               >
-                <Icon size={26} strokeWidth={isActive ? 2.4 : 1.8} />
+                <Icon size={24} strokeWidth={isActive ? 2.5 : 1.9} />
                 <span className="nav-tab-label">{label}</span>
               </button>
             )
@@ -382,7 +313,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
               >
-                <Icon size={26} strokeWidth={isActive ? 2.4 : 1.8} />
+                <Icon size={24} strokeWidth={isActive ? 2.5 : 1.9} />
                 <span className="nav-tab-label">{label}</span>
               </button>
             )

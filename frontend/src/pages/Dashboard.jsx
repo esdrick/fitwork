@@ -1037,6 +1037,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                             <YAxis tick={{ fill: '#8e8e99', fontSize: 11 }} axisLine={false} tickLine={false} width={45} />
                             <Tooltip
                               formatter={(value) => [`${value.toLocaleString()} kg`, 'Volumen total']}
+                              cursor={{ fill: 'rgba(253, 210, 9, 0.08)', radius: 6 }}
                               contentStyle={{
                                 backgroundColor: 'var(--gray-900)',
                                 border: '1px solid var(--card-border-hover)',
