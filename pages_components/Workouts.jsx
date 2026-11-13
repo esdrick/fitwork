@@ -1843,57 +1843,68 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
     return (
       <div>
-        <button className="back-btn" onClick={() => setView('list')}><ArrowLeft size={12} /> HISTORIAL</button>
+        <button className="back-btn" onClick={() => setView('list')}><ArrowLeft size={14} /> Historial</button>
         <div className="detail-header">
-          <div>
-            <div className="detail-title">{workoutDetail.routine?.name || 'ENTRENAMIENTO'}</div>
-            <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Clock size={11} />
-                {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
-              </span>
-              {isLongDuration && (
-                <span
-                  style={{
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: '#f87171',
-                    fontSize: '10px',
-                    fontWeight: 700
-                  }}
-                  title="La duración guardada parece corresponder a una sesión desfasada en varios días"
-                >
-                  DESFASADO ({workoutDetail.duration_minutes}m)
+          <div className="detail-header-top">
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="detail-title">{workoutDetail.routine?.name || 'Entrenamiento'}</div>
+              <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Clock size={12} />
+                  {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
                 </span>
-              )}
-              {isToday && <span className="badge done">HOY</span>}
+                {isLongDuration && (
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      background: 'rgba(239, 68, 68, 0.15)',
+                      border: '1px solid rgba(239, 68, 68, 0.35)',
+                      color: '#f87171',
+                      fontSize: '10px',
+                      fontWeight: 700
+                    }}
+                    title="La duración guardada parece corresponder a una sesión desfasada en varios días"
+                  >
+                    DESFASADO ({workoutDetail.duration_minutes}m)
+                  </span>
+                )}
+                {isToday && <span className="badge done">HOY</span>}
+              </div>
+            </div>
+            <div className="detail-right">
+              <div className="detail-count">{totalSets}</div>
+              <div className="detail-count-label">Series</div>
             </div>
           </div>
-          <div className="detail-right">
-            <div className="detail-count">{totalSets}</div>
-            <div className="detail-count-label">SERIES</div>
-            <div className="detail-actions" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: '6px' }}>
-              <button
-                className="btn btn-secondary"
-                style={{ padding: '6px 12px', fontSize: 11, letterSpacing: '0.8px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-                onClick={() => setEditingDurationModal({
-                  isOpen: true,
-                  duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
-                  isSaving: false
-                })}
-                title="Ajustar el tiempo real de este entrenamiento"
-              >
-                <Clock size={12} /> AJUSTAR TIEMPO
-              </button>
-              <button className="btn btn-secondary" style={{padding:'6px 12px',fontSize:11,letterSpacing:'1px'}} onClick={startEditFromDetail}>
-                <Edit2 size={12} /> EDITAR
-              </button>
-              <button className="action-icon delete" onClick={() => deleteWorkout(workoutDetail.id)} title="Eliminar entrenamiento">
-                <Trash2 size={12} />
-              </button>
-            </div>
+          <div className="detail-actions">
+            <button
+              className="btn btn-secondary"
+              style={{ padding: '7px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: '6px', borderRadius: 12 }}
+              onClick={() => setEditingDurationModal({
+                isOpen: true,
+                duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
+                isSaving: false
+              })}
+              title="Ajustar el tiempo real de este entrenamiento"
+            >
+              <Clock size={13} /> Ajustar tiempo
+            </button>
+            <button
+              className="btn btn-secondary"
+              style={{ padding: '7px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: '6px', borderRadius: 12 }}
+              onClick={startEditFromDetail}
+            >
+              <Edit2 size={13} /> Editar
+            </button>
+            <button
+              className="action-icon delete"
+              style={{ marginLeft: 'auto', width: 34, height: 34, borderRadius: 10 }}
+              onClick={() => deleteWorkout(workoutDetail.id)}
+              title="Eliminar entrenamiento"
+            >
+              <Trash2 size={15} />
+            </button>
           </div>
         </div>
 
@@ -1968,7 +1979,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               <div className="summary-val" style={{ color: s.clickable ? 'var(--gold)' : undefined }}>
                 {s.val}
               </div>
-              <div className="summary-label">{s.label}{s.clickable ? ' ✏️' : ''}</div>
+              <div className="summary-label">
+                {s.label}
+                {s.clickable && <Edit2 size={10} />}
+              </div>
             </div>
           ))}
         </div>
