@@ -287,7 +287,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
               >
-                <Icon size={24} strokeWidth={isActive ? 2.5 : 1.9} />
+                <Icon size={26} strokeWidth={isActive ? 2.5 : 1.9} />
                 <span className="nav-tab-label">{label}</span>
               </button>
             )
@@ -301,7 +301,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
               aria-label="FitCoach IA"
               title="FitCoach IA"
             >
-              <Sparkles size={28} strokeWidth={2.4} />
+              <Sparkles size={30} strokeWidth={2.4} />
             </button>
           </div>
 
@@ -314,7 +314,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
               >
-                <Icon size={24} strokeWidth={isActive ? 2.5 : 1.9} />
+                <Icon size={26} strokeWidth={isActive ? 2.5 : 1.9} />
                 <span className="nav-tab-label">{label}</span>
               </button>
             )
