@@ -1327,191 +1327,202 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   border-left: 3px solid var(--gold) !important;
 }
 
-/* ─── MODERN ATHLETIC REST COMPLETE HUD OVERLAY ("LET'S GO!") ───────── */
-@keyframes hudShockwave {
-  0% {
-    transform: scale(0.2);
-    opacity: 0.9;
-    border-width: 8px;
-  }
-  50% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-    border-width: 1px;
-  }
-}
-
-@keyframes hudGlowFlash {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  25% {
-    opacity: 0.85;
-    transform: scale(1.1);
-  }
-  70% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.4);
-  }
-}
-
-@keyframes hudTextBlast {
-  0% {
-    opacity: 0;
-    transform: scale(0.3) rotate(-3deg);
-    filter: blur(8px) brightness(2.5);
-  }
-  22% {
-    opacity: 1;
-    transform: scale(1.12) rotate(1deg);
-    filter: blur(0px) brightness(1.3);
-  }
-  35% {
-    transform: scale(0.98) rotate(0deg);
-    filter: brightness(1.1);
-  }
-  48% {
-    transform: scale(1.02);
-  }
-  75% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: brightness(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.1) translateY(-32px);
-    filter: blur(6px) brightness(1.4);
-  }
-}
-
-@keyframes hudSubtagIn {
-  0% {
-    opacity: 0;
-    transform: translateY(16px) scale(0.8);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(0) scale(1.05);
-  }
-  45% {
-    transform: translateY(0) scale(1);
-  }
-  75% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-20px) scale(0.9);
-  }
-}
-
-.rest-hud-overlay {
+/* ─── MODERN iOS REST TIMER & DYNAMIC ISLAND ALERT ───────────────────── */
+.ios-rest-timer-bar {
   position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  padding: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  z-index: 999;
+  width: calc(100% - 24px);
+  max-width: 440px;
   box-sizing: border-box;
-}
-
-.rest-hud-backdrop {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, rgba(var(--gold-rgb), 0.14) 0%, rgba(0, 0, 0, 0.45) 50%, transparent 80%);
-  animation: hudGlowFlash 1.35s ease-out forwards;
-  pointer-events: none;
-}
-
-.rest-hud-stage {
-  position: relative;
+  background: var(--nav-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 10px 14px 10px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
+  gap: 7px;
+  animation: iosTimerSpringUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="light"] .ios-rest-timer-bar {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+@keyframes iosTimerSpringUp {
+  0% {
+    transform: translateY(16px) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.ios-rest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: rgba(var(--gold-rgb), 0.12);
+  color: var(--gold);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.ios-rest-badge.between {
+  background: rgba(52, 199, 89, 0.14);
+  color: #34C759;
+}
+
+.ios-rest-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--gray-400);
+  display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  width: 100%;
-  max-width: 90vw;
-  animation: hudTextBlast 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  padding: 0;
 }
 
-.rest-hud-shockwave {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  border: 4px solid var(--gold);
-  box-shadow: 0 0 40px var(--gold), inset 0 0 30px var(--gold);
-  animation: hudShockwave 1.1s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
-  pointer-events: none;
+.ios-rest-close-btn:hover,
+.ios-rest-close-btn:active {
+  background: var(--surface);
+  color: var(--text-primary);
+  transform: scale(0.94);
 }
 
-.rest-hud-eyebrow {
+.ios-rest-btn {
+  flex: 1;
+  padding: 7px 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  user-select: none;
+}
+
+.ios-rest-btn:active {
+  transform: scale(0.96);
+}
+
+.ios-rest-btn.active {
+  background: var(--gold-tint);
+  border-color: var(--gold-border);
   color: var(--gold);
-  text-shadow: 0 0 12px rgba(var(--gold-rgb), 0.8);
-  margin-bottom: 2px;
 }
 
-.rest-hud-title {
-  font-family: var(--font-display, 'Bebas Neue', sans-serif);
-  font-size: clamp(54px, 15vw, 86px);
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  line-height: 0.92;
-  margin: 0;
-  padding: 0 10px;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FFF4B8 28%, #FDD209 68%, #E5A500 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 28px rgba(var(--gold-rgb), 0.8)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95));
+/* iOS Dynamic Island / Activity Alert when rest finishes */
+.ios-rest-hud-overlay {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top, 16px));
+  left: 0;
+  right: 0;
+  z-index: 99999;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 16px;
+  box-sizing: border-box;
 }
 
-.rest-hud-subtag {
+.ios-rest-hud-island {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 8px 18px;
-  background: rgba(14, 14, 18, 0.88);
-  border: 1.5px solid rgba(var(--gold-rgb), 0.5);
+  gap: 12px;
+  padding: 9px 18px 9px 12px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--gold-border);
   border-radius: 9999px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(var(--gold-rgb), 0.35);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #FFFFFF;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  max-width: 90vw;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  max-width: 92vw;
   box-sizing: border-box;
-  animation: hudSubtagIn 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: iosIslandSpring 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.rest-hud-subtag span {
+[data-theme="light"] .ios-rest-hud-island {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+@keyframes iosIslandSpring {
+  0% {
+    transform: translateY(-24px) scale(0.85);
+    opacity: 0;
+  }
+  14% {
+    transform: translateY(2px) scale(1.02);
+    opacity: 1;
+  }
+  24% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-16px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+.ios-rest-hud-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(var(--gold-rgb), 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ios-rest-hud-title {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+
+.ios-rest-hud-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-400);
+  margin-top: 1px;
+  letter-spacing: -0.1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 /* ─── DASHBOARD CARDS & RECHARTS (MOBILE-FIRST) ───────────────────────── */

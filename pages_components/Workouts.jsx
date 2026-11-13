@@ -267,11 +267,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             playRestEndAlert()
 
             const phrases = [
-              "LET'S GO!",
-              "¡A DARLE!",
-              "¡A POR TODAS!",
-              "¡CON TODO!",
-              "¡A ROMPERLA!"
+              "¡A por todas!",
+              "¡A darle con todo!",
+              "¡Siguiente serie lista!",
+              "¡A por el récord!",
+              "¡Momento de darlo todo!"
             ]
             const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
             const targetSubtitle = restInfo?.isBetweenExercises && restInfo?.nextExerciseName
@@ -299,7 +299,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     if (!restBurstEffect) return
     const timeout = setTimeout(() => {
       setRestBurstEffect(null)
-    }, 1350)
+    }, 2200)
     return () => clearTimeout(timeout)
   }, [restBurstEffect])
 
@@ -3231,118 +3231,123 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           </button>
         </div>
 
-        {/* Floating Rest Countdown Bar */}
+        {/* Floating Rest Countdown Bar (iOS Style) */}
         {(isRestActive || restSecondsLeft > 0) && (
-          <div style={{
-            position: 'fixed',
-            bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
-            left: 0,
-            right: 0,
-            margin: '0 auto',
-            zIndex: 999,
-            width: 'calc(100% - 24px)',
-            maxWidth: '440px',
-            boxSizing: 'border-box',
-            background: 'var(--nav-bg)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            border: '1px solid var(--gold-border)',
-            borderRadius: '16px',
-            padding: '12px 14px',
-            boxShadow: '0 12px 36px rgba(0, 0, 0, 0.65)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            animation: 'fadeToastIn 0.3s ease'
-          }}>
-            {/* Progress Line */}
-            <div style={{ height: '3px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
-              <div style={{
-                height: '100%',
-                width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
-                background: restSecondsLeft <= 5 ? '#ef4444' : 'var(--gold)',
-                transition: 'width 1s linear, background 0.3s ease'
-              }} />
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  {restInfo?.isBetweenExercises ? (
-                    <span className="rest-between-badge">
-                      <Sparkles size={11} /> ¡Ejercicio completado!
-                    </span>
-                  ) : (
-                    <>
-                      <Timer size={12} />
-                      <span>Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}</span>
-                    </>
-                  )}
-                </div>
-                <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+          <div className="ios-rest-timer-bar">
+            {/* Top Row: Info Badge + Close Button (X in top-right) */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                {restInfo?.isBetweenExercises ? (
+                  <span className="ios-rest-badge between">
+                    <Sparkles size={11} /> ¡Ejercicio completado!
+                  </span>
+                ) : (
+                  <span className="ios-rest-badge">
+                    <Timer size={11} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
+                  </span>
+                )}
+                <span style={{
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: 'var(--text-secondary)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}>
                   {restInfo?.isBetweenExercises && restInfo?.nextExerciseName
                     ? `Siguiente: ${restInfo.nextExerciseName}`
                     : (!restInfo?.isBetweenExercises ? (restInfo?.exerciseName || 'En curso') : (restInfo?.motivationalQuote || ''))
                   }
-                </div>
+                </span>
               </div>
 
-              <div style={{ fontFamily: 'var(--font-body)', fontSize: '24px', fontWeight: 800, color: restSecondsLeft <= 5 ? '#ef4444' : 'var(--white)', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px', flexShrink: 0 }}>
+              {/* Top-Right Close 'X' Button */}
+              <button
+                type="button"
+                className="ios-rest-close-btn"
+                onClick={() => {
+                  setIsRestActive(false)
+                  setRestSecondsLeft(0)
+                }}
+                aria-label="Cerrar reloj"
+                title="Cerrar reloj"
+              >
+                <X size={13} strokeWidth={2.5} />
+              </button>
+            </div>
+
+            {/* Middle Row: Progress Line + Tabular Digits */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', marginTop: '2px' }}>
+              <div style={{ flex: 1, height: '4px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
+                <div style={{
+                  height: '100%',
+                  width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
+                  background: restSecondsLeft <= 5 ? 'var(--danger, #ef4444)' : 'var(--gold)',
+                  borderRadius: '999px',
+                  transition: 'width 1s linear, background 0.3s ease'
+                }} />
+              </div>
+              <div style={{
+                fontFamily: 'var(--font-body)',
+                fontSize: '22px',
+                fontWeight: 700,
+                color: restSecondsLeft <= 5 ? 'var(--danger, #ef4444)' : 'var(--white)',
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '-0.5px',
+                flexShrink: 0
+              }}>
                 {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', paddingTop: '4px' }}>
+            {/* Bottom Row: Compact iOS Controls (No Saltar button) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
               <button
                 type="button"
+                className="ios-rest-btn"
                 onClick={() => setRestSecondsLeft(prev => Math.max(0, prev - 15))}
-                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
                 -15s
               </button>
               <button
                 type="button"
+                className="ios-rest-btn"
                 onClick={() => setRestSecondsLeft(prev => prev + 30)}
-                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--gray-300)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
                 +30s
               </button>
               <button
                 type="button"
+                className={`ios-rest-btn ${isRestActive ? 'active' : ''}`}
                 onClick={() => setIsRestActive(prev => !prev)}
-                style={{ flex: 1, padding: '6px 8px', background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: '8px', color: 'var(--white)', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
               >
-                {isRestActive ? 'Pausar' : 'Seguir'}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setIsRestActive(false); setRestSecondsLeft(0) }}
-                style={{ padding: '6px 12px', background: 'var(--gold-tint)', border: '1px solid var(--gold-border)', borderRadius: '8px', color: 'var(--gold)', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
-              >
-                Saltar
+                {isRestActive ? (
+                  <>
+                    <Pause size={12} style={{ marginRight: '4px' }} /> Pausar
+                  </>
+                ) : (
+                  <>
+                    <Play size={12} style={{ marginRight: '4px' }} /> Seguir
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
 
-        {/* Athletic Center HUD Overlay ("LET'S GO!") */}
+        {/* iOS Dynamic Island / Activity Alert when Rest finishes */}
         {restBurstEffect && (
-          <div key={restBurstEffect.key} className="rest-hud-overlay">
-            <div className="rest-hud-backdrop" />
-            <div className="rest-hud-stage">
-              <div className="rest-hud-shockwave" />
-              <div className="rest-hud-eyebrow">
-                <Zap size={13} color="var(--gold)" fill="var(--gold)" />
-                <span>READY</span>
-                <Zap size={13} color="var(--gold)" fill="var(--gold)" />
+          <div key={restBurstEffect.key} className="ios-rest-hud-overlay">
+            <div className="ios-rest-hud-island">
+              <div className="ios-rest-hud-icon">
+                <Zap size={16} fill="var(--gold)" color="var(--gold)" />
               </div>
-              <h2 className="rest-hud-title">{restBurstEffect.title}</h2>
-              {restBurstEffect.subtitle && (
-                <div className="rest-hud-subtag">
-                  <Flame size={13} color="var(--gold)" />
-                  <span>{restBurstEffect.subtitle}</span>
-                </div>
-              )}
+              <div style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
+                <div className="ios-rest-hud-title">{restBurstEffect.title}</div>
+                {restBurstEffect.subtitle && (
+                  <div className="ios-rest-hud-subtitle">{restBurstEffect.subtitle}</div>
+                )}
+              </div>
             </div>
           </div>
         )}
