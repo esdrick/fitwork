@@ -2876,52 +2876,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 <Check size={17} strokeWidth={set.completed ? 3 : 2.2} />
                               </button>
                             </div>
-
-                            {/* ── Minimalist RPE & Delete Bar ONLY under the Active Target Set ── */}
-                            {isTargetSet && (
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'flex-end',
-                                gap: '6px',
-                                padding: '2px 4px 6px',
-                              }}>
-                                <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', marginRight: '2px' }}>RPE</span>
-                                {['7', '8', '9', '10'].map(rpe => {
-                                  const activeRpe = String(set.rpe) === rpe
-                                  return (
-                                    <button
-                                      key={rpe}
-                                      type="button"
-                                      onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
-                                      style={{
-                                        padding: '3px 8px',
-                                        borderRadius: '8px',
-                                        border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                                        background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
-                                        color: activeRpe ? 'var(--btn-text)' : 'var(--gray-400)',
-                                        fontSize: '11px',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                      }}
-                                      title={`Esfuerzo RPE ${rpe}`}
-                                    >
-                                      {rpe}
-                                    </button>
-                                  )
-                                })}
-                                {sets.length > 1 && (
-                                  <button
-                                    type="button"
-                                    className="exercise-row-remove-btn"
-                                    onClick={() => removeSet(ei, si)}
-                                    title="Eliminar esta serie"
-                                  >
-                                    <Trash2 size={12} />
-                                  </button>
-                                )}
-                              </div>
-                            )}
                           </Fragment>
                         )
                       })}

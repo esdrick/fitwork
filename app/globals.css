@@ -937,9 +937,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 /* Modern Hevy / Strong style active workout set table */
 .exercise-set-header {
   display: grid;
-  grid-template-columns: 24px minmax(42px, 1fr) 98px 90px 34px;
+  grid-template-columns: 24px 46px 1fr 1fr 34px;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 0 2px 6px;
   margin-bottom: 4px;
   border-bottom: 1px solid var(--card-border);
@@ -952,7 +952,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   font-weight: 700;
 }
 .exercise-set-header .col-num { text-align: center; }
-.exercise-set-header .col-prev { text-align: left; padding-left: 2px; }
+.exercise-set-header .col-prev { text-align: center; }
 .exercise-set-header .col-inp { text-align: center; }
 .exercise-set-header .col-act { text-align: center; }
 
@@ -976,9 +976,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 .exercise-row {
   display: grid;
-  grid-template-columns: 24px minmax(42px, 1fr) 98px 90px 34px;
+  grid-template-columns: 24px 46px 1fr 1fr 34px;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 5px 2px;
   border-radius: 12px;
   margin-bottom: 3px;
@@ -993,8 +993,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @media (max-width: 380px) {
   .exercise-set-header,
   .exercise-row {
-    grid-template-columns: 22px minmax(36px, 1fr) 88px 82px 32px;
-    gap: 4px;
+    grid-template-columns: 22px 40px 1fr 1fr 32px;
+    gap: 5px;
     padding-left: 1px;
     padding-right: 1px;
   }
@@ -1004,8 +1004,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   display: flex;
   align-items: center;
   width: 100%;
-  height: 36px;
-  border-radius: 10px;
+  height: 38px;
+  border-radius: 11px;
   background: var(--surface-subtle);
   border: 1px solid var(--card-border);
   overflow: hidden;
@@ -1022,10 +1022,11 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   background: rgba(16, 185, 129, 0.08);
 }
 .ios-stepper-btn {
-  width: 24px;
+  width: 28px;
   height: 100%;
   flex-shrink: 0;
   border: none;
+  border-right: 1px solid var(--card-border);
   background: transparent;
   color: var(--gray-400);
   font-size: 16px;
@@ -1041,6 +1042,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   transition: background 0.12s ease, color 0.12s ease;
 }
 .ios-stepper-btn.plus {
+  border-right: none;
+  border-left: 1px solid var(--card-border);
   color: var(--gold);
   font-weight: 600;
 }
@@ -1059,23 +1062,27 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   border: none;
   background: transparent;
   color: var(--white);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   text-align: center;
-  padding: 0;
+  padding: 0 2px;
   outline: none;
   font-variant-numeric: tabular-nums;
+}
+.ios-stepper-input::placeholder {
+  color: var(--gray-500);
+  opacity: 0.65;
 }
 .ios-stepper.done .ios-stepper-input {
   color: var(--gray-400);
 }
 @media (max-width: 380px) {
   .ios-stepper-btn {
-    width: 21px;
+    width: 24px;
     font-size: 15px;
   }
   .ios-stepper-input {
-    font-size: 13.5px;
+    font-size: 14px;
   }
 }
 .exercise-row-num {
