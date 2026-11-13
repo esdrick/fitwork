@@ -131,6 +131,145 @@ const parseRoutinesHelper = (routinesData) => (routinesData || []).map(r => {
   return { ...r, schedule: {} }
 })
 
+const SwipeableSetRow = ({ canDelete, onDelete, children }) => {
+  const [offset, setOffset] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const gestureRef = useRef({ active: false, startX: 0, startY: 0, baseOffset: 0, lock: null })
+
+  useEffect(() => {
+    if (!canDelete && offset !== 0) setOffset(0)
+  }, [canDelete, offset])
+
+  if (!canDelete) {
+    return <>{children}</>
+  }
+
+  const handlePointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    gestureRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      baseOffset: offset,
+      lock: null,
+    }
+  }
+
+  const handlePointerMove = (e) => {
+    const g = gestureRef.current
+    if (!g.active) return
+    const dx = e.clientX - g.startX
+    const dy = e.clientY - g.startY
+
+    if (!g.lock) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+        g.lock = 'y'
+        g.active = false
+        return
+      }
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        if (g.baseOffset === 0 && dx > 0) {
+          g.lock = 'y'
+          g.active = false
+          return
+        }
+        g.lock = 'x'
+        setDragging(true)
+      } else {
+        return
+      }
+    }
+
+    if (g.lock === 'x') {
+      const next = Math.max(-78, Math.min(0, g.baseOffset + dx))
+      setOffset(next)
+    }
+  }
+
+  const finishGesture = () => {
+    const g = gestureRef.current
+    if (!g.active && g.lock !== 'x') return
+    const wasHorizontal = g.lock === 'x'
+    g.active = false
+    g.lock = null
+    setDragging(false)
+    if (wasHorizontal) {
+      setOffset(cur => (cur < -34 ? -74 : 0))
+    }
+  }
+
+  const showAction = dragging || offset < 0
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        borderRadius: '12px',
+        touchAction: 'pan-y',
+      }}
+    >
+      {showAction && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            setOffset(0)
+            onDelete?.()
+          }}
+          aria-label="Eliminar serie"
+          style={{
+            position: 'absolute',
+            top: '2px',
+            right: 0,
+            bottom: '4px',
+            width: '70px',
+            border: 'none',
+            borderRadius: '10px',
+            background: '#FF3B30',
+            color: '#FFFFFF',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '2px',
+            fontSize: '10.5px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            opacity: Math.min(1, Math.max(0.15, -offset / 28)),
+          }}
+        >
+          <Trash2 size={14} strokeWidth={2.2} />
+          <span>Eliminar</span>
+        </button>
+      )}
+
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishGesture}
+        onPointerCancel={finishGesture}
+        onClickCapture={(e) => {
+          if (offset < 0 && !dragging) {
+            e.stopPropagation()
+            e.preventDefault()
+            setOffset(0)
+          }
+        }}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          background: showAction ? 'var(--card-bg)' : 'transparent',
+          transform: offset !== 0 ? `translateX(${offset}px)` : 'none',
+          transition: dragging ? 'none' : 'transform 0.22s cubic-bezier(0.25, 1, 0.5, 1)',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }) {
   const { user } = useAuth()
@@ -2770,6 +2909,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
                         return (
                           <Fragment key={si}>
+                            <SwipeableSetRow
+                              canDelete={sets.length > 1}
+                              onDelete={() => {
+                                haptic('medium')
+                                removeSet(ei, si)
+                              }}
+                            >
                             <div className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}>
                               {/* 1. Set Number Badge */}
                               <div
@@ -2921,11 +3067,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 <Check size={17} strokeWidth={set.completed ? 3 : 2.2} />
                               </button>
                             </div>
+                            </SwipeableSetRow>
                           </Fragment>
                         )
                       })}
 
-                      {/* ── Exercise Card Footer: Add Set + Remove Set + Replicate Set 1 ── */}
+                      {/* ── Exercise Card Footer: Add Set + Replicate Set 1 ── */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
                         {sets.length >= 10 ? (
                           <div className="add-set add-set-limit" style={{ marginTop: 0, flex: 1 }}>
@@ -2939,30 +3086,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             onClick={() => addSet(ei)}
                           >
                             + Añadir serie
-                          </button>
-                        )}
-
-                        {sets.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeSet(ei, sets.length - 1)}
-                            style={{
-                              padding: '9px 10px',
-                              borderRadius: '10px',
-                              border: '1px solid var(--card-border)',
-                              background: 'var(--surface-subtle)',
-                              color: 'var(--gray-400)',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              whiteSpace: 'nowrap',
-                            }}
-                            title="Quitar la última serie"
-                          >
-                            <Trash2 size={12} /> Quitar
                           </button>
                         )}
 
