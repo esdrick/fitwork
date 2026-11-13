@@ -107,39 +107,45 @@ class WorkoutService:
             return None
 
         # Update scalar fields; preserve id and date
-        workout.notes = workout_data.notes
-        workout.duration_minutes = workout_data.duration_minutes
-        workout.routine_id = workout_data.routine_id
+        if workout_data.notes is not None:
+            workout.notes = workout_data.notes
+        if workout_data.duration_minutes is not None:
+            workout.duration_minutes = workout_data.duration_minutes
+        if workout_data.routine_id is not None:
+            workout.routine_id = workout_data.routine_id
+        if workout_data.date is not None:
+            workout.date = workout_data.date
 
-        # Drop existing exercises — cascade delete-orphan handles their sets
-        for ex in list(workout.exercises):
-            await self.db.delete(ex)
-        await self.db.flush()
-
-        # Re-create exercises and sets
-        for ex_data in workout_data.exercises:
-            workout_exercise = WorkoutExercise(
-                workout_id=workout.id,
-                exercise_id=ex_data.exercise_id,
-                order=ex_data.order
-            )
-            self.db.add(workout_exercise)
+        if workout_data.exercises is not None:
+            # Drop existing exercises — cascade delete-orphan handles their sets
+            for ex in list(workout.exercises):
+                await self.db.delete(ex)
             await self.db.flush()
 
-            for set_data in ex_data.sets:
-                set_obj = Set(
-                    workout_exercise_id=workout_exercise.id,
-                    reps=set_data.reps,
-                    weight=set_data.weight,
-                    duration_seconds=set_data.duration_seconds,
-                    distance_meters=set_data.distance_meters,
-                    calories=set_data.calories,
-                    rest_seconds=set_data.rest_seconds,
-                    rounds=set_data.rounds,
-                    rpe=set_data.rpe,
-                    notes=set_data.notes
+            # Re-create exercises and sets
+            for ex_data in workout_data.exercises:
+                workout_exercise = WorkoutExercise(
+                    workout_id=workout.id,
+                    exercise_id=ex_data.exercise_id,
+                    order=ex_data.order
                 )
-                self.db.add(set_obj)
+                self.db.add(workout_exercise)
+                await self.db.flush()
+
+                for set_data in ex_data.sets:
+                    set_obj = Set(
+                        workout_exercise_id=workout_exercise.id,
+                        reps=set_data.reps,
+                        weight=set_data.weight,
+                        duration_seconds=set_data.duration_seconds,
+                        distance_meters=set_data.distance_meters,
+                        calories=set_data.calories,
+                        rest_seconds=set_data.rest_seconds,
+                        rounds=set_data.rounds,
+                        rpe=set_data.rpe,
+                        notes=set_data.notes
+                    )
+                    self.db.add(set_obj)
 
         await self.db.commit()
 

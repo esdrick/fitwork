@@ -56,7 +56,7 @@ class WorkoutCreate(BaseModel):
     date: Optional[datetime] = None
     notes: Optional[str] = None
     duration_minutes: Optional[int] = None
-    exercises: List[WorkoutExerciseCreate]
+    exercises: Optional[List[WorkoutExerciseCreate]] = None
 
 
 class WorkoutResponse(BaseModel):

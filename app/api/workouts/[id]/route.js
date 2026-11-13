@@ -28,6 +28,10 @@ export async function PUT(req, { params }) {
   return NextResponse.json(updated)
 }
 
+export async function PATCH(req, { params }) {
+  return PUT(req, { params })
+}
+
 export async function DELETE(req, { params }) {
   const { id } = await params
   const user = await getCurrentUser(req)

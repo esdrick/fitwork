@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { authService } from '../services/auth'
-import { Dumbbell, Loader2, KeyRound, Mail, ArrowLeft, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Dumbbell, Loader2, KeyRound, Mail, ArrowLeft, RefreshCw, ShieldCheck, Eye, EyeOff } from 'lucide-react'
 
 export default function Login() {
   const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot' | 'verify_signup_otp' | 'verify_reset_otp'
@@ -16,6 +16,7 @@ export default function Login() {
     new_password: '',
     confirm_new_password: '',
   })
+  const [showPassword, setShowPassword] = useState(false)
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '', '', ''])
   const otpInputsRef = useRef([])
   const [resendTimer, setResendTimer] = useState(0)
@@ -237,16 +238,19 @@ export default function Login() {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         background: 'var(--black)',
-        padding: '20px',
+        padding: '24px 20px',
+        paddingTop: 'max(24px, env(safe-area-inset-top, 24px))',
+        paddingBottom: 'max(24px, env(safe-area-inset-bottom, 24px))',
       }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: '420px' }}>
-        {/* Header / Logo */}
+      <div style={{ width: '100%', maxWidth: '380px' }}>
+        {/* Header / App Icon & Title */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <div
             style={{
@@ -255,8 +259,8 @@ export default function Login() {
               justifyContent: 'center',
               width: '64px',
               height: '64px',
-              borderRadius: '50%',
-              background: 'rgba(var(--gold-rgb), 0.12)',
+              borderRadius: '18px',
+              background: 'linear-gradient(145deg, rgba(var(--gold-rgb), 0.18), rgba(var(--gold-rgb), 0.06))',
               border: '1px solid rgba(var(--gold-rgb), 0.25)',
               marginBottom: '16px',
             }}
@@ -269,42 +273,35 @@ export default function Login() {
               <Dumbbell style={{ width: '28px', height: '28px', color: 'var(--gold)' }} />
             )}
           </div>
-          <div
+          <h1
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '26px',
+              fontSize: '30px',
               fontWeight: 800,
-              letterSpacing: '-0.5px',
+              letterSpacing: '-0.6px',
               color: 'var(--white)',
+              lineHeight: 1.1,
+              margin: 0,
             }}
           >
             FitWork
-          </div>
-          <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginTop: '6px' }}>
+          </h1>
+          <p style={{ fontSize: '14.5px', color: 'var(--gray-400)', marginTop: '6px', letterSpacing: '-0.1px' }}>
             {mode === 'verify_signup_otp'
-              ? 'Verificación de Seguridad'
+              ? 'Verificación de seguridad'
               : mode === 'verify_reset_otp'
-              ? 'Restablecer Contraseña'
+              ? 'Restablecer contraseña'
               : mode === 'forgot'
-              ? 'Recuperar Cuenta'
+              ? 'Recuperar cuenta'
               : isLogin
-              ? 'Bienvenido de vuelta'
-              : 'Crea tu cuenta'}
+              ? 'Inicia sesión para continuar'
+              : 'Crea tu cuenta personal'}
           </p>
         </div>
 
-        {/* Tabs de Login / Registro */}
+        {/* Native iOS Segmented Picker */}
         {!isOtpMode && mode !== 'forgot' && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              background: 'var(--gray-800)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '3px',
-              marginBottom: '24px',
-            }}
-          >
+          <div className="ios-segmented" style={{ marginBottom: '20px' }}>
             {[
               ['login', 'Acceder'],
               ['register', 'Registrarse'],
@@ -313,20 +310,9 @@ export default function Login() {
               return (
                 <button
                   key={m}
+                  type="button"
                   onClick={() => switchMode(m)}
-                  style={{
-                    padding: '9px',
-                    border: 'none',
-                    borderRadius: 'var(--radius-sm)',
-                    background: active ? 'var(--gray-900)' : 'transparent',
-                    color: active ? 'var(--white)' : 'var(--gray-500)',
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '13px',
-                    fontWeight: active ? 500 : 400,
-                    cursor: 'pointer',
-                    transition: 'all var(--transition)',
-                    borderBottom: active ? '1px solid var(--gold)' : '1px solid transparent',
-                  }}
+                  className={`ios-segmented-btn ${active ? 'active' : ''}`}
                 >
                   {label}
                 </button>
@@ -335,63 +321,66 @@ export default function Login() {
           </div>
         )}
 
-        {/* Botón Volver para Forgot / OTP */}
+        {/* Back link for Forgot / OTP */}
         {(isOtpMode || mode === 'forgot') && (
-          <div style={{ marginBottom: '20px' }}>
+          <div style={{ marginBottom: '16px' }}>
             <button
+              type="button"
               onClick={() => switchMode(mode === 'verify_signup_otp' ? 'register' : 'login')}
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--gray-400)',
-                fontSize: '12px',
+                color: 'var(--gold)',
+                fontSize: '14px',
+                fontWeight: 500,
                 cursor: 'pointer',
                 padding: 0,
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '5px',
               }}
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={16} />
               {mode === 'verify_signup_otp' ? 'Volver al registro' : 'Volver a iniciar sesión'}
             </button>
           </div>
         )}
 
-        {/* Mensaje Informativo */}
+        {/* Info Banner */}
         {info && (
           <div
             style={{
-              marginBottom: '20px',
+              marginBottom: '16px',
               padding: '12px 14px',
-              borderRadius: 'var(--radius-sm)',
+              borderRadius: '14px',
               background: 'rgba(59,130,246,0.10)',
-              border: '1px solid rgba(59,130,246,0.30)',
+              border: '1px solid rgba(59,130,246,0.28)',
               color: '#93c5fd',
               fontSize: '13px',
-              lineHeight: '1.5',
+              lineHeight: '1.45',
               display: 'flex',
               alignItems: 'flex-start',
               gap: '8px',
             }}
           >
-            <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <ShieldCheck size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
             <span>{info}</span>
           </div>
         )}
 
-        {/* Mensaje de Error */}
+        {/* Error Banner */}
         {error && (
-          <div className="error" style={{ marginBottom: '20px' }}>
-            <span>{error}</span>
+          <div className="error" style={{ marginBottom: '16px', borderRadius: '14px' }}>
+            <span style={{ fontSize: '13px' }}>{error}</span>
             <button
+              type="button"
               onClick={() => setError('')}
               style={{
                 background: 'none',
                 border: 'none',
                 color: 'inherit',
                 cursor: 'pointer',
-                fontSize: '12px',
+                fontSize: '13px',
                 marginLeft: '8px',
               }}
             >
@@ -400,11 +389,11 @@ export default function Login() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* ==================== VISTA: OTP (REGISTRO O RESET) ==================== */}
           {isOtpMode ? (
             <div>
-              <p style={{ fontSize: '13px', color: 'var(--gray-300)', textAlign: 'center', marginBottom: '16px' }}>
+              <p style={{ fontSize: '13.5px', color: 'var(--gray-300)', textAlign: 'center', marginBottom: '16px', lineHeight: 1.4 }}>
                 Ingresa el código PIN que enviamos a{' '}
                 <strong style={{ color: 'var(--gold)' }}>{formData.email}</strong>
               </p>
@@ -434,11 +423,11 @@ export default function Login() {
                       width: '38px',
                       height: '48px',
                       fontSize: '20px',
-                      fontWeight: 600,
+                      fontWeight: 700,
                       textAlign: 'center',
                       background: 'var(--gray-900)',
-                      border: digit ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                      borderRadius: 'var(--radius-sm)',
+                      border: digit ? '1.5px solid var(--gold)' : '1px solid var(--card-border)',
+                      borderRadius: '12px',
                       color: 'var(--white)',
                       outline: 'none',
                       transition: 'border-color 0.2s',
@@ -450,28 +439,28 @@ export default function Login() {
 
               {/* Campos de nueva contraseña si es recuperación */}
               {mode === 'verify_reset_otp' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '14px' }}>
-                  <div>
-                    <label className="label">Nueva Contraseña</label>
+                <div className="ios-login-group" style={{ marginTop: '14px' }}>
+                  <div className="ios-login-row">
+                    <label className="ios-login-label">Nueva contraseña</label>
                     <input
                       type="password"
                       name="new_password"
                       value={formData.new_password}
                       onChange={handleChange}
-                      className="input"
+                      className="ios-login-input"
                       placeholder="••••••••"
                       autoComplete="new-password"
                       required
                     />
                   </div>
-                  <div>
-                    <label className="label">Confirmar Nueva Contraseña</label>
+                  <div className="ios-login-row">
+                    <label className="ios-login-label">Confirmar nueva contraseña</label>
                     <input
                       type="password"
                       name="confirm_new_password"
                       value={formData.confirm_new_password}
                       onChange={handleChange}
-                      className="input"
+                      className="ios-login-input"
                       placeholder="••••••••"
                       autoComplete="new-password"
                       required
@@ -481,7 +470,7 @@ export default function Login() {
               )}
 
               {/* Botón Reenviar Código */}
-              <div style={{ textAlign: 'center', marginTop: '14px', marginBottom: '8px' }}>
+              <div style={{ textAlign: 'center', marginTop: '14px', marginBottom: '4px' }}>
                 <button
                   type="button"
                   onClick={handleResendCode}
@@ -490,14 +479,15 @@ export default function Login() {
                     background: 'none',
                     border: 'none',
                     color: resendTimer > 0 ? 'var(--gray-500)' : 'var(--gold)',
-                    fontSize: '12px',
+                    fontSize: '13px',
+                    fontWeight: 500,
                     cursor: resendTimer > 0 ? 'default' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '5px',
                   }}
                 >
-                  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+                  <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                   {resendTimer > 0
                     ? `Reenviar código en ${resendTimer}s`
                     : '¿No recibiste el código? Reenviar'}
@@ -505,108 +495,142 @@ export default function Login() {
               </div>
             </div>
           ) : (
-            /* ==================== VISTA: FORMULARIO NORMAL ==================== */
-            <>
-              <div>
-                <label className="label">Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="input"
-                  placeholder="tu@email.com"
-                  autoComplete="email"
-                  required
-                />
+            /* ==================== VISTA: FORMULARIO INSET GROUPED iOS ==================== */
+            <div>
+              <div className="ios-login-group">
+                <div className="ios-login-row">
+                  <label className="ios-login-label">Correo electrónico</label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    className="ios-login-input"
+                    placeholder="nombre@ejemplo.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+
+                {mode === 'register' && (
+                  <div className="ios-login-row">
+                    <label className="ios-login-label">Nombre completo</label>
+                    <input
+                      type="text"
+                      name="full_name"
+                      value={formData.full_name}
+                      onChange={handleChange}
+                      className="ios-login-input"
+                      placeholder="Tu nombre"
+                    />
+                  </div>
+                )}
+
+                {mode !== 'forgot' && (
+                  <div className="ios-login-row" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <label className="ios-login-label">Contraseña</label>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        name="password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        className="ios-login-input"
+                        placeholder="••••••••"
+                        autoComplete={isLogin ? 'current-password' : 'new-password'}
+                        required
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--gray-400)',
+                        cursor: 'pointer',
+                        padding: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                )}
+
+                {mode === 'register' && (
+                  <div className="ios-login-row">
+                    <label className="ios-login-label">Confirmar contraseña</label>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      name="confirm_password"
+                      value={formData.confirm_password}
+                      onChange={handleChange}
+                      className="ios-login-input"
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      required
+                    />
+                  </div>
+                )}
               </div>
 
-              {mode === 'register' && (
-                <div>
-                  <label className="label">Nombre completo</label>
-                  <input
-                    type="text"
-                    name="full_name"
-                    value={formData.full_name}
-                    onChange={handleChange}
-                    className="input"
-                    placeholder="Juan Pérez"
-                  />
-                </div>
-              )}
-
-              {mode !== 'forgot' && (
-                <div>
-                  <label className="label">Contraseña</label>
-                  <input
-                    type="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    className="input"
-                    placeholder="••••••••"
-                    autoComplete={isLogin ? 'current-password' : 'new-password'}
-                    required
-                  />
-                </div>
-              )}
-
-              {mode === 'register' && (
-                <div>
-                  <label className="label">Confirmar contraseña</label>
-                  <input
-                    type="password"
-                    name="confirm_password"
-                    value={formData.confirm_password}
-                    onChange={handleChange}
-                    className="input"
-                    placeholder="••••••••"
-                    autoComplete="new-password"
-                    required
-                  />
-                  {formData.confirm_password &&
-                    formData.password !== formData.confirm_password && (
-                      <p style={{ fontSize: '11px', color: 'var(--red)', marginTop: '4px' }}>
-                        Las contraseñas no coinciden
-                      </p>
-                    )}
-                </div>
-              )}
-            </>
+              {mode === 'register' &&
+                formData.confirm_password &&
+                formData.password !== formData.confirm_password && (
+                  <p style={{ fontSize: '12px', color: 'var(--red)', marginTop: '8px', paddingLeft: '4px' }}>
+                    Las contraseñas no coinciden
+                  </p>
+                )}
+            </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
             className="btn"
-            style={{ width: '100%', marginTop: '8px' }}
+            style={{
+              width: '100%',
+              height: '50px',
+              borderRadius: '14px',
+              fontSize: '15.5px',
+              fontWeight: 600,
+              letterSpacing: '-0.2px',
+              marginTop: '2px',
+            }}
           >
             {loading ? (
               <Loader2 style={{ width: '18px', height: '18px', animation: 'spin 1s linear infinite' }} />
             ) : mode === 'verify_signup_otp' ? (
-              'Verificar y Activar Cuenta'
+              'Verificar y activar cuenta'
             ) : mode === 'verify_reset_otp' ? (
-              'Guardar Nueva Contraseña'
+              'Guardar nueva contraseña'
             ) : mode === 'login' ? (
-              'Iniciar Sesión'
+              'Iniciar sesión'
             ) : mode === 'register' ? (
-              'Crear Cuenta'
+              'Crear cuenta'
             ) : (
-              'Enviar Código PIN'
+              'Enviar código PIN'
             )}
           </button>
         </form>
 
         {/* Link Olvidaste Contraseña */}
         {isLogin && (
-          <div style={{ textAlign: 'center', marginTop: '14px' }}>
+          <div style={{ textAlign: 'center', marginTop: '18px' }}>
             <button
+              type="button"
               onClick={() => switchMode('forgot')}
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--gray-500)',
-                fontSize: '12px',
+                color: 'var(--gold)',
+                fontSize: '13.5px',
+                fontWeight: 500,
                 cursor: 'pointer',
                 padding: 0,
               }}
@@ -621,22 +645,23 @@ export default function Login() {
           <p
             style={{
               textAlign: 'center',
-              marginTop: '14px',
-              fontSize: '12px',
-              color: 'var(--gray-500)',
+              marginTop: '16px',
+              fontSize: '13.5px',
+              color: 'var(--gray-400)',
             }}
           >
             {isLogin ? '¿No tienes cuenta? ' : '¿Ya tienes cuenta? '}
             <button
+              type="button"
               onClick={() => switchMode(isLogin ? 'register' : 'login')}
               style={{
                 background: 'none',
                 border: 'none',
                 color: 'var(--gold)',
-                fontSize: '12px',
+                fontSize: '13.5px',
                 cursor: 'pointer',
                 padding: 0,
-                fontWeight: 500,
+                fontWeight: 600,
               }}
             >
               {isLogin ? 'Regístrate' : 'Inicia sesión'}
