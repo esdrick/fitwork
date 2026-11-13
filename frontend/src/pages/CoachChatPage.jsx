@@ -97,8 +97,8 @@ function MessageBubble({ msg }) {
         maxWidth: '78%',
         padding: '11px 15px',
         borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-        background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-800)',
-        border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
+        background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-900)',
+        border: isUser ? 'none' : isError ? '1px solid rgba(192,57,43,0.3)' : '1px solid var(--card-border)',
         color: isUser ? 'var(--black)' : 'var(--white)',
         fontSize: '14px',
         lineHeight: '1.6',
@@ -227,7 +227,7 @@ function TypingIndicator() {
       </div>
       <div style={{
         padding: '13px 16px', borderRadius: '18px 18px 18px 4px',
-        background: 'var(--gray-800)', display: 'flex', gap: '5px', alignItems: 'center',
+        background: 'var(--gray-900)', border: '1px solid var(--card-border)', display: 'flex', gap: '5px', alignItems: 'center',
       }}>
         {[0, 1, 2].map((i) => (
           <span key={i} style={{
