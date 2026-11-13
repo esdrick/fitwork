@@ -228,6 +228,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     isOpen: false,
     data: null
   })
+  const [editingDurationModal, setEditingDurationModal] = useState({
+    isOpen: false,
+    duration: 60,
+    isSaving: false
+  })
 
   const playRestEndAlert = () => {
     try {
@@ -557,7 +562,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const startEditFromDetail = async () => {
     if (!workoutDetail || !selectedRoutine) return
     const workoutDate = new Date(workoutDetail.date)
-    if (workoutDate.toDateString() !== new Date().toDateString()) { setError('Solo puedes editar entrenamientos de hoy'); return }
     const workoutDayOfWeek = getDayOfWeek(workoutDate)
     const todayEx = selectedRoutine.schedule?.[workoutDayOfWeek] || []
     setWorkoutTargetDate(workoutDate)
@@ -1290,7 +1294,40 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return
     }
 
-    const duration = workoutStartTime ? Math.max(1, Math.round((new Date() - workoutStartTime) / 60000)) : (activeWorkout?.duration_minutes || 0)
+    // Smart duration calculation to prevent multi-day / abnormal session times
+    let rawElapsed = 0
+    if (workoutStartTime) {
+      const ms = new Date().getTime() - new Date(workoutStartTime).getTime()
+      rawElapsed = Math.max(1, Math.round(ms / 60000))
+    }
+
+    const isDifferentDay = workoutStartTime && new Date(workoutStartTime).toDateString() !== new Date().toDateString()
+    const isDesfasadoOrOvernight = rawElapsed > 180 || isDifferentDay
+
+    let duration = 0
+    let wasDurationAdjusted = false
+
+    if (isEditing && !workoutStartTime) {
+      duration = activeWorkout?.duration_minutes || 60
+    } else if (isDesfasadoOrOvernight) {
+      // Estimate realistic routine duration based on exercises & completed sets
+      let estimated = 0
+      exercisesToSave.forEach((ex, i) => {
+        const sets = exerciseSets[i] || []
+        if (isCardioEx(ex.exercise_id)) {
+          estimated += parseInt(sets[0]?.duration_minutes || ex.duration_minutes || 30, 10) || 30
+        } else {
+          const completedCount = sets.filter(s => s.completed).length
+          const count = completedCount > 0 ? completedCount : (parseInt(ex.sets, 10) || 3)
+          estimated += Math.round(count * 2.5)
+        }
+      })
+      duration = Math.min(120, Math.max(30, estimated || 60))
+      wasDurationAdjusted = true
+    } else {
+      duration = rawElapsed > 0 ? rawElapsed : (activeWorkout?.duration_minutes || 60)
+    }
+
     const currentWeekCount = (workouts || []).length + (isEditing ? 0 : 1)
 
     setWorkoutSummaryModal({
@@ -1298,6 +1335,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       data: {
         routineName: selectedRoutine?.name || 'Entrenamiento',
         durationMinutes: duration,
+        wasDurationAdjusted,
+        rawElapsed,
         totalVolumeKg: totalVolKg,
         totalSets: totalSetsCount,
         completedSets: totalCompletedSets,
@@ -1309,7 +1348,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     })
   }
 
-  const saveWorkout = async () => {
+  const saveWorkout = async (customDuration) => {
     const targetDate = workoutTargetDate || new Date()
     const targetDay = getDayOfWeek(targetDate)
     const isEditing = activeWorkout?.id != null
@@ -1333,14 +1372,33 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     if (!wkExercises.length) { setError('Completa al menos un set para guardar'); return }
     setSaving(true)
     try {
-      const duration = workoutStartTime ? Math.round((new Date() - workoutStartTime) / 60000) : (activeWorkout?.duration_minutes || 0)
-      if (isEditing) await workoutService.update(activeWorkout.id, { routine_id: selectedRoutine.id, duration_minutes: duration, exercises: wkExercises })
-      else await workoutService.create({
-        routine_id: selectedRoutine.id,
-        duration_minutes: duration,
-        exercises: wkExercises,
-        ...(workoutTargetDate && { date: toLocalISOString(workoutTargetDate) })
-      })
+      let finalDuration = 60
+      if (typeof customDuration === 'number' && customDuration > 0) {
+        finalDuration = customDuration
+      } else if (workoutSummaryModal.data?.durationMinutes) {
+        finalDuration = workoutSummaryModal.data.durationMinutes
+      } else if (workoutStartTime) {
+        const elapsed = Math.round((new Date() - workoutStartTime) / 60000)
+        finalDuration = elapsed > 180 ? 60 : Math.max(1, elapsed)
+      } else {
+        finalDuration = activeWorkout?.duration_minutes || 60
+      }
+
+      if (isEditing) {
+        await workoutService.update(activeWorkout.id, {
+          routine_id: selectedRoutine.id,
+          duration_minutes: finalDuration,
+          exercises: wkExercises,
+          date: activeWorkout.date || toLocalISOString(targetDate)
+        })
+      } else {
+        await workoutService.create({
+          routine_id: selectedRoutine.id,
+          duration_minutes: finalDuration,
+          exercises: wkExercises,
+          ...(workoutTargetDate && { date: toLocalISOString(workoutTargetDate) })
+        })
+      }
       const dateKey = (workoutTargetDate || new Date()).toDateString()
       setSavedProgressMap(prev => {
         const next = { ...prev }
@@ -1749,11 +1807,38 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     )
   }
 
+  const handleSaveDurationEdit = async (newDuration) => {
+    if (!workoutDetail) return
+    const mins = parseInt(newDuration, 10)
+    if (isNaN(mins) || mins <= 0) {
+      setError('Por favor introduce una duración válida en minutos')
+      return
+    }
+    setEditingDurationModal(prev => ({ ...prev, isSaving: true }))
+    try {
+      await workoutService.update(workoutDetail.id, {
+        duration_minutes: mins,
+        date: workoutDetail.date
+      })
+      setWorkoutDetail(prev => prev ? ({ ...prev, duration_minutes: mins }) : null)
+      setWorkouts(prev => prev.map(w => w.id === workoutDetail.id ? { ...w, duration_minutes: mins } : w))
+      cacheSet('workouts_w' + weekOffset, null)
+      cacheSet('all_workouts_history', null)
+      await loadData(false, true)
+      setEditingDurationModal({ isOpen: false, duration: 60, isSaving: false })
+      showActiveToast(`Duración actualizada a ${mins} min`)
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Error al actualizar duración')
+      setEditingDurationModal(prev => ({ ...prev, isSaving: false }))
+    }
+  }
+
   // ── RENDER DETAIL ─────────────────────────────────────────────────────────
   const renderDetailView = () => {
     if (loadingDetail) return <div className="loading"><RotateCcw size={28} /></div>
     if (!workoutDetail) return null
     const isToday = new Date(workoutDetail.date).toDateString() === new Date().toDateString()
+    const isLongDuration = (workoutDetail.duration_minutes || 0) > 180
     const totalSets = workoutDetail.exercises?.reduce((a,ex) => a + (ex.sets?.length||0), 0)
 
     return (
@@ -1762,25 +1847,53 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         <div className="detail-header">
           <div>
             <div className="detail-title">{workoutDetail.routine?.name || 'ENTRENAMIENTO'}</div>
-            <div className="detail-date">
-              <Clock size={11} />
-              {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
-              {isToday && <span className="badge done" style={{marginLeft:8}}>HOY</span>}
+            <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Clock size={11} />
+                {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
+              </span>
+              {isLongDuration && (
+                <span
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    background: 'rgba(239, 68, 68, 0.15)',
+                    border: '1px solid rgba(239, 68, 68, 0.35)',
+                    color: '#f87171',
+                    fontSize: '10px',
+                    fontWeight: 700
+                  }}
+                  title="La duración guardada parece corresponder a una sesión desfasada en varios días"
+                >
+                  DESFASADO ({workoutDetail.duration_minutes}m)
+                </span>
+              )}
+              {isToday && <span className="badge done">HOY</span>}
             </div>
           </div>
           <div className="detail-right">
             <div className="detail-count">{totalSets}</div>
             <div className="detail-count-label">SERIES</div>
-            {isToday && (
-              <div className="detail-actions">
-                <button className="btn btn-secondary" style={{padding:'6px 14px',fontSize:12,letterSpacing:'1.5px'}} onClick={startEditFromDetail}>
-                  <Edit2 size={12} /> EDITAR
-                </button>
-                <button className="action-icon delete" onClick={() => deleteWorkout(workoutDetail.id)}>
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            )}
+            <div className="detail-actions" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: '6px' }}>
+              <button
+                className="btn btn-secondary"
+                style={{ padding: '6px 12px', fontSize: 11, letterSpacing: '0.8px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                onClick={() => setEditingDurationModal({
+                  isOpen: true,
+                  duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
+                  isSaving: false
+                })}
+                title="Ajustar el tiempo real de este entrenamiento"
+              >
+                <Clock size={12} /> AJUSTAR TIEMPO
+              </button>
+              <button className="btn btn-secondary" style={{padding:'6px 12px',fontSize:11,letterSpacing:'1px'}} onClick={startEditFromDetail}>
+                <Edit2 size={12} /> EDITAR
+              </button>
+              <button className="action-icon delete" onClick={() => deleteWorkout(workoutDetail.id)} title="Eliminar entrenamiento">
+                <Trash2 size={12} />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1834,14 +1947,208 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           {[
             { val: workoutDetail.exercises?.length || 0, label: 'EJERCICIOS' },
             { val: totalSets, label: 'SERIES' },
-            { val: `${workoutDetail.duration_minutes || 0}m`, label: 'DURACIÓN' },
+            {
+              val: `${workoutDetail.duration_minutes || 0}m`,
+              label: 'DURACIÓN',
+              clickable: true,
+              onClick: () => setEditingDurationModal({
+                isOpen: true,
+                duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
+                isSaving: false
+              })
+            },
           ].map((s,i) => (
-            <div key={i} className="summary-item">
-              <div className="summary-val">{s.val}</div>
-              <div className="summary-label">{s.label}</div>
+            <div
+              key={i}
+              className="summary-item"
+              onClick={s.onClick}
+              style={{ cursor: s.clickable ? 'pointer' : 'default', transition: 'all 0.2s ease' }}
+              title={s.clickable ? 'Haz clic para ajustar la duración' : ''}
+            >
+              <div className="summary-val" style={{ color: s.clickable ? 'var(--gold)' : undefined }}>
+                {s.val}
+              </div>
+              <div className="summary-label">{s.label}{s.clickable ? ' ✏️' : ''}</div>
             </div>
           ))}
         </div>
+
+        {/* Modal for editing duration of a past/saved workout */}
+        {editingDurationModal.isOpen && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 99990,
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px'
+            }}
+          >
+            <div
+              style={{
+                width: '100%',
+                maxWidth: '400px',
+                background: 'var(--gray-900, #141414)',
+                border: '1px solid var(--gray-700, #252525)',
+                borderRadius: '16px',
+                padding: '20px',
+                boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{
+                    width: '38px', height: '38px', borderRadius: '10px',
+                    background: 'var(--gold-tint)', display: 'flex', alignItems: 'center',
+                    justifyContent: 'center', color: 'var(--gold)'
+                  }}>
+                    <Clock size={18} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--white)' }}>
+                      Ajustar Duración
+                    </h3>
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
+                      Corrige los minutos de este entrenamiento
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingDurationModal({ isOpen: false, duration: 60, isSaving: false })}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {isLongDuration && (
+                <div style={{
+                  background: 'rgba(239, 68, 68, 0.1)',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  borderRadius: '8px',
+                  padding: '9px 12px',
+                  fontSize: '11.5px',
+                  color: '#f87171',
+                  lineHeight: 1.35
+                }}>
+                  Este entrenamiento quedó con <strong>{formatDuration(workoutDetail.duration_minutes)}</strong> ({workoutDetail.duration_minutes} min) debido al tiempo transcurrido entre que abriste la app y terminaste de registrarla.
+                </div>
+              )}
+
+              <div style={{
+                background: 'var(--gray-800, #1a1a1a)',
+                border: '1px solid var(--gray-700, #252525)',
+                borderRadius: '10px',
+                padding: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--gray-300)' }}>
+                    Minutos totales:
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDurationModal(prev => ({ ...prev, duration: Math.max(5, (parseInt(prev.duration, 10) || 60) - 5) }))}
+                      style={{
+                        width: '32px', height: '32px', borderRadius: '8px',
+                        background: 'var(--gray-700, #2a2a2a)', border: '1px solid var(--gray-600)',
+                        color: 'var(--white)', cursor: 'pointer', fontWeight: 700
+                      }}
+                    >
+                      -5
+                    </button>
+                    <div style={{
+                      display: 'flex', alignItems: 'center',
+                      background: 'var(--gray-900, #111)', border: '1px solid rgba(234, 179, 8, 0.4)',
+                      borderRadius: '8px', padding: '4px 10px', gap: '4px'
+                    }}>
+                      <input
+                        type="number"
+                        min="1"
+                        max="480"
+                        value={editingDurationModal.duration}
+                        onChange={(e) => {
+                          const v = e.target.value === '' ? '' : parseInt(e.target.value, 10)
+                          setEditingDurationModal(prev => ({ ...prev, duration: v }))
+                        }}
+                        style={{
+                          width: '50px', background: 'transparent', border: 'none',
+                          color: 'var(--white)', fontSize: '16px', fontWeight: 800,
+                          textAlign: 'center', outline: 'none'
+                        }}
+                      />
+                      <span style={{ fontSize: '12px', color: 'var(--gold)', fontWeight: 700 }}>min</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDurationModal(prev => ({ ...prev, duration: Math.min(360, (parseInt(prev.duration, 10) || 0) + 5) }))}
+                      style={{
+                        width: '32px', height: '32px', borderRadius: '8px',
+                        background: 'var(--gray-700, #2a2a2a)', border: '1px solid var(--gray-600)',
+                        color: 'var(--white)', cursor: 'pointer', fontWeight: 700
+                      }}
+                    >
+                      +5
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick preset chips */}
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {[30, 45, 60, 75, 90, 120].map(mins => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setEditingDurationModal(prev => ({ ...prev, duration: mins }))}
+                      style={{
+                        flex: 1, padding: '5px 0', borderRadius: '6px', fontSize: '11px',
+                        fontWeight: 700, cursor: 'pointer',
+                        border: editingDurationModal.duration === mins ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+                        background: editingDurationModal.duration === mins ? 'rgba(234, 179, 8, 0.2)' : 'var(--gray-700)',
+                        color: editingDurationModal.duration === mins ? 'var(--gold)' : 'var(--gray-300)'
+                      }}
+                    >
+                      {mins >= 60 ? `${mins / 60 === 1 ? '1' : mins / 60 === 2 ? '2' : mins + 'm'}${mins % 60 === 0 ? 'h' : ''}` : `${mins}m`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ flex: 1 }}
+                  onClick={() => setEditingDurationModal({ isOpen: false, duration: 60, isSaving: false })}
+                  disabled={editingDurationModal.isSaving}
+                >
+                  CANCELAR
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ flex: 1.2 }}
+                  onClick={() => handleSaveDurationEdit(editingDurationModal.duration)}
+                  disabled={editingDurationModal.isSaving}
+                >
+                  {editingDurationModal.isSaving ? 'GUARDANDO...' : 'GUARDAR CAMBIO'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -1852,7 +2159,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     const activeDate = workoutTargetDate || new Date()
     const activeDayOfWeek = getDayOfWeek(activeDate)
     const todayEx = activeExercises.length > 0 ? activeExercises : (selectedRoutine.schedule?.[activeDayOfWeek] || [])
-    const elapsed = workoutStartTime ? Math.floor((new Date() - workoutStartTime) / 60000) : 0
+    const rawElapsed = workoutStartTime ? Math.floor((new Date() - workoutStartTime) / 60000) : 0
+    const isOvernightOrLong = rawElapsed > 180 || (workoutStartTime && new Date(workoutStartTime).toDateString() !== new Date().toDateString())
+    const elapsed = isOvernightOrLong ? 'Desfasada' : `${rawElapsed}m`
     const isPastDay = activeDate.toDateString() !== new Date().toDateString()
 
     // Real-time HUD & Focus Target calculations
@@ -2001,9 +2310,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   marginTop: '2px',
                   fontVariantNumeric: 'tabular-nums'
                 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold)', fontWeight: 600 }}>
+                  <span
+                    title={isOvernightOrLong ? `Sesión desfasada (${formatDuration(rawElapsed)}). Al finalizar podrás elegir la duración real.` : ''}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold)', fontWeight: 600 }}
+                  >
                     <Clock size={11} />
-                    {elapsed}m
+                    {elapsed}
                   </span>
                   <span>·</span>
                   <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{totalVolumeKg.toLocaleString()}</strong> kg</span>
@@ -3412,6 +3724,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           isOpen={workoutSummaryModal.isOpen}
           routineName={workoutSummaryModal.data?.routineName}
           durationMinutes={workoutSummaryModal.data?.durationMinutes}
+          wasDurationAdjusted={workoutSummaryModal.data?.wasDurationAdjusted}
+          rawElapsed={workoutSummaryModal.data?.rawElapsed}
           totalVolumeKg={workoutSummaryModal.data?.totalVolumeKg}
           totalSets={workoutSummaryModal.data?.totalSets}
           completedSets={workoutSummaryModal.data?.completedSets}

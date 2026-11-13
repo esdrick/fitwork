@@ -351,6 +351,8 @@ export function WorkoutSummaryModal({
   isOpen,
   routineName,
   durationMinutes,
+  wasDurationAdjusted = false,
+  rawElapsed = null,
   totalVolumeKg,
   totalSets,
   completedSets,
@@ -362,6 +364,14 @@ export function WorkoutSummaryModal({
   onCancel,
   isSaving = false
 }) {
+  const [duration, setDuration] = useState(durationMinutes || 60)
+
+  useEffect(() => {
+    if (durationMinutes !== undefined && durationMinutes !== null) {
+      setDuration(durationMinutes)
+    }
+  }, [durationMinutes, isOpen])
+
   if (!isOpen) return null
 
   return (
@@ -439,9 +449,31 @@ export function WorkoutSummaryModal({
             <div style={{ fontSize: '13px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
               <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{routineName || 'Sesión libre'}</span>
               <span>·</span>
-              <span>{durationMinutes || 0} min</span>
+              <span>{duration || 0} min</span>
             </div>
           </div>
+
+          {/* Notice if session was left open or registered across days */}
+          {wasDurationAdjusted && (
+            <div style={{
+              background: 'rgba(234, 179, 8, 0.1)',
+              border: '1px solid rgba(234, 179, 8, 0.3)',
+              borderRadius: '10px',
+              padding: '10px 12px',
+              marginBottom: '14px',
+              fontSize: '11.5px',
+              color: 'var(--gold, #eab308)',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '8px',
+              lineHeight: 1.4
+            }}>
+              <Clock size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div>
+                <strong>Ajuste automático de sesión:</strong> La rutina estuvo abierta por un período prolongado o en días desfasados. Estimamos <strong>{duration} min</strong>, pero puedes ajustarla libremente aquí abajo.
+              </div>
+            </div>
+          )}
 
           {/* Metrics Grid */}
           <div
@@ -452,7 +484,7 @@ export function WorkoutSummaryModal({
               border: '1px solid var(--gray-700, #252525)',
               borderRadius: '10px',
               padding: '12px 6px',
-              marginBottom: '18px',
+              marginBottom: '14px',
               textAlign: 'center'
             }}
           >
@@ -461,7 +493,7 @@ export function WorkoutSummaryModal({
                 TIEMPO
               </div>
               <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)' }}>
-                {durationMinutes || 0} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>min</span>
+                {duration || 0} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>min</span>
               </div>
             </div>
 
@@ -490,6 +522,137 @@ export function WorkoutSummaryModal({
               <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--gold)' }}>
                 Día {weekWorkoutCount} 🔥
               </div>
+            </div>
+          </div>
+
+          {/* Duration Editor Card */}
+          <div style={{
+            background: 'var(--gray-800, #1a1a1a)',
+            border: '1px solid var(--gray-700, #252525)',
+            borderRadius: '10px',
+            padding: '12px 14px',
+            marginBottom: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-300)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Clock size={13} style={{ color: 'var(--gold)' }} />
+                  <span>DURACIÓN TOTAL</span>
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
+                  Tiempo que duraste haciendo la rutina
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setDuration(prev => Math.max(5, (parseInt(prev, 10) || 60) - 5))}
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    background: 'var(--gray-700, #2a2a2a)',
+                    border: '1px solid var(--gray-600, #3a3a3a)',
+                    color: 'var(--white)',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                  title="Restar 5 minutos"
+                >
+                  -5
+                </button>
+
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  background: 'var(--gray-900, #111)',
+                  border: '1px solid rgba(234, 179, 8, 0.4)',
+                  borderRadius: '8px',
+                  padding: '3px 8px',
+                  gap: '4px'
+                }}>
+                  <input
+                    type="number"
+                    min="1"
+                    max="480"
+                    value={duration}
+                    onChange={(e) => {
+                      const v = e.target.value === '' ? '' : parseInt(e.target.value, 10)
+                      setDuration(v)
+                    }}
+                    onBlur={() => {
+                      if (!duration || duration < 1) setDuration(60)
+                    }}
+                    style={{
+                      width: '44px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--white)',
+                      fontSize: '15px',
+                      fontWeight: 800,
+                      textAlign: 'center',
+                      outline: 'none',
+                      fontVariantNumeric: 'tabular-nums'
+                    }}
+                  />
+                  <span style={{ fontSize: '11px', color: 'var(--gold)', fontWeight: 700 }}>min</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDuration(prev => Math.min(360, (parseInt(prev, 10) || 0) + 5))}
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    background: 'var(--gray-700, #2a2a2a)',
+                    border: '1px solid var(--gray-600, #3a3a3a)',
+                    color: 'var(--white)',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                  title="Sumar 5 minutos"
+                >
+                  +5
+                </button>
+              </div>
+            </div>
+
+            {/* Quick chips presets */}
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[30, 45, 60, 75, 90, 120].map(mins => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => setDuration(mins)}
+                  style={{
+                    flex: 1,
+                    padding: '4px 0',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    border: duration === mins ? '1px solid var(--gold)' : '1px solid var(--gray-700, #2a2a2a)',
+                    background: duration === mins ? 'rgba(234, 179, 8, 0.2)' : 'var(--gray-700, #252525)',
+                    color: duration === mins ? 'var(--gold)' : 'var(--gray-300)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {mins >= 60 ? `${mins / 60 === 1 ? '1' : mins / 60 === 2 ? '2' : mins + 'm'}${mins % 60 === 0 ? 'h' : ''}` : `${mins}m`}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -589,7 +752,7 @@ export function WorkoutSummaryModal({
 
           <button
             type="button"
-            onClick={onConfirmSave}
+            onClick={() => onConfirmSave(parseInt(duration, 10) || 60)}
             disabled={isSaving}
             className="btn"
             style={{ flex: 1.2 }}
