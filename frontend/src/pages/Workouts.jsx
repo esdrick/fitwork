@@ -2787,68 +2787,84 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 )}
                               </button>
 
-                              {/* 3. Clean Pill Input: KG */}
-                              <input
-                                type="number"
-                                inputMode="decimal"
-                                step="0.5"
-                                placeholder={ghostWeight !== '' && ghostWeight !== undefined ? String(ghostWeight) : '—'}
-                                disabled={set.completed}
-                                value={set.weight}
-                                onChange={e => updateSet(ei, si, 'weight', e.target.value)}
-                                style={{
-                                  width: '100%',
-                                  height: '36px',
-                                  borderRadius: '10px',
-                                  border: set.completed
-                                    ? '1px solid transparent'
-                                    : isTargetSet
-                                      ? '1px solid var(--gold-border)'
-                                      : '1px solid var(--card-border)',
-                                  background: set.completed
-                                    ? 'rgba(0, 0, 0, 0.2)'
-                                    : 'var(--surface-subtle)',
-                                  color: set.completed ? 'var(--gray-300)' : 'var(--white)',
-                                  fontSize: '15px',
-                                  fontWeight: 700,
-                                  textAlign: 'center',
-                                  padding: '0 4px',
-                                  outline: 'none',
-                                  fontVariantNumeric: 'tabular-nums',
-                                  cursor: set.completed ? 'not-allowed' : 'text',
-                                }}
-                              />
+                              {/* 3. iOS Stepper Input: KG (±2.5) */}
+                              <div className={`ios-stepper${set.completed ? ' done' : isTargetSet ? ' target' : ''}`}>
+                                <button
+                                  type="button"
+                                  className="ios-stepper-btn"
+                                  disabled={set.completed}
+                                  onClick={() => {
+                                    const base = parseFloat(set.weight !== '' ? set.weight : ghostWeight) || 0
+                                    const nextW = Math.max(0, Math.round((base - 2.5) * 100) / 100)
+                                    updateSet(ei, si, 'weight', nextW === 0 ? '' : String(nextW))
+                                  }}
+                                  aria-label="Restar 2.5 kg"
+                                >
+                                  −
+                                </button>
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  step="0.5"
+                                  className="ios-stepper-input"
+                                  placeholder={ghostWeight !== '' && ghostWeight !== undefined ? String(ghostWeight) : '—'}
+                                  disabled={set.completed}
+                                  value={set.weight}
+                                  onChange={e => updateSet(ei, si, 'weight', e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="ios-stepper-btn plus"
+                                  disabled={set.completed}
+                                  onClick={() => {
+                                    const base = parseFloat(set.weight !== '' ? set.weight : ghostWeight) || 0
+                                    const nextW = Math.max(0, Math.round((base + 2.5) * 100) / 100)
+                                    updateSet(ei, si, 'weight', String(nextW))
+                                  }}
+                                  aria-label="Sumar 2.5 kg"
+                                >
+                                  +
+                                </button>
+                              </div>
 
-                              {/* 4. Clean Pill Input: REPS */}
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                placeholder={ghostReps !== '' && ghostReps !== undefined ? String(ghostReps) : '—'}
-                                disabled={set.completed}
-                                value={set.reps}
-                                onChange={e => updateSet(ei, si, 'reps', e.target.value)}
-                                style={{
-                                  width: '100%',
-                                  height: '36px',
-                                  borderRadius: '10px',
-                                  border: set.completed
-                                    ? '1px solid transparent'
-                                    : isTargetSet
-                                      ? '1px solid var(--gold-border)'
-                                      : '1px solid var(--card-border)',
-                                  background: set.completed
-                                    ? 'rgba(0, 0, 0, 0.2)'
-                                    : 'var(--surface-subtle)',
-                                  color: set.completed ? 'var(--gray-300)' : 'var(--white)',
-                                  fontSize: '15px',
-                                  fontWeight: 700,
-                                  textAlign: 'center',
-                                  padding: '0 4px',
-                                  outline: 'none',
-                                  fontVariantNumeric: 'tabular-nums',
-                                  cursor: set.completed ? 'not-allowed' : 'text',
-                                }}
-                              />
+                              {/* 4. iOS Stepper Input: REPS (±1) */}
+                              <div className={`ios-stepper${set.completed ? ' done' : isTargetSet ? ' target' : ''}`}>
+                                <button
+                                  type="button"
+                                  className="ios-stepper-btn"
+                                  disabled={set.completed}
+                                  onClick={() => {
+                                    const base = parseInt(set.reps !== '' ? set.reps : ghostReps, 10) || 0
+                                    const nextR = Math.max(0, base - 1)
+                                    updateSet(ei, si, 'reps', nextR === 0 ? '' : String(nextR))
+                                  }}
+                                  aria-label="Restar 1 repetición"
+                                >
+                                  −
+                                </button>
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  className="ios-stepper-input"
+                                  placeholder={ghostReps !== '' && ghostReps !== undefined ? String(ghostReps) : '—'}
+                                  disabled={set.completed}
+                                  value={set.reps}
+                                  onChange={e => updateSet(ei, si, 'reps', e.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="ios-stepper-btn plus"
+                                  disabled={set.completed}
+                                  onClick={() => {
+                                    const base = parseInt(set.reps !== '' ? set.reps : ghostReps, 10) || 0
+                                    const nextR = base + 1
+                                    updateSet(ei, si, 'reps', String(nextR))
+                                  }}
+                                  aria-label="Sumar 1 repetición"
+                                >
+                                  +
+                                </button>
+                              </div>
 
                               {/* 5. Emerald Check Button */}
                               <button
@@ -2861,83 +2877,49 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               </button>
                             </div>
 
-                            {/* ── Subtle Micro-Assist Bar ONLY under the Active Target Set ── */}
+                            {/* ── Minimalist RPE & Delete Bar ONLY under the Active Target Set ── */}
                             {isTargetSet && (
                               <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: '8px',
-                                overflowX: 'auto',
-                                WebkitOverflowScrolling: 'touch',
-                                scrollbarWidth: 'none',
-                                padding: '3px 4px 6px',
+                                justifyContent: 'flex-end',
+                                gap: '6px',
+                                padding: '2px 4px 6px',
                               }}>
-                                {/* Quick Weight Step Chips */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                                  {[-2.5, +1.25, +2.5, +5].map(inc => (
+                                <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', marginRight: '2px' }}>RPE</span>
+                                {['7', '8', '9', '10'].map(rpe => {
+                                  const activeRpe = String(set.rpe) === rpe
+                                  return (
                                     <button
-                                      key={inc}
+                                      key={rpe}
                                       type="button"
-                                      onClick={() => {
-                                        const base = parseFloat(set.weight || ghostWeight) || 0
-                                        const nextW = Math.max(0, Math.round((base + inc) * 100) / 100)
-                                        updateSet(ei, si, 'weight', nextW === 0 ? '' : String(nextW))
-                                      }}
+                                      onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
                                       style={{
-                                        padding: '3px 7px',
-                                        borderRadius: '7px',
-                                        border: '1px solid var(--card-border)',
-                                        background: 'var(--surface-subtle)',
-                                        color: 'var(--gray-300)',
-                                        fontSize: '10.5px',
-                                        fontWeight: 600,
+                                        padding: '3px 8px',
+                                        borderRadius: '8px',
+                                        border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                        background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
+                                        color: activeRpe ? 'var(--btn-text)' : 'var(--gray-400)',
+                                        fontSize: '11px',
+                                        fontWeight: 700,
                                         cursor: 'pointer',
-                                        fontVariantNumeric: 'tabular-nums',
                                       }}
+                                      title={`Esfuerzo RPE ${rpe}`}
                                     >
-                                      {inc > 0 ? `+${inc}` : inc}kg
+                                      {rpe}
                                     </button>
-                                  ))}
-                                </div>
-
-                                {/* Compact RPE Pills + Optional Delete Set */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                                  <span style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', marginRight: '1px' }}>RPE</span>
-                                  {['7', '8', '9', '10'].map(rpe => {
-                                    const activeRpe = String(set.rpe) === rpe
-                                    return (
-                                      <button
-                                        key={rpe}
-                                        type="button"
-                                        onClick={() => updateSet(ei, si, 'rpe', activeRpe ? '' : rpe)}
-                                        style={{
-                                          padding: '3px 7px',
-                                          borderRadius: '7px',
-                                          border: activeRpe ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                                          background: activeRpe ? 'var(--gold)' : 'var(--surface-subtle)',
-                                          color: activeRpe ? 'var(--btn-text)' : 'var(--gray-400)',
-                                          fontSize: '10.5px',
-                                          fontWeight: 700,
-                                          cursor: 'pointer',
-                                        }}
-                                        title={`Esfuerzo RPE ${rpe}`}
-                                      >
-                                        {rpe}
-                                      </button>
-                                    )
-                                  })}
-                                  {sets.length > 1 && (
-                                    <button
-                                      type="button"
-                                      className="exercise-row-remove-btn"
-                                      onClick={() => removeSet(ei, si)}
-                                      title="Eliminar esta serie"
-                                    >
-                                      <Trash2 size={12} />
-                                    </button>
-                                  )}
-                                </div>
+                                  )
+                                })}
+                                {sets.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="exercise-row-remove-btn"
+                                    onClick={() => removeSet(ei, si)}
+                                    title="Eliminar esta serie"
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </Fragment>
