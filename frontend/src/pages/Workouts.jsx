@@ -2756,12 +2756,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 style={{
                                   background: 'none',
                                   border: 'none',
-                                  padding: '2px 2px',
-                                  textAlign: 'left',
+                                  padding: '2px 0',
+                                  textAlign: 'center',
                                   cursor: prevSet && !set.completed ? 'pointer' : 'default',
                                   display: 'flex',
                                   alignItems: 'center',
-                                  gap: '3px',
+                                  justifyContent: 'center',
+                                  gap: '2px',
                                   minWidth: 0,
                                   overflow: 'hidden',
                                   fontVariantNumeric: 'tabular-nums',
@@ -2769,7 +2770,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               >
                                 {prevSet ? (
                                   <span style={{
-                                    fontSize: '12px',
+                                    fontSize: '11.5px',
                                     fontWeight: 600,
                                     color: set.completed ? 'var(--gray-500)' : 'var(--gray-300)',
                                     whiteSpace: 'nowrap',
@@ -2779,7 +2780,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                     {prevSet.weight}<span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span>{prevSet.reps}
                                   </span>
                                 ) : (
-                                  <span style={{ fontSize: '12px', color: 'var(--gray-600)' }}>—</span>
+                                  <span style={{ fontSize: '11.5px', color: 'var(--gray-600)' }}>—</span>
                                 )}
 
                                 {isNewPR && (
@@ -2880,8 +2881,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         )
                       })}
 
-                      {/* ── Exercise Card Footer: Add Set + Replicate Set 1 ── */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
+                      {/* ── Exercise Card Footer: Add Set + Remove Set + Replicate Set 1 ── */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
                         {sets.length >= 10 ? (
                           <div className="add-set add-set-limit" style={{ marginTop: 0, flex: 1 }}>
                             Máximo 10 series
@@ -2894,6 +2895,30 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             onClick={() => addSet(ei)}
                           >
                             + Añadir serie
+                          </button>
+                        )}
+
+                        {sets.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeSet(ei, sets.length - 1)}
+                            style={{
+                              padding: '9px 10px',
+                              borderRadius: '10px',
+                              border: '1px solid var(--card-border)',
+                              background: 'var(--surface-subtle)',
+                              color: 'var(--gray-400)',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title="Quitar la última serie"
+                          >
+                            <Trash2 size={12} /> Quitar
                           </button>
                         )}
 
