@@ -6,7 +6,7 @@ import { authService } from '@/services/auth'
 import { getSiteUrl } from '@/lib/supabase/siteUrl'
 
 const AuthContext = createContext(null)
-const SESSION_TIMEOUT_MS = 5000
+const SESSION_TIMEOUT_MS = 10000
 const PROFILE_TIMEOUT_MS = 12000
 const BOOT_TIMEOUT_MS = 25000
 const USER_CACHE_KEY = 'fitwork_user_cache'
@@ -44,6 +44,12 @@ export function AuthProvider({ children }) {
   const hasLoadedUser = useRef(false)
   const mounted = useRef(true)
   const loadedUserIdRef = useRef(null)
+  const userRef = useRef(null)
+
+  const setUserState = (nextUser) => {
+    userRef.current = nextUser
+    setUser(nextUser)
+  }
 
   const fetchProfileWithRetry = async (session, retries = 2, delayMs = 2000) => {
     for (let i = 0; i < retries; i++) {
@@ -75,7 +81,8 @@ export function AuthProvider({ children }) {
               access_token: localToken,
               user: { id: `local-${email}`, email }
             }
-          }
+          },
+          timedOut: false,
         })
       }
     } catch {}
@@ -84,13 +91,17 @@ export function AuthProvider({ children }) {
       supabase.auth.getSession(),
       SESSION_TIMEOUT_MS,
       'Supabase session timed out'
-    ).catch(err => {
+    ).then((res) => ({
+      ...res,
+      timedOut: false,
+    })).catch(err => {
       console.warn('[AuthContext] getSession warning:', err.message)
-      return { data: { session: null } }
+      return { data: { session: null }, timedOut: true }
     })
   }
 
   const loadSessionProfile = async (session, { silent = false } = {}) => {
+    if (fetchingProfile.current && silent) return
     fetchingProfile.current = true
     if (!silent) setLoading(true)
     try {
@@ -100,7 +111,7 @@ export function AuthProvider({ children }) {
       loadedUserIdRef.current = session?.user?.id ?? null
       setServerError(false)
       writeUserCache(profile)
-      setUser(profile)
+      setUserState(profile)
     } catch (err) {
       console.error('[Auth] getMe failed after retries:', err?.response?.status, err?.message)
       if (!silent) {
@@ -116,16 +127,51 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const handleSession = async (session, { silent = false, timedOut = false } = {}) => {
+    if (!session) {
+      if (timedOut) {
+        const cached = readUserCache()
+        if (hasLoadedUser.current || cached) {
+          if (!userRef.current && cached) {
+            setUserState(cached)
+            hasLoadedUser.current = true
+          }
+          if (!silent && mounted.current) setLoading(false)
+          return
+        }
+      }
+      hasLoadedUser.current = false
+      loadedUserIdRef.current = null
+      writeUserCache(null)
+      setUserState(null)
+      setServerError(false)
+      if (!silent && mounted.current) setLoading(false)
+      return
+    }
+    if (hasLoadedUser.current && loadedUserIdRef.current === session.user.id && userRef.current && silent) {
+      if (mounted.current) setLoading(false)
+      return
+    }
+    await loadSessionProfile(session, { silent })
+  }
+
   const retryAuth = async () => {
     if (fetchingProfile.current) return
     setServerError(false)
     setLoading(true)
     try {
-      const { data: { session } } = await getSessionWithTimeout()
+      const { data: { session }, timedOut } = await getSessionWithTimeout()
       if (!session) {
+        if (timedOut && readUserCache()) {
+          const cached = readUserCache()
+          setUserState(cached)
+          hasLoadedUser.current = true
+          setLoading(false)
+          return
+        }
         hasLoadedUser.current = false
         loadedUserIdRef.current = null
-        setUser(null)
+        setUserState(null)
         setLoading(false)
         return
       }
@@ -143,7 +189,7 @@ export function AuthProvider({ children }) {
         console.warn('[Auth] Boot timeout reached, clearing loading state')
         const cached = readUserCache()
         if (cached) {
-          setUser(cached)
+          setUserState(cached)
           hasLoadedUser.current = true
         } else {
           setServerError(true)
@@ -151,26 +197,6 @@ export function AuthProvider({ children }) {
         setLoading(false)
       }
     }, BOOT_TIMEOUT_MS)
-
-    const handleSession = async (session, { silent = false } = {}) => {
-      if (!session) {
-        window.clearTimeout(bootTimer)
-        hasLoadedUser.current = false
-        loadedUserIdRef.current = null
-        writeUserCache(null)
-        setUser(null)
-        setServerError(false)
-        if (!silent && mounted.current) setLoading(false)
-        return
-      }
-      if (hasLoadedUser.current && loadedUserIdRef.current === session.user.id && user) {
-        window.clearTimeout(bootTimer)
-        if (!silent && mounted.current) setLoading(false)
-        return
-      }
-      window.clearTimeout(bootTimer)
-      await loadSessionProfile(session, { silent })
-    }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -187,47 +213,49 @@ export function AuthProvider({ children }) {
         hasLoadedUser.current = false
         loadedUserIdRef.current = null
         writeUserCache(null)
-        setUser(null)
+        setUserState(null)
         setRecoveryMode(false)
         setServerError(false)
         setLoading(false)
         return
       }
+      if (!session) return
       const incomingUserId = session?.user?.id
       const userSwitched = hasLoadedUser.current && loadedUserIdRef.current && incomingUserId && loadedUserIdRef.current !== incomingUserId
       if (userSwitched) {
         hasLoadedUser.current = false
         loadedUserIdRef.current = null
         writeUserCache(null)
-        setUser(null)
+        setUserState(null)
       }
+      window.clearTimeout(bootTimer)
       await handleSession(session, { silent: hasLoadedUser.current })
     })
 
     const initializeAuth = async () => {
       try {
-        const { data: { session } } = await getSessionWithTimeout()
+        const { data: { session }, timedOut } = await getSessionWithTimeout()
+        window.clearTimeout(bootTimer)
         if (session) {
           const cached = readUserCache()
           if (cached) {
-            setUser(cached)
+            setUserState(cached)
             hasLoadedUser.current = true
             loadedUserIdRef.current = session.user.id
             setLoading(false)
-            window.clearTimeout(bootTimer)
             loadSessionProfile(session, { silent: true })
           } else {
             await handleSession(session)
           }
         } else {
-          await handleSession(session)
+          await handleSession(null, { timedOut })
         }
       } catch (err) {
         window.clearTimeout(bootTimer)
         console.error('[Auth] initial session failed:', err?.message)
         const cached = readUserCache()
         if (cached) {
-          setUser(cached)
+          setUserState(cached)
           hasLoadedUser.current = true
         } else {
           setServerError(true)
@@ -237,10 +265,17 @@ export function AuthProvider({ children }) {
     }
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && hasLoadedUser.current && !fetchingProfile.current) {
-        getSessionWithTimeout()
-          .then(({ data: { session } }) => handleSession(session, { silent: true }))
-          .catch(err => console.error('[Auth] visibility refresh failed:', err?.message))
+      if (document.visibilityState === 'visible') {
+        supabase.auth.startAutoRefresh?.()
+        if (hasLoadedUser.current && !fetchingProfile.current) {
+          getSessionWithTimeout()
+            .then(({ data: { session } }) => {
+              if (session) {
+                return handleSession(session, { silent: true })
+              }
+            })
+            .catch(err => console.error('[Auth] visibility refresh failed:', err?.message))
+        }
       }
     }
 
@@ -285,13 +320,13 @@ export function AuthProvider({ children }) {
       hasLoadedUser.current = true
       loadedUserIdRef.current = syntheticSession.user.id
       setServerError(false)
-      setUser(finalProfile)
+      setUserState(finalProfile)
       setLoading(false)
     } catch {
       hasLoadedUser.current = true
       loadedUserIdRef.current = syntheticSession.user.id
       setServerError(false)
-      setUser(fallbackProfile)
+      setUserState(fallbackProfile)
       setLoading(false)
     }
     return { session: syntheticSession, user: syntheticSession.user }
@@ -299,7 +334,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
         if (String(error.message || '').toLowerCase().includes('fetch')) {
           console.warn('[Auth] Supabase unreachable, activating local dev session for:', email)
@@ -307,6 +342,9 @@ export function AuthProvider({ children }) {
           return
         }
         throw new Error(error.message)
+      }
+      if (data?.session) {
+        await handleSession(data.session, { silent: false })
       }
     } catch (err) {
       if (String(err?.message || '').toLowerCase().includes('fetch')) {
@@ -375,8 +413,10 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('fitwork_local_token')
     } catch {}
     await supabase.auth.signOut().catch(() => {})
+    hasLoadedUser.current = false
+    loadedUserIdRef.current = null
     writeUserCache(null)
-    setUser(null)
+    setUserState(null)
   }
 
   const sendPasswordReset = async (email) => {
@@ -411,20 +451,22 @@ export function AuthProvider({ children }) {
     if (error) throw new Error(error.message)
     setRecoveryMode(false)
     await supabase.auth.signOut()
-    setUser(null)
+    hasLoadedUser.current = false
+    loadedUserIdRef.current = null
+    setUserState(null)
   }
 
   const updateUser = async (data) => {
     try {
       const updated = await authService.updateMe(data)
       writeUserCache(updated)
-      setUser(updated)
+      setUserState(updated)
       return updated
     } catch (err) {
       if (err.queued) {
         const optimistic = { ...user, ...data }
         writeUserCache(optimistic)
-        setUser(optimistic)
+        setUserState(optimistic)
         return optimistic
       }
       throw err
@@ -435,13 +477,15 @@ export function AuthProvider({ children }) {
     await authService.deleteAccount()
     writeUserCache(null)
     await supabase.auth.signOut()
-    setUser(null)
+    hasLoadedUser.current = false
+    loadedUserIdRef.current = null
+    setUserState(null)
   }
 
   const completeOnboarding = async (profileData) => {
     const updated = await authService.updateMe({ ...profileData, onboarding_completed: true })
     writeUserCache(updated)
-    setUser(updated)
+    setUserState(updated)
   }
 
   return (

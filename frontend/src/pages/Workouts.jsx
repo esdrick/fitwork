@@ -194,6 +194,19 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }, [manualTimerRunning])
 
   const [exerciseSets, setExerciseSets] = useState({})
+  const [doubleLoadOverrides, setDoubleLoadOverrides] = useState({})
+  const isDumbbellExerciseName = (name = '') => /mancuerna|dumbbell/i.test(String(name))
+  const defaultIsDoubleLoad = (name = '') => {
+    const lower = String(name).toLowerCase()
+    if (!/mancuerna|dumbbell/.test(lower)) return false
+    if (/a un brazo|unilateral|una mano/.test(lower)) return false
+    return /mancuernas|dumbbells/.test(lower)
+  }
+  const getExerciseVolumeMultiplier = (ex, ei) => {
+    if (doubleLoadOverrides[ei] !== undefined) return doubleLoadOverrides[ei] ? 2 : 1
+    const name = getExerciseName(ex?.exercise_id)
+    return defaultIsDoubleLoad(name) ? 2 : 1
+  }
   const [activeExercises, setActiveExercises] = useState([])
   const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => {
     const ca = cacheGet('all_workouts_history')
@@ -1264,6 +1277,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       let maxReps = 0
       let exVol = 0
 
+      const volMult = getExerciseVolumeMultiplier(ex, i)
       completedList.forEach(s => {
         const w = parseFloat(s.weight) || 0
         const r = parseInt(s.reps) || 0
@@ -1271,8 +1285,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           maxWeight = w
           maxReps = r
         }
-        exVol += (w * r)
-        totalVolKg += (w * r)
+        exVol += (w * r * volMult)
+        totalVolKg += (w * r * volMult)
       })
 
       if (completedList.length > 0) {
@@ -2195,9 +2209,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       if (cardio ? sets[0]?.completed : (done > 0 && done >= (parseInt(ex.sets) || sets.length) && sets.every(s => s.completed))) {
         completedExercisesCount++
       }
+      const volMult = getExerciseVolumeMultiplier(ex, ei)
       sets.forEach(s => {
         if (s.completed && s.weight && s.reps) {
-          totalVolumeKg += (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0)
+          totalVolumeKg += (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult
         }
       })
 
@@ -2480,8 +2495,37 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         </div>
                       </div>
 
-                      <div className={`sets-count${allDone ? ' done' : ''}`} style={{ flexShrink: 0, marginTop: '1px' }}>
-                        {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginTop: '1px' }}>
+                        {!cardio && isDumbbellExerciseName(exName) && (() => {
+                          const mult = getExerciseVolumeMultiplier(ex, ei)
+                          const isDouble = mult === 2
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setDoubleLoadOverrides(p => ({ ...p, [ei]: !isDouble }))}
+                              title={isDouble
+                                ? 'Peso por mancuerna (×2 en volumen total). Toca para cambiar a ×1'
+                                : 'Carga simple (×1 en volumen total). Toca para cambiar a ×2'}
+                              style={{
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                border: isDouble ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
+                                background: isDouble ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                                color: isDouble ? 'var(--gold)' : 'var(--gray-400)',
+                                fontVariantNumeric: 'tabular-nums',
+                                lineHeight: 1.3,
+                              }}
+                            >
+                              ×{mult}
+                            </button>
+                          )
+                        })()}
+                        <div className={`sets-count${allDone ? ' done' : ''}`}>
+                          {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                        </div>
                       </div>
                     </div>
 
