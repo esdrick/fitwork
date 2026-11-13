@@ -2496,7 +2496,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginTop: '1px' }}>
-                        {!cardio && isDumbbellExerciseName(exName) && (() => {
+                        {!cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
                           const mult = getExerciseVolumeMultiplier(ex, ei)
                           const isDouble = mult === 2
                           return (
