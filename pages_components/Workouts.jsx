@@ -224,6 +224,7 @@ const SwipeableSetRow = ({ canDelete, onDelete, children }) => {
             right: 0,
             bottom: '4px',
             width: '70px',
+            zIndex: 2,
             border: 'none',
             borderRadius: '10px',
             background: '#FF3B30',
@@ -1309,6 +1310,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const removeSet = (ei, si) => {
     setExerciseSets(p => {
       const cur = p[ei] || []
+      if (cur.length <= 1 || cur[si]?.completed) return p
       const next = { ...p, [ei]: cur.filter((_, i) => i !== si) }
       persistProgress(next)
       return next
@@ -2910,11 +2912,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         return (
                           <Fragment key={si}>
                             <SwipeableSetRow
-                              canDelete={sets.length > 1}
-                              onDelete={() => {
-                                haptic('medium')
-                                removeSet(ei, si)
-                              }}
+                              canDelete={sets.length > 1 && !set.completed}
+                              onDelete={() => removeSet(ei, si)}
                             >
                             <div className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}>
                               {/* 1. Set Number Badge */}
