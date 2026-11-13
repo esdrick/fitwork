@@ -547,15 +547,15 @@ export default function Dashboard({ navigateTo, onLogout }) {
               <div className="dash-quick-pills">
                 <button onClick={() => navigateTo('wellness')} className="quick-pill">
                   <Heart className="w-3.5 h-3.5" />
-                  <span>Bienestar y Sueño</span>
+                  <span>Bienestar</span>
                 </button>
                 <button onClick={() => navigateTo('exercises')} className="quick-pill">
                   <Dumbbell className="w-3.5 h-3.5" />
-                  <span>Ejercicios ({exercises.length})</span>
+                  <span>Ejercicios</span>
                 </button>
                 <button onClick={() => navigateTo('coach')} className="quick-pill gold-pill">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>FitCoach IA</span>
+                  <span>FitCoach</span>
                 </button>
               </div>
 

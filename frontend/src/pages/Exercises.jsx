@@ -122,9 +122,9 @@ export default function Exercises({ navigateTo, onLogout }) {
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer', border: 'none' }} title="Mi perfil">
-            <User className="w-4 h-4" />
-            <span>{user?.username}</span>
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
           </button>
           <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
             <LogOut className="w-5 h-5" />

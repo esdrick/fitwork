@@ -473,9 +473,9 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
           <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer', border: 'none' }} title="Mi perfil">
-            <User size={11} />
-            {user?.username}
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+            <User size={14} style={{ color: 'var(--gold)' }} />
+            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
           </button>
           <button className="icon-btn danger" onClick={onLogout}>
             <LogOut size={16} />

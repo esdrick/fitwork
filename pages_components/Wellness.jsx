@@ -343,9 +343,9 @@ export default function Wellness({ navigateTo, onLogout }) {
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer', border: 'none' }}>
-            <User className="w-4 h-4" />
-            <span className="hidden sm:inline">{user?.username}</span>
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
           </button>
           <button onClick={onLogout} className="icon-btn danger">
             <LogOut className="w-5 h-5" />
