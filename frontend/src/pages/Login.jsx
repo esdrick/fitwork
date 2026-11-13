@@ -273,11 +273,12 @@ export default function Login() {
             style={{
               fontFamily: 'var(--font-display)',
               fontSize: '26px',
-              letterSpacing: '5px',
+              fontWeight: 800,
+              letterSpacing: '-0.5px',
               color: 'var(--white)',
             }}
           >
-            FITWORK
+            FitWork
           </div>
           <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginTop: '6px' }}>
             {mode === 'verify_signup_otp'

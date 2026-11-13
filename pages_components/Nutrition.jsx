@@ -998,7 +998,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                 <div className="card-title" style={{ marginBottom: 0 }}>
                   <Target className="w-5 h-5" style={{ color: 'var(--gold)' }} />
-                  <span>BALANCE CALÓRICO Y MACROS</span>
+                  <span>Balance calórico y macros</span>
                 </div>
                 <button
                   onClick={() => setEditingGoals(!editingGoals)}
@@ -1050,11 +1050,11 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
                           <div>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-                              ENERGÍA CONSUMIDA HOY
+                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                              Energía consumida hoy
                             </div>
                             <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '2px' }}>
-                              <span style={{ fontFamily: 'var(--font-display)', fontSize: '34px', color: 'var(--gold)', lineHeight: 1 }}>
+                              <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '32px', color: 'var(--gold)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px' }}>
                                 {consumedStats.calories}
                               </span>
                               <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 600 }}>
@@ -1095,7 +1095,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-300)', textTransform: 'uppercase' }}>{m.label}</span>
                             <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)' }}>{pct}%</span>
                           </div>
-                          <div style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: 'var(--white)', lineHeight: 1.1, marginBottom: '6px' }}>
+                          <div style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '18px', color: 'var(--white)', lineHeight: 1.1, marginBottom: '6px', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.3px' }}>
                             {m.current}g <span style={{ fontSize: '11px', fontFamily: 'var(--font-body)', color: 'var(--gray-400)', fontWeight: 500 }}>/ {m.goal}g</span>
                           </div>
                           <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '999px', overflow: 'hidden' }}>
@@ -1119,7 +1119,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               <div className="card">
                 <div className="card-title">
                   <Target className="w-5 h-5" />
-                  DISTRIBUCIÓN DE MACROS
+                  Distribución de macros
                 </div>
                 <div style={{ height: '200px' }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -1160,8 +1160,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             {/* Comidas del día */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '20px', letterSpacing: '2px', color: 'var(--white)' }}>
-                  COMIDAS DEL DÍA
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)' }}>
+                  Comidas del día
                 </h2>
                 <button onClick={() => setShowAddModal(true)} className="btn btn-sm">
                   <Plus className="w-4 h-4" />
@@ -1242,14 +1242,14 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <div className="card-title" style={{ marginBottom: 0 }}>
                 <Calendar className="w-5 h-5" />
-                HISTORIAL SEMANAL
+                Historial semanal
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button onClick={() => setHistoryWeekOffset(p => p - 1)} className="icon-btn">
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontFamily: 'var(--font-display)', letterSpacing: '1px', minWidth: '80px', textAlign: 'center' }}>
-                  {historyWeekOffset === 0 ? 'ESTA SEMANA' : `${Math.abs(historyWeekOffset)}s ${historyWeekOffset < 0 ? 'ATRÁS' : 'ADELANTE'}`}
+                <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', fontWeight: 600, letterSpacing: '-0.2px', minWidth: '80px', textAlign: 'center' }}>
+                  {historyWeekOffset === 0 ? 'Esta semana' : `${Math.abs(historyWeekOffset)}s ${historyWeekOffset < 0 ? 'atrás' : 'adelante'}`}
                 </span>
                 <button onClick={() => setHistoryWeekOffset(p => p + 1)} className="icon-btn">
                   <ChevronRight className="w-4 h-4" />
@@ -1289,14 +1289,14 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       <div style={{ flex: 1 }}>
                         <p style={{ fontSize: '14px', color: 'var(--white)', fontWeight: 500, textTransform: 'capitalize', display: 'flex', alignItems: 'center', gap: '8px' }}>
                           {dayLabel}
-                          {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-display)', letterSpacing: '0.5px' }}>HOY</span>}
+                          {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>HOY</span>}
                         </p>
                         <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>
                           {day.meals_count} {day.meals_count === 1 ? 'comida' : 'comidas'} · P:{Math.round(day.total_protein)}g C:{Math.round(day.total_carbs)}g G:{Math.round(day.total_fat)}g
                         </p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontFamily: 'var(--font-display)', fontSize: '20px', color: goalMet ? 'var(--gold)' : 'var(--white)', letterSpacing: '1px', lineHeight: 1 }}>
+                        <p style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '18px', color: goalMet ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
                           {Math.round(day.total_calories)}
                         </p>
                         <p style={{ fontSize: '11px', color: 'var(--gray-500)' }}>kcal</p>
@@ -1306,8 +1306,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 })}
 
                 <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Promedio semanal</span>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '16px', color: 'var(--gold)', letterSpacing: '1px' }}>
+                  <span style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Promedio semanal</span>
+                  <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '15px', color: 'var(--gold)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums' }}>
                     {Math.round(historyStats.average_calories || 0)} kcal/día
                   </span>
                 </div>
@@ -1319,7 +1319,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
           <div className="card">
             <div className="card-title" style={{ marginBottom: '16px' }}>
               <Scale className="w-5 h-5" />
-              PESO CORPORAL
+              Peso corporal
             </div>
 
             {weightHistoryLoading ? (
@@ -1341,7 +1341,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                       <div style={{ flex: 1 }}>
                         <p style={{ fontSize: '13px', color: i === 0 ? 'var(--white)' : 'var(--gray-400)', textTransform: 'capitalize' }}>
                           {wDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
-                          {i === 0 && <span style={{ marginLeft: '8px', fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-display)' }}>ACTUAL</span>}
+                          {i === 0 && <span style={{ marginLeft: '8px', fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>ACTUAL</span>}
                         </p>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -1350,7 +1350,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             {diff > 0 ? '+' : ''}{diff}
                           </span>
                         )}
-                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '18px', color: i === 0 ? 'var(--gold)' : 'var(--white)', letterSpacing: '1px', minWidth: '64px', textAlign: 'right' }}>
+                        <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '16px', color: i === 0 ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', minWidth: '64px', textAlign: 'right' }}>
                           {w.weight_kg} kg
                         </span>
                         <button onClick={() => deleteWeight(w.id)} className="action-icon delete">

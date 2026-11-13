@@ -606,10 +606,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       <>
                         <h2 style={{
                           fontFamily: 'var(--font-display)',
-                          fontSize: 'clamp(26px, 5vw, 32px)',
-                          letterSpacing: '1.5px',
+                          fontSize: 'clamp(22px, 5vw, 26px)',
+                          fontWeight: 700,
+                          letterSpacing: '-0.4px',
                           color: 'var(--white)',
-                          lineHeight: 1.05,
+                          lineHeight: 1.15,
                           marginBottom: 4,
                         }}>
                           {displayRoutine.name}
@@ -670,12 +671,13 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       <div style={{ padding: '8px 0' }}>
                         <h2 style={{
                           fontFamily: 'var(--font-display)',
-                          fontSize: 26,
-                          letterSpacing: '1.2px',
+                          fontSize: 22,
+                          fontWeight: 700,
+                          letterSpacing: '-0.3px',
                           color: 'var(--white)',
                           marginBottom: 4,
                         }}>
-                          SIN RUTINA PROGRAMADA HOY
+                          Sin rutina programada hoy
                         </h2>
                         <p style={{ fontSize: 13, color: 'var(--gray-400)' }}>
                           Puedes iniciar un entrenamiento libre o configurar tu planificación semanal.
@@ -726,13 +728,13 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                       <span style={{
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: 600,
                         textTransform: 'uppercase',
-                        letterSpacing: '1px',
+                        letterSpacing: '0.3px',
                         color: 'var(--gray-400)',
                       }}>
-                        Estado de Hoy
+                        Estado de hoy
                       </span>
                       <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Toque para detallar</span>
                     </div>
@@ -797,7 +799,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   {/* Ritmo Semanal Compacto Integrado */}
                   <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                         Tu Semana
                       </span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11, color: 'var(--gray-400)' }}>
@@ -876,7 +878,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div className="dash-card-head">
                     <div className="card-title" style={{ margin: 0 }}>
                       <Zap className="w-4 h-4" />
-                      IMPACTO MUSCULAR
+                      Impacto muscular
                     </div>
                     <div className="seg-control">
                       {[7, 14, 30].map(d => (
@@ -935,7 +937,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div className="dash-card-head">
                     <div className="card-title" style={{ margin: 0 }}>
                       <Medal className="w-4 h-4" />
-                      RÉCORDS PERSONALES
+                      Récords personales
                     </div>
                     {workouts.length > 0 && (
                       <button
@@ -973,8 +975,8 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
                   {consistency?.breakdown && (
                     <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--card-border)' }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--gray-400)', marginBottom: 10 }}>
-                        Balance de Consistencia
+                      <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px', color: 'var(--gray-400)', marginBottom: 10 }}>
+                        Balance de consistencia
                       </div>
                       <MiniBar label="Frecuencia semanal" value={consistency.breakdown.frequency || 0} />
                       <MiniBar label="Intensidad (RPE)" value={consistency.breakdown.intensity || 0} />
@@ -990,7 +992,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
                     <div className="card-title" style={{ margin: 0 }}>
                       <TrendingUp className="w-4 h-4" />
-                      EVOLUCIÓN DE RENDIMIENTO
+                      Evolución de rendimiento
                     </div>
 
                     <div style={{ display: 'flex', gap: 4, background: 'var(--surface-subtle)', padding: 3, borderRadius: 999, border: '1px solid var(--card-border)' }}>

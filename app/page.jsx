@@ -135,18 +135,19 @@ function ServerWakingScreen({ onRetry, onLogout, user }) {
         </div>
 
         <div style={{
-          fontFamily: "'Bebas Neue', sans-serif",
-          fontSize: '28px',
-          letterSpacing: '3px',
+          fontFamily: 'var(--font-display)',
+          fontSize: '22px',
+          fontWeight: 700,
+          letterSpacing: '-0.4px',
           color: 'var(--white)',
-          lineHeight: 1,
+          lineHeight: 1.2,
           marginBottom: '12px',
         }}>
-          BASE DE DATOS INACCESIBLE
+          Base de datos inaccesible
         </div>
 
         <p style={{
-          fontFamily: "'DM Sans', sans-serif",
+          fontFamily: 'var(--font-body)',
           fontSize: '14px',
           color: 'var(--gray-300)',
           lineHeight: '1.5',

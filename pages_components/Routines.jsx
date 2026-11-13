@@ -274,7 +274,7 @@ export default function Routines({ navigateTo, onLogout }) {
                 </span>
               )}
             </div>
-            <h3 style={{fontFamily:'var(--font-display)',fontSize:'17px',fontWeight:700,color:'var(--white)',letterSpacing:'0.5px',lineHeight:1.3}}>{routine.name}</h3>
+            <h3 style={{fontFamily:'var(--font-display)',fontSize:'17px',fontWeight:700,color:'var(--white)',letterSpacing:'-0.3px',lineHeight:1.3}}>{routine.name}</h3>
           </div>
           {!isCommunity && (
             <div style={{display:'flex',gap:'6px',flexShrink:0}} onClick={e => e.stopPropagation()}>

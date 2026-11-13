@@ -192,17 +192,18 @@ function ServerWakingScreen({ onRetry }) {
         <Dumbbell style={{ width: '52px', height: '52px', color: 'var(--gold)' }} />
       </div>
       <div style={{
-        fontFamily: "'Bebas Neue', sans-serif",
-        fontSize: '68px',
-        letterSpacing: '12px',
+        fontFamily: 'var(--font-display)',
+        fontSize: '44px',
+        fontWeight: 800,
+        letterSpacing: '-1px',
         color: 'var(--white)',
         lineHeight: 1,
-        marginBottom: '36px',
+        marginBottom: '28px',
       }}>
-        FITWORK
+        FitWork
       </div>
       <p style={{
-        fontFamily: "'DM Sans', sans-serif",
+        fontFamily: 'var(--font-body)',
         fontSize: '14px',
         color: 'var(--gray-400)',
         textAlign: 'center',
@@ -212,7 +213,7 @@ function ServerWakingScreen({ onRetry }) {
         El servidor está iniciando, esto puede tardar unos segundos.
       </p>
       <p style={{
-        fontFamily: "'DM Sans', sans-serif",
+        fontFamily: 'var(--font-body)',
         fontSize: '12px',
         color: 'var(--gray-600)',
         marginBottom: '28px',

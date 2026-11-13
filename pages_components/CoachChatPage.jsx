@@ -717,10 +717,13 @@ export default function CoachChatPage({ navigateTo }) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '15px', letterSpacing: '1.2px', color: 'var(--white)',
+              fontSize: '15px',
+              fontWeight: 700,
+              letterSpacing: '-0.3px',
+              color: 'var(--white)',
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
-              FITCOACH
+              FitCoach
             </div>
             <div style={{ fontSize: '11px', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{

@@ -661,19 +661,20 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1px', color: 'var(--gold)', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.3px', color: 'var(--gold)', textTransform: 'uppercase' }}>
                       {currentMuscle.category}
                     </span>
                   </div>
                   <h2 style={{
                     fontFamily: 'var(--font-display)',
-                    fontSize: '28px',
-                    letterSpacing: '2px',
+                    fontSize: '24px',
+                    fontWeight: 700,
+                    letterSpacing: '-0.4px',
                     color: 'var(--white)',
-                    lineHeight: 1,
+                    lineHeight: 1.15,
                     margin: 0
                   }}>
-                    {currentMuscle.label.toUpperCase()}
+                    {currentMuscle.label}
                   </h2>
                 </div>
 
@@ -812,9 +813,9 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                       <button
                         onClick={() => navigateTo('workouts')}
                         className="btn btn-secondary"
-                        style={{ padding: '6px 14px', fontSize: '11px', letterSpacing: '1px' }}
+                        style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, letterSpacing: '-0.2px' }}
                       >
-                        INICIAR UN ENTRENAMIENTO
+                        Iniciar un entrenamiento
                       </button>
                     </div>
                   </div>
@@ -898,9 +899,9 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                 <button
                   onClick={() => navigateTo('coach')}
                   className="btn"
-                  style={{ padding: '8px 16px', fontSize: '11px', letterSpacing: '1px' }}
+                  style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, letterSpacing: '-0.2px' }}
                 >
-                  CONSULTAR A FITCOACH IA
+                  Consultar a FitCoach IA
                 </button>
               </div>
             </div>

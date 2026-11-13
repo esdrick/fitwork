@@ -58,13 +58,14 @@ export default class ErrorBoundary extends React.Component {
           </div>
 
           <div style={{
-            fontFamily: "'Bebas Neue', sans-serif",
-            fontSize: '32px',
-            letterSpacing: '3px',
+            fontFamily: 'var(--font-display)',
+            fontSize: '26px',
+            fontWeight: 800,
+            letterSpacing: '-0.5px',
             color: 'var(--white, #ffffff)',
             marginBottom: '8px'
           }}>
-            FITWORK
+            FitWork
           </div>
 
           <p style={{

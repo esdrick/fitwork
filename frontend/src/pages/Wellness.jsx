@@ -426,10 +426,10 @@ export default function Wellness({ navigateTo, onLogout }) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, alignItems: 'center', background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
                   {/* Sueño */}
                   <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                      SUEÑO DE ANOCHE
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 4 }}>
+                      Sueño de anoche
                     </div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 36, color: 'var(--gold)', lineHeight: 1 }}>
+                    <div style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 30, color: 'var(--gold)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px' }}>
                       {todayLog.sleep_hours ? `${todayLog.sleep_hours}h` : '—'}
                     </div>
                     {todayLog.sleep_start && todayLog.sleep_end && (
@@ -441,8 +441,8 @@ export default function Wellness({ navigateTo, onLogout }) {
 
                   {/* Mood */}
                   <div style={{ textAlign: 'center', borderLeft: '1px solid var(--border-subtle)', paddingLeft: 8 }}>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                      ESTADO DE ÁNIMO
+                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: 4 }}>
+                      Estado de ánimo
                     </div>
                     <div style={{ fontSize: 32, lineHeight: 1.2 }}>
                       {todayLog.mood ? moodEmoji[todayLog.mood] : '—'}
@@ -483,7 +483,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                 <div style={{ marginBottom: 20 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                     <label className="label" style={{ margin: 0 }}>Horas de sueño</label>
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: sleepHours ? 'var(--gold)' : 'var(--gray-500)' }}>
+                    <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 18, color: sleepHours ? 'var(--gold)' : 'var(--gray-500)', fontVariantNumeric: 'tabular-nums' }}>
                       {sleepHours !== '' ? `${parseFloat(sleepHours)}h` : '0h'}
                     </span>
                   </div>
@@ -665,8 +665,8 @@ export default function Wellness({ navigateTo, onLogout }) {
                       <ScoreRing value={recovery.index} size={88} color={recoveryColor} />
                       <div style={{
                         position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', fontFamily: 'var(--font-display)', fontSize: 24,
-                        color: recoveryColor, lineHeight: 1
+                        justifyContent: 'center', fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: 22,
+                        color: recoveryColor, lineHeight: 1, fontVariantNumeric: 'tabular-nums'
                       }}>
                         <span>{score}%</span>
                         <span style={{ fontSize: 8, fontFamily: 'var(--font-body)', color: 'var(--gray-400)', fontWeight: 700, letterSpacing: 0.6, marginTop: 2 }}>SCORE</span>

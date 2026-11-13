@@ -3092,13 +3092,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               <div className="modal-header" style={{ marginBottom: 0 }}>
                 <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
                   <Timer size={16} color="var(--gold)" />
-                  CRONÓMETRO MANUAL
+                  Cronómetro manual
                 </h2>
                 <button type="button" onClick={() => setShowManualTimer(false)} className="icon-btn"><X size={18} /></button>
               </div>
 
               <div style={{ textAlign: 'center', padding: '12px 0' }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 52, fontWeight: 700, color: manualTimerRunning ? 'var(--gold)' : 'var(--white)', letterSpacing: 2 }}>
+                <div style={{ fontFamily: 'var(--font-body)', fontSize: '48px', fontWeight: 800, color: manualTimerRunning ? 'var(--gold)' : 'var(--white)', letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums' }}>
                   {String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:{String(manualTimerElapsed % 60).padStart(2, '0')}
                 </div>
                 <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
