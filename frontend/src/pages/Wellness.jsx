@@ -7,7 +7,7 @@ import { wellnessLogService, wellnessMetricsService, MOOD_OPTIONS } from '../ser
 import {
   Dumbbell, Moon, Activity, Sun, User, LogOut, Loader2, Save, CheckCircle2,
   ArrowLeft, Lightbulb, Flame, Edit2, AlertTriangle, Info, Calendar,
-  TrendingUp, Sparkles, Heart, Zap, Clock, ShieldCheck, BarChart3, ChevronRight
+  TrendingUp, Sparkles, Heart, Zap, Clock, ShieldCheck, BarChart3, ChevronRight, ChevronLeft
 } from 'lucide-react'
 import PullToRefresh from '../components/PullToRefresh'
 import { cacheSet, cacheGet } from '../services/dataCache'
@@ -160,6 +160,12 @@ export default function Wellness({ navigateTo, onLogout }) {
 
   const [activeTab, setActiveTab] = useState('today') // 'today' | 'insights' | 'history'
   const [historyRangeDays, setHistoryRangeDays] = useState(14)
+  const [historyPage, setHistoryPage] = useState(1)
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const d = new Date()
+    return new Date(d.getFullYear(), d.getMonth(), 1)
+  })
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => todayISO())
 
   const [sleepHours, setSleepHours] = useState('')
   const [sleepStart, setSleepStart] = useState('')
@@ -174,9 +180,13 @@ export default function Wellness({ navigateTo, onLogout }) {
   const [fullHistory, setFullHistory] = useState(() => cacheGet('wellness_history_7') || [])
   const [loading, setLoading] = useState(() => !(cacheGet('wellness_today') || cacheGet('wellness_recovery')))
 
-  useEffect(() => { loadAll() }, [historyRangeDays])
+  useEffect(() => {
+    setHistoryPage(1)
+    loadAll()
+  }, [historyRangeDays])
 
   const loadAll = async (forceSpinner = false) => {
+    const effectiveDays = historyRangeDays === 'all' ? 365 : historyRangeDays
     const cToday = cacheGet('wellness_today')
     const cRec = cacheGet('wellness_recovery')
     const cHist = cacheGet('wellness_history_' + historyRangeDays)
@@ -197,7 +207,7 @@ export default function Wellness({ navigateTo, onLogout }) {
     }
 
     try {
-      const days = lastNDays(historyRangeDays)
+      const days = lastNDays(effectiveDays)
       const start = days[0]
       const end = days[days.length - 1]
 
@@ -869,95 +879,339 @@ export default function Wellness({ navigateTo, onLogout }) {
         )}
 
         {/* ─── TAB 3: HISTORIAL MOOD & SUEÑO DÍA A DÍA ────────────────────────── */}
-        {activeTab === 'history' && (
-          <div>
-            {/* Selector de Rango */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                Rango del Historial
-              </span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  type="button"
-                  onClick={() => setHistoryRangeDays(7)}
-                  className={`btn btn-sm ${historyRangeDays === 7 ? '' : 'btn-secondary'}`}
-                  style={{ padding: '4px 10px', fontSize: 11 }}
-                >
-                  7 días
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHistoryRangeDays(14)}
-                  className={`btn btn-sm ${historyRangeDays === 14 ? '' : 'btn-secondary'}`}
-                  style={{ padding: '4px 10px', fontSize: 11 }}
-                >
-                  14 días
-                </button>
-              </div>
-            </div>
+        {activeTab === 'history' && (() => {
+          const chartSlice = fullHistory.slice(-30)
+          const logsMap = Object.fromEntries(fullHistory.map(d => [d.date, d]))
 
-            {/* Gráfica de Barras de Sueño y Mood */}
-            <div className="card" style={{ marginBottom: 20 }}>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-                <BarChart3 size={16} style={{ color: 'var(--gold)' }} />
-                <span>Tendencia de Sueño y Estado de Ánimo</span>
+          // Racha actual (días seguidos con registro desde hoy o ayer)
+          let streak = 0
+          const rev = fullHistory.slice().reverse()
+          for (let i = 0; i < rev.length; i++) {
+            const hasEntry = rev[i].mood !== null || (rev[i].hours !== null && rev[i].hours > 0)
+            if (hasEntry) {
+              streak++
+            } else if (i === 0) {
+              // Si hoy aún no registró, permitimos empezar la racha desde ayer
+              continue
+            } else {
+              break
+            }
+          }
+
+          const loggedDays = fullHistory.filter(d => d.mood !== null || (d.hours !== null && d.hours > 0))
+          const moodDays = fullHistory.filter(d => d.mood !== null)
+          const sleepDays = fullHistory.filter(d => d.hours !== null && d.hours > 0)
+          const avgMood = moodDays.length > 0 ? moodDays.reduce((s, d) => s + d.mood, 0) / moodDays.length : null
+          const avgSleep = sleepDays.length > 0 ? sleepDays.reduce((s, d) => s + d.hours, 0) / sleepDays.length : null
+          const positiveDays = moodDays.filter(d => d.mood >= 4).length
+
+          const streakVerdict = avgMood === null
+            ? { label: 'Sin datos suficientes', color: 'var(--gray-400)', bg: 'var(--gray-800)', msg: 'Registra tu estado de ánimo y sueño unos días para ver cómo evoluciona tu racha.' }
+            : avgMood >= 3.8 && (avgSleep === null || avgSleep >= 7)
+              ? { label: 'Racha muy buena', color: 'var(--green)', bg: 'rgba(16, 185, 129, 0.12)', msg: `Excelente equilibrio: promedio de ánimo ${avgMood.toFixed(1)}/5 y ${positiveDays} días positivos.` }
+              : avgMood >= 2.8
+                ? { label: 'Racha estable', color: 'var(--gold)', bg: 'var(--gold-tint)', msg: `Vas manteniendo una base constante (${avgMood.toFixed(1)}/5 de ánimo medio). Cuida tus horas de sueño.` }
+                : { label: 'Racha baja · Cuídate', color: 'var(--red)', bg: 'rgba(239, 68, 68, 0.12)', msg: `Tu ánimo medio (${avgMood.toFixed(1)}/5) indica fatiga o estrés. Prioriza descanso y días suaves.` }
+
+          // Calendario mensual
+          const year = calendarMonth.getFullYear()
+          const month = calendarMonth.getMonth()
+          const monthName = calendarMonth.toLocaleDateString('es', { month: 'long', year: 'numeric' })
+          const firstDayOfMonth = new Date(year, month, 1)
+          // Lunes = 0 ... Domingo = 6
+          const startWeekday = (firstDayOfMonth.getDay() + 6) % 7
+          const daysInMonth = new Date(year, month + 1, 0).getDate()
+          const calendarCells = []
+          for (let b = 0; b < startWeekday; b++) calendarCells.push(null)
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+            calendarCells.push({ day: d, iso, log: logsMap[iso] || null })
+          }
+          const selectedDayLog = logsMap[selectedCalendarDate] || null
+          const selectedDayFormatted = selectedCalendarDate
+            ? new Date(selectedCalendarDate + 'T12:00:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' })
+            : ''
+
+          // Lista detallada paginada (solo días con registro, o los más recientes si no hay ninguno)
+          const PAGE_SIZE = 5
+          const detailedList = (loggedDays.length > 0 ? loggedDays : fullHistory.slice(-14)).slice().reverse()
+          const totalPages = Math.max(1, Math.ceil(detailedList.length / PAGE_SIZE))
+          const safePage = Math.min(historyPage, totalPages)
+          const pagedLogs = detailedList.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {/* Selector de Rango */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Rango
+                </span>
+                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  {[
+                    { id: 7, label: '7d' },
+                    { id: 14, label: '14d' },
+                    { id: 30, label: '30d' },
+                    { id: 'all', label: 'Todo' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setHistoryRangeDays(opt.id)}
+                      className={`btn btn-sm ${historyRangeDays === opt.id ? '' : 'btn-secondary'}`}
+                      style={{ padding: '5px 11px', fontSize: 11.5, borderRadius: 999 }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 100, marginBottom: 10, padding: '0 4px' }}>
-                {fullHistory.map((day, i) => {
-                  const isToday = i === fullHistory.length - 1
-                  const pct = day.hours ? (day.hours / maxSleep) * 100 : 0
-                  const barColor = day.hours >= 7.5 ? 'var(--green)' : day.hours >= 6 ? 'var(--gold)' : day.hours ? 'var(--red)' : 'var(--gray-800)'
-                  return (
-                    <div key={day.date} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 0 }}>
-                      <span style={{ fontSize: 8, color: 'var(--gray-400)', fontWeight: 700 }}>
-                        {day.hours ? `${day.hours}h` : ''}
-                      </span>
-                      <div style={{
-                        width: '100%',
-                        height: `${Math.max(pct, day.hours ? 8 : 0)}%`,
-                        background: barColor,
-                        borderRadius: '3px 3px 0 0',
-                        opacity: isToday ? 1 : 0.8
-                      }} />
+              {/* Resumen de Racha y Tendencia */}
+              <div className="card" style={{ padding: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 700, color: 'var(--white)' }}>
+                    <Flame size={15} style={{ color: 'var(--gold)' }} />
+                    <span>Resumen de tu Racha</span>
+                  </div>
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: streakVerdict.color,
+                    background: streakVerdict.bg,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                  }}>
+                    {streakVerdict.label}
+                  </span>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 10 }}>
+                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
+                      {streak}d
                     </div>
-                  )
-                })}
-              </div>
-
-              {/* Días y Emojis */}
-              <div style={{ display: 'flex', gap: 6, padding: '0 4px' }}>
-                {fullHistory.map((day, i) => {
-                  const isToday = i === fullHistory.length - 1
-                  return (
-                    <div key={day.date} style={{ flex: 1, textAlign: 'center', minWidth: 0 }}>
-                      <div style={{ fontSize: 9, color: isToday ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isToday ? 800 : 600 }}>
-                        {day.label}
-                      </div>
-                      <div style={{ fontSize: 11, marginTop: 2 }}>
-                        {day.mood ? moodEmoji[day.mood] : '—'}
-                      </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--gray-400)', marginTop: 2 }}>Racha activa</div>
+                  </div>
+                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                      {avgMood !== null ? `${moodEmoji[Math.round(avgMood)] || ''} ${avgMood.toFixed(1)}` : '—'}
                     </div>
-                  )
-                })}
-              </div>
-            </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--gray-400)', marginTop: 2 }}>Ánimo medio</div>
+                  </div>
+                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                      {avgSleep !== null ? `${avgSleep.toFixed(1)}h` : '—'}
+                    </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--gray-400)', marginTop: 2 }}>Sueño medio</div>
+                  </div>
+                </div>
 
-            {/* Listado Cronológico de Registros */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 4 }}>
-                Registros Diarios Detallados
+                <div style={{ fontSize: 12, color: 'var(--gray-400)', lineHeight: 1.45 }}>
+                  {streakVerdict.msg}
+                </div>
               </div>
 
-              {fullHistory.slice().reverse().map((day) => {
-                const hasData = day.hours !== null || day.mood !== null
-                return (
+              {/* Gráfica de Barras de Sueño y Mood */}
+              <div className="card">
+                <div className="card-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <BarChart3 size={16} style={{ color: 'var(--gold)' }} />
+                    <span>Tendencia de Sueño y Ánimo</span>
+                  </span>
+                  {fullHistory.length > 30 && (
+                    <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500 }}>Últimos 30d</span>
+                  )}
+                </div>
+
+                <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
+                  <div style={{ minWidth: chartSlice.length > 14 ? `${chartSlice.length * 26}px` : '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 100, marginBottom: 10, padding: '0 4px' }}>
+                      {chartSlice.map((day, i) => {
+                        const isToday = i === chartSlice.length - 1
+                        const pct = day.hours ? (day.hours / maxSleep) * 100 : 0
+                        const barColor = day.hours >= 7.5 ? 'var(--green)' : day.hours >= 6 ? 'var(--gold)' : day.hours ? 'var(--red)' : 'var(--gray-800)'
+                        return (
+                          <div key={day.date} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 16 }}>
+                            <span style={{ fontSize: 8, color: 'var(--gray-400)', fontWeight: 700 }}>
+                              {day.hours ? `${day.hours}h` : ''}
+                            </span>
+                            <div style={{
+                              width: '100%',
+                              height: `${Math.max(pct, day.hours ? 8 : 0)}%`,
+                              background: barColor,
+                              borderRadius: '4px 4px 0 0',
+                              opacity: isToday ? 1 : 0.82
+                            }} />
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6, padding: '0 4px' }}>
+                      {chartSlice.map((day, i) => {
+                        const isToday = i === chartSlice.length - 1
+                        return (
+                          <div key={day.date} style={{ flex: 1, textAlign: 'center', minWidth: 16 }}>
+                            <div style={{ fontSize: 9, color: isToday ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isToday ? 800 : 600 }}>
+                              {chartSlice.length > 14 ? day.dayNumber : day.label}
+                            </div>
+                            <div style={{ fontSize: 11, marginTop: 2 }}>
+                              {day.mood ? moodEmoji[day.mood] : '—'}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Calendario de Estado de Ánimo */}
+              <div className="card" style={{ padding: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
+                    <Calendar size={16} style={{ color: 'var(--gold)' }} />
+                    <span style={{ textTransform: 'capitalize' }}>{monthName}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 30, height: 30 }}
+                      onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
+                      title="Mes anterior"
+                    >
+                      <ChevronLeft size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ width: 30, height: 30 }}
+                      onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
+                      title="Mes siguiente"
+                    >
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Cabecera L-D */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, marginBottom: 6, textAlign: 'center' }}>
+                  {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((wd) => (
+                    <div key={wd} style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--gray-400)' }}>
+                      {wd}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Celdas del calendario */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+                  {calendarCells.map((cell, idx) => {
+                    if (!cell) return <div key={`empty-${idx}`} style={{ height: 44 }} />
+                    const isSelected = cell.iso === selectedCalendarDate
+                    const isToday = cell.iso === todayISO()
+                    const hasMood = cell.log?.mood !== null && cell.log?.mood !== undefined
+                    const hasSleep = cell.log?.hours !== null && cell.log?.hours !== undefined
+                    return (
+                      <button
+                        key={cell.iso}
+                        type="button"
+                        onClick={() => setSelectedCalendarDate(cell.iso)}
+                        style={{
+                          height: 44,
+                          borderRadius: 11,
+                          border: isSelected ? '1.5px solid var(--gold)' : isToday ? '1px solid var(--gold-border)' : '1px solid transparent',
+                          background: isSelected ? 'var(--gold-tint)' : hasMood || hasSleep ? 'var(--gray-800)' : 'transparent',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 1,
+                          cursor: 'pointer',
+                          padding: 2,
+                        }}
+                      >
+                        <span style={{
+                          fontSize: 10.5,
+                          fontWeight: isToday || isSelected ? 700 : 500,
+                          color: isToday || isSelected ? 'var(--gold)' : 'var(--gray-400)',
+                          lineHeight: 1,
+                        }}>
+                          {cell.day}
+                        </span>
+                        <span style={{ fontSize: 14, lineHeight: 1.1, minHeight: 16, display: 'flex', alignItems: 'center' }}>
+                          {hasMood
+                            ? moodEmoji[cell.log.mood]
+                            : hasSleep
+                              ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />
+                              : <span style={{ fontSize: 10, color: 'var(--gray-600)' }}>·</span>}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Detalle del día seleccionado */}
+                <div style={{
+                  marginTop: 12,
+                  paddingTop: 12,
+                  borderTop: '1px solid var(--card-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}>
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--white)', textTransform: 'capitalize' }}>
+                      {selectedDayFormatted}
+                      {selectedCalendarDate === todayISO() && (
+                        <span style={{ fontSize: 10, color: 'var(--gold)', marginLeft: 6, fontWeight: 800 }}>HOY</span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--gray-400)', marginTop: 2 }}>
+                      {selectedDayLog?.hours
+                        ? `${selectedDayLog.sleep_start && selectedDayLog.sleep_end ? `${selectedDayLog.sleep_start} → ${selectedDayLog.sleep_end} · ` : ''}${selectedDayLog.hours}h de sueño`
+                        : 'Sin registro de sueño este día'}
+                    </div>
+                    {selectedDayLog?.notes && (
+                      <div style={{ fontSize: 11.5, color: 'var(--gray-300)', fontStyle: 'italic', marginTop: 3 }}>
+                        "{selectedDayLog.notes}"
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    {selectedDayLog?.mood ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontSize: 20 }}>{moodEmoji[selectedDayLog.mood]}</span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)' }}>{moodLabels[selectedDayLog.mood]}</span>
+                      </div>
+                    ) : (
+                      <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Sin mood</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Listado Cronológico Paginado */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                    Registros detallados ({detailedList.length})
+                  </div>
+                  {totalPages > 1 && (
+                    <div style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 600 }}>
+                      Pág. {safePage} / {totalPages}
+                    </div>
+                  )}
+                </div>
+
+                {pagedLogs.map((day) => (
                   <div
                     key={day.date}
                     style={{
-                      background: 'var(--gray-800)',
-                      border: '1px solid var(--gray-700)',
-                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--gray-900)',
+                      border: '1px solid var(--card-border)',
+                      borderRadius: 16,
                       padding: '12px 14px',
                       display: 'flex',
                       alignItems: 'center',
@@ -972,12 +1226,12 @@ export default function Wellness({ navigateTo, onLogout }) {
                           <span style={{ fontSize: 10, color: 'var(--gold)', marginLeft: 6, fontWeight: 800 }}>HOY</span>
                         )}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 2 }}>
+                      <div style={{ fontSize: 11.5, color: 'var(--gray-400)', marginTop: 2 }}>
                         {day.sleep_start && day.sleep_end ? `${day.sleep_start} → ${day.sleep_end} · ` : ''}
                         {day.hours ? `${day.hours} horas de sueño` : 'Sin registro de sueño'}
                       </div>
                       {day.notes && (
-                        <div style={{ fontSize: 11, color: 'var(--gray-300)', fontStyle: 'italic', marginTop: 4 }}>
+                        <div style={{ fontSize: 11.5, color: 'var(--gray-300)', fontStyle: 'italic', marginTop: 4 }}>
                           "{day.notes}"
                         </div>
                       )}
@@ -994,11 +1248,34 @@ export default function Wellness({ navigateTo, onLogout }) {
                       )}
                     </div>
                   </div>
-                )
-              })}
+                ))}
+
+                {totalPages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      disabled={safePage <= 1}
+                      onClick={() => setHistoryPage(p => Math.max(1, p - 1))}
+                      style={{ opacity: safePage <= 1 ? 0.45 : 1, padding: '6px 12px', fontSize: 12 }}
+                    >
+                      <ChevronLeft size={14} /> Anterior
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setHistoryPage(p => Math.min(totalPages, p + 1))}
+                      style={{ opacity: safePage >= totalPages ? 0.45 : 1, padding: '6px 12px', fontSize: 12 }}
+                    >
+                      Siguiente <ChevronRight size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
 
       </main>
       </PullToRefresh>
