@@ -2731,9 +2731,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               <div
                                 className="exercise-row-num"
                                 style={isTargetSet ? {
-                                  background: 'var(--gold-tint)',
-                                  borderColor: 'var(--gold-border)',
-                                  color: 'var(--gold)',
+                                  background: 'var(--gold)',
+                                  borderColor: 'var(--gold)',
+                                  color: 'var(--btn-text)',
                                 } : undefined}
                               >
                                 {set.completed ? <Check size={13} strokeWidth={3} /> : si + 1}
