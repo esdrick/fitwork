@@ -335,6 +335,41 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
   const [exerciseSets, setExerciseSets] = useState({})
   const [doubleLoadOverrides, setDoubleLoadOverrides] = useState({})
+  const [exercisePrefs, setExercisePrefs] = useState(() => {
+    try {
+      const raw = localStorage.getItem('fitwork_ex_prefs')
+      return raw ? JSON.parse(raw) : {}
+    } catch { return {} }
+  })
+  const LB_TO_KG = 0.45359237
+  const getExercisePrefKey = (ex) => {
+    if (ex?.exercise_id != null) return `id_${ex.exercise_id}`
+    const n = String(getExerciseName(ex?.exercise_id) || '').trim().toLowerCase()
+    return n ? `name_${n}` : ''
+  }
+  const saveExercisePref = (ex, patch) => {
+    const key = getExercisePrefKey(ex)
+    if (!key) return
+    setExercisePrefs(prev => {
+      const next = { ...prev, [key]: { ...(prev[key] || {}), ...patch } }
+      try { localStorage.setItem('fitwork_ex_prefs', JSON.stringify(next)) } catch {}
+      return next
+    })
+  }
+  const getExerciseUnit = (ex) => {
+    const key = getExercisePrefKey(ex)
+    return (key && exercisePrefs[key]?.unit === 'lb') ? 'lb' : 'kg'
+  }
+  const toKg = (val, unit) => {
+    const n = parseFloat(val) || 0
+    if (unit === 'lb') return Math.round(n * LB_TO_KG * 100) / 100
+    return n
+  }
+  const fromKg = (kgVal, unit) => {
+    const n = parseFloat(kgVal) || 0
+    if (unit === 'lb') return Math.round((n / LB_TO_KG) * 2) / 2
+    return Math.round(n * 100) / 100
+  }
   const isDumbbellExerciseName = (name = '') => /mancuerna|dumbbell/i.test(String(name))
   const defaultIsDoubleLoad = (name = '') => {
     const lower = String(name).toLowerCase()
@@ -344,8 +379,32 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
   const getExerciseVolumeMultiplier = (ex, ei) => {
     if (doubleLoadOverrides[ei] !== undefined) return doubleLoadOverrides[ei] ? 2 : 1
+    const key = getExercisePrefKey(ex)
+    if (key && exercisePrefs[key]?.doubleLoad !== undefined) {
+      return exercisePrefs[key].doubleLoad ? 2 : 1
+    }
     const name = getExerciseName(ex?.exercise_id)
     return defaultIsDoubleLoad(name) ? 2 : 1
+  }
+  const toggleExerciseUnit = (ex, ei) => {
+    const currentUnit = getExerciseUnit(ex)
+    const nextUnit = currentUnit === 'kg' ? 'lb' : 'kg'
+    saveExercisePref(ex, { unit: nextUnit })
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      const converted = cur.map(s => {
+        if (s.completed || s.weight === '' || s.weight === undefined || s.weight === null) return s
+        const raw = parseFloat(s.weight)
+        if (isNaN(raw) || raw <= 0) return s
+        const nextVal = nextUnit === 'lb'
+          ? Math.round((raw / LB_TO_KG) * 2) / 2
+          : Math.round(raw * LB_TO_KG * 2) / 2
+        return { ...s, weight: String(nextVal) }
+      })
+      const next = { ...p, [ei]: converted }
+      persistProgress(next)
+      return next
+    })
   }
   const [activeExercises, setActiveExercises] = useState([])
   const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => {
@@ -1208,7 +1267,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
     const ex = activeExercises[ei] || selectedRoutine?.schedule?.[getDayOfWeek(workoutTargetDate || new Date())]?.[ei]
     const lastPerf = getLastPerformanceForExercise(ex?.exercise_id)
+    const exUnit = getExerciseUnit(ex)
 
+    let resolvedSetForFeedback = { ...currentSet }
     setExerciseSets(p => {
       const list = p[ei] || []
       const updated = list.map((s, i) => {
@@ -1224,7 +1285,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               }
             }
             if (resolvedWeight === '' && lastPerf?.lastWeight !== undefined && lastPerf?.lastWeight !== null) {
-              resolvedWeight = String(lastPerf.lastWeight)
+              resolvedWeight = String(fromKg(lastPerf.lastWeight, exUnit))
             }
           }
 
@@ -1233,12 +1294,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             resolvedReps = list[si - 1]?.reps || lastPerf?.lastReps || ex?.reps || 10
           }
 
-          return {
-            ...s,
-            weight: resolvedWeight,
-            reps: resolvedReps,
-            completed: true
-          }
+          resolvedSetForFeedback = { ...s, weight: resolvedWeight, reps: resolvedReps, completed: true }
+          return resolvedSetForFeedback
         }
         return { ...s, completed: false }
       })
@@ -1269,7 +1326,39 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
         const nextEx = nextEi !== -1 ? activeExercises[nextEi] : null
         const nextExName = nextEx ? getExerciseName(nextEx.exercise_id) : null
-        const randomQuote = MOTIVATIONAL_REST_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_REST_QUOTES.length)]
+
+        // Real data-driven progress feedback instead of static quotes
+        const volMult = getExerciseVolumeMultiplier(ex, ei)
+        const effectiveSets = cur.map((s, idx) => (idx === si ? resolvedSetForFeedback : s)).filter(s => !s.isWarmup)
+        const todayVolKg = Math.round(effectiveSets.reduce((acc, s) => acc + toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult, 0))
+        const maxTodayKg = effectiveSets.reduce((mx, s) => Math.max(mx, toKg(s.weight, exUnit)), 0)
+        const best1RM = effectiveSets.reduce((mx, s) => {
+          const wKg = toKg(s.weight, exUnit)
+          const r = parseInt(s.reps) || 0
+          if (wKg <= 0 || r <= 0) return mx
+          const est = r === 1 ? wKg : Math.round(wKg * (1 + r / 30))
+          return Math.max(mx, est)
+        }, 0)
+
+        let progressMsg = MOTIVATIONAL_REST_QUOTES[0]
+        if (lastPerf?.sets?.length) {
+          const lastVolKg = Math.round(lastPerf.sets.reduce((acc, s) => acc + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult, 0))
+          const diffKg = todayVolKg - lastVolKg
+          const pct = lastVolKg > 0 ? Math.round((diffKg / lastVolKg) * 100) : 0
+          if (lastPerf.prWeight > 0 && maxTodayKg > lastPerf.prWeight) {
+            const displayMax = fromKg(maxTodayKg, exUnit)
+            progressMsg = `¡Nuevo récord! ${displayMax} ${exUnit} · ${todayVolKg.toLocaleString()} kg vol.${best1RM > 0 ? ` (1RM est. ${best1RM} kg)` : ''}`
+          } else if (diffKg > 0) {
+            progressMsg = `¡Superado! +${diffKg.toLocaleString()} kg (+${pct}%) vs tu última sesión`
+          } else if (diffKg === 0 && todayVolKg > 0) {
+            progressMsg = `Marca igualada: ${todayVolKg.toLocaleString()} kg de volumen`
+          } else if (todayVolKg > 0) {
+            const pctOfLast = lastVolKg > 0 ? Math.round((todayVolKg / lastVolKg) * 100) : 100
+            progressMsg = `${todayVolKg.toLocaleString()} kg completados (${pctOfLast}% de tu última marca)`
+          }
+        } else if (todayVolKg > 0) {
+          progressMsg = `Primera marca registrada: ${todayVolKg.toLocaleString()} kg vol.${best1RM > 0 ? ` · 1RM est. ${best1RM} kg` : ''}`
+        }
 
         if (nextEx) {
           // ⏱️ 2 minutos (120s) de descanso entre ejercicios
@@ -1282,7 +1371,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             setNumber: null,
             totalSets: null,
             isBetweenExercises: true,
-            motivationalQuote: randomQuote,
+            motivationalQuote: progressMsg,
             nextExerciseName: nextExName,
             targetExerciseIndex: nextEi
           })
@@ -1293,8 +1382,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           setRestSecondsLeft(0)
         }
       } else {
-        // Serie completada dentro del mismo ejercicio (descanso normal)
-        const targetRest = parseInt(ex?.rest_seconds) || 60
+        // Serie completada dentro del mismo ejercicio (descanso más corto si es calentamiento)
+        const targetRest = currentSet.isWarmup ? 45 : (parseInt(ex?.rest_seconds) || 60)
         setTotalRestSeconds(targetRest)
         setRestSecondsLeft(targetRest)
         setIsRestActive(true)
@@ -1316,8 +1405,20 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return next
     })
   }
+  const toggleSetWarmup = (ei, si) => {
+    setExerciseSets(p => {
+      const cur = p[ei] || []
+      if (cur[si]?.completed) return p
+      const updated = cur.map((s, i) => (i === si ? { ...s, isWarmup: !s.isWarmup } : s))
+      const next = { ...p, [ei]: updated }
+      persistProgress(next)
+      return next
+    })
+  }
 
   const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
+    const unit = getExerciseUnit(ex)
+    const isDb = isDumbbellExerciseName(getExerciseName(ex?.exercise_id))
     if (!lastPerf || ((lastPerf.lastWeight === undefined || lastPerf.lastWeight === null || lastPerf.lastWeight === '') && !lastPerf.lastReps)) {
       return {
         type: 'initial',
@@ -1329,27 +1430,29 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       }
     }
     const targetReps = parseInt(ex.reps) || 10
-    const lastWeight = parseFloat(lastPerf.lastWeight) || 0
+    const lastWeight = fromKg(parseFloat(lastPerf.lastWeight) || 0, unit)
     const lastReps = parseInt(lastPerf.lastReps) || 0
     const lastRpe = parseFloat(lastPerf.lastRpe || lastPerf.rpe) || 8
 
     if (lastReps >= targetReps) {
-      const step = lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5
+      const step = unit === 'lb'
+        ? (isDb ? 2.5 : 5)
+        : (isDb ? 2 : (lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5))
       const nextWeight = Math.round((lastWeight + step) * 10) / 10
       if (lastRpe <= 8 && lastWeight > 0) {
         return {
           type: 'increase_weight',
           title: 'Sobrecarga sugerida',
-          text: `Meta hoy: ${nextWeight} kg × ${targetReps} reps (+${step} kg vs última sesión).`,
+          text: `Meta hoy: ${nextWeight} ${unit} × ${targetReps} reps (+${step} ${unit} vs última sesión).`,
           targetWeight: nextWeight,
           targetReps: targetReps,
-          actionLabel: `Aplicar ${nextWeight}kg`,
+          actionLabel: `Aplicar ${nextWeight}${unit}`,
         }
       } else {
         return {
           type: 'increase_reps',
           title: 'Sobrecarga en reps',
-          text: `Mantén ${lastWeight} kg y busca ${lastReps + 1} reps con técnica limpia.`,
+          text: `Mantén ${lastWeight} ${unit} y busca ${lastReps + 1} reps con técnica limpia.`,
           targetWeight: lastWeight > 0 ? lastWeight : null,
           targetReps: lastReps + 1,
           actionLabel: `Meta: ${lastReps + 1} reps`,
@@ -1359,10 +1462,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return {
         type: 'consolidate',
         title: 'Consolidar carga',
-        text: `Última vez: ${lastWeight} kg × ${lastReps}. Hoy busca alcanzar ${targetReps} reps.`,
+        text: `Última vez: ${lastWeight} ${unit} × ${lastReps}. Hoy busca alcanzar ${targetReps} reps.`,
         targetWeight: lastWeight > 0 ? lastWeight : null,
         targetReps: targetReps,
-        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}kg × ${targetReps}` : null,
+        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${targetReps}` : null,
       }
     }
   }
@@ -1419,8 +1522,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       let exVol = 0
 
       const volMult = getExerciseVolumeMultiplier(ex, i)
+      const exUnit = getExerciseUnit(ex)
       completedList.forEach(s => {
-        const w = parseFloat(s.weight) || 0
+        if (s.isWarmup) return
+        const w = toKg(s.weight, exUnit)
         const r = parseInt(s.reps) || 0
         if (w > maxWeight) {
           maxWeight = w
@@ -1429,6 +1534,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         exVol += (w * r * volMult)
         totalVolKg += (w * r * volMult)
       })
+      exVol = Math.round(exVol)
 
       if (completedList.length > 0) {
         breakdown.push({
@@ -1518,8 +1624,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           ? [{ reps: parseInt(entry?.duration_minutes || 0), weight: 0, rpe: null }]
           : []
       } else {
+        const exUnit = getExerciseUnit(ex)
         const filtered = isEditing ? sets.filter(s => s.weight !== '' && s.reps !== '') : sets.filter(s => s.completed)
-        toInclude = filtered.map(s => ({ reps: parseInt(s.reps)||0, weight: parseFloat(s.weight)||0, rpe: s.rpe ? parseInt(s.rpe) : null }))
+        const workingSets = filtered.filter(s => !s.isWarmup)
+        const setsToPersist = workingSets.length > 0 ? workingSets : filtered
+        toInclude = setsToPersist.map(s => ({ reps: parseInt(s.reps)||0, weight: toKg(s.weight, exUnit), rpe: s.rpe ? parseInt(s.rpe) : null }))
       }
       return { exercise_id: parseInt(ex.exercise_id), order: i, sets: toInclude }
     }).filter(ex => ex.sets.length > 0)
@@ -2351,11 +2460,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         completedExercisesCount++
       }
       const volMult = getExerciseVolumeMultiplier(ex, ei)
+      const exUnit = getExerciseUnit(ex)
       sets.forEach(s => {
-        if (s.completed && s.weight && s.reps) {
-          totalVolumeKg += (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult
+        if (s.completed && !s.isWarmup && s.weight && s.reps) {
+          totalVolumeKg += toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult
         }
       })
+      totalVolumeKg = Math.round(totalVolumeKg)
 
       if (firstPendingEi === -1) {
         const sIdx = sets.findIndex(s => !s.completed)
@@ -2592,12 +2703,17 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
               const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
               const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf) : null
+              const exUnit = getExerciseUnit(ex)
+              const volMult = getExerciseVolumeMultiplier(ex, ei)
+              const todayVolKg = !cardio ? Math.round(sets.filter(s => s.completed && !s.isWarmup).reduce((acc, s) => acc + toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
+              const lastVolKg = (!cardio && lastPerf?.sets?.length) ? Math.round(lastPerf.sets.reduce((acc, s) => acc + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
+              const volPct = lastVolKg > 0 && todayVolKg > 0 ? Math.round((todayVolKg / lastVolKg) * 100) : null
 
               return (
                 <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
                   {/* ── iOS Clean 2-Row Exercise Header ── */}
                   <div style={{ marginBottom: '10px' }}>
-                    {/* Row 1: Exercise title + Sets Completed Pill */}
+                    {/* Row 1: Exercise title + Unit/x2/Sets Completed Pills */}
                     <div style={{
                       display: 'flex',
                       alignItems: 'flex-start',
@@ -2633,20 +2749,64 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               Sustituto
                             </span>
                           )}
+                          {volPct !== null && (
+                            <span
+                              title={`Volumen efectivo hoy: ${todayVolKg.toLocaleString()} kg vs ${lastVolKg.toLocaleString()} kg la última vez`}
+                              style={{
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                padding: '1px 6px',
+                                borderRadius: '999px',
+                                fontVariantNumeric: 'tabular-nums',
+                                whiteSpace: 'nowrap',
+                                background: volPct >= 100 ? 'rgba(16, 185, 129, 0.14)' : 'var(--surface-subtle)',
+                                color: volPct >= 100 ? '#10b981' : 'var(--gray-400)',
+                                border: volPct >= 100 ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid var(--card-border)',
+                              }}
+                            >
+                              {volPct > 100 ? `+${volPct - 100}% vol` : volPct === 100 ? '=100% vol' : `${volPct}% vol`}
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginTop: '1px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginTop: '1px' }}>
+                        {!cardio && (
+                          <button
+                            type="button"
+                            onClick={() => toggleExerciseUnit(ex, ei)}
+                            title={exUnit === 'lb'
+                              ? 'Registrando en libras (lb). Se guarda convertido y se recuerda para este ejercicio'
+                              : 'Registrando en kilos (kg). Toca para cambiar a libras (lb)'}
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              fontSize: '10.5px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: exUnit === 'lb' ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--card-border)',
+                              background: exUnit === 'lb' ? 'rgba(56, 189, 248, 0.12)' : 'var(--surface-subtle)',
+                              color: exUnit === 'lb' ? '#38bdf8' : 'var(--gray-400)',
+                              letterSpacing: '0.3px',
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {exUnit.toUpperCase()}
+                          </button>
+                        )}
                         {!cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
-                          const mult = getExerciseVolumeMultiplier(ex, ei)
-                          const isDouble = mult === 2
+                          const isDouble = volMult === 2
                           return (
                             <button
                               type="button"
-                              onClick={() => setDoubleLoadOverrides(p => ({ ...p, [ei]: !isDouble }))}
+                              onClick={() => {
+                                const nextDouble = !isDouble
+                                setDoubleLoadOverrides(p => ({ ...p, [ei]: nextDouble }))
+                                saveExercisePref(ex, { doubleLoad: nextDouble })
+                              }}
                               title={isDouble
-                                ? 'Peso por mancuerna (×2 en volumen total). Toca para cambiar a ×1'
-                                : 'Carga simple (×1 en volumen total). Toca para cambiar a ×2'}
+                                ? 'Peso por mancuerna (×2 en volumen total). Se recuerda para próximas sesiones'
+                                : 'Carga simple (×1 en volumen total). Se recuerda para próximas sesiones'}
                               style={{
                                 padding: '2px 7px',
                                 borderRadius: '999px',
@@ -2660,7 +2820,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 lineHeight: 1.3,
                               }}
                             >
-                              ×{mult}
+                              ×{volMult}
                             </button>
                           )
                         })()}
@@ -2699,7 +2859,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           <>
                             <span style={{ color: 'var(--gray-600)' }}>·</span>
                             <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px', whiteSpace: 'nowrap' }}>
-                              PR {lastPerf.prWeight}kg
+                              PR {fromKg(lastPerf.prWeight, exUnit)}{exUnit}
                             </span>
                           </>
                         )}
@@ -2826,7 +2986,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <Sparkles size={12} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {prog.targetWeight
-                            ? <>Meta hoy: <strong style={{ color: 'var(--white)' }}>{prog.targetWeight} kg × {prog.targetReps}</strong></>
+                            ? <>Meta hoy: <strong style={{ color: 'var(--white)' }}>{prog.targetWeight} {exUnit} × {prog.targetReps}</strong></>
                             : prog.text}
                         </span>
                       </div>
@@ -2888,7 +3048,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <div className="exercise-set-header">
                           <span className="col-num">SET</span>
                           <span className="col-prev">ANTERIOR</span>
-                          <span className="col-inp">KG</span>
+                          <span className="col-inp">{exUnit.toUpperCase()}</span>
                           <span className="col-inp">REPS</span>
                           <span className="col-act">✓</span>
                         </div>
@@ -2896,18 +3056,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
                       {sets.map((set, si) => {
                         const prevSet = lastPerf?.sets?.[si] || lastPerf?.sets?.[lastPerf.sets.length - 1] || null
-                        const prevWeight = sets[si - 1]?.weight || (si === 0 ? (prog?.targetWeight ?? prevSet?.weight ?? lastPerf?.lastWeight ?? '') : (prevSet?.weight ?? ''))
+                        const prevDisplayWeight = (prevSet?.weight !== undefined && prevSet?.weight !== null && prevSet.weight !== '')
+                          ? fromKg(prevSet.weight, exUnit)
+                          : null
+                        const lastPerfDisplayWeight = (lastPerf?.lastWeight !== undefined && lastPerf?.lastWeight !== null && lastPerf.lastWeight !== '')
+                          ? fromKg(lastPerf.lastWeight, exUnit)
+                          : ''
+                        const prevWeight = sets[si - 1]?.weight || (si === 0 ? (prog?.targetWeight ?? prevDisplayWeight ?? lastPerfDisplayWeight ?? '') : (prevDisplayWeight ?? ''))
                         const ghostWeight = set.weight !== '' ? '' : prevWeight
                         const ghostReps = set.reps !== '' ? '' : (sets[si - 1]?.reps || prog?.targetReps || prevSet?.reps || lastPerf?.lastReps || ex.reps || 10)
                         const isTargetSet = ei === firstPendingEi && si === firstPendingSi && !set.completed
 
                         const curW = parseFloat(set.weight) || 0
+                        const curWKg = toKg(curW, exUnit)
                         const curR = parseInt(set.reps) || 0
-                        const prevW = prevSet ? (parseFloat(prevSet.weight) || 0) : 0
-                        const prevR = prevSet ? (parseInt(prevSet.reps) || 0) : 0
                         const hasInput = set.weight !== '' && curW > 0 && curR > 0
-                        const isNewPR = !!lastPerf && hasInput && curW > (parseFloat(lastPerf.prWeight) || 0)
-                        const beatsPrev = !!prevSet && hasInput && (curW > prevW || (curW === prevW && curR > prevR))
+                        const isNewPR = !set.isWarmup && !!lastPerf && hasInput && curWKg > (parseFloat(lastPerf.prWeight) || 0)
+                        const workingSetNum = sets.slice(0, si + 1).filter(s => !s.isWarmup).length
 
                         return (
                           <Fragment key={si}>
@@ -2915,18 +3080,35 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               canDelete={sets.length > 1 && !set.completed}
                               onDelete={() => removeSet(ei, si)}
                             >
-                            <div className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}>
-                              {/* 1. Set Number Badge */}
-                              <div
+                            <div
+                              className={`exercise-row${set.completed ? ' done' : ''}${isTargetSet ? ' active-target-set' : ''}`}
+                              style={set.isWarmup && !set.completed ? { opacity: 0.82 } : undefined}
+                            >
+                              {/* 1. Set Number Badge (tap to toggle Warmup 'C') */}
+                              <button
+                                type="button"
                                 className="exercise-row-num"
-                                style={isTargetSet ? {
-                                  background: 'var(--gold)',
-                                  borderColor: 'var(--gold)',
-                                  color: 'var(--btn-text)',
-                                } : undefined}
+                                disabled={set.completed}
+                                onClick={() => toggleSetWarmup(ei, si)}
+                                title={set.completed
+                                  ? undefined
+                                  : (set.isWarmup ? 'Serie de calentamiento (toca para cambiar a serie efectiva)' : 'Toca para marcar como calentamiento (C)')}
+                                style={{
+                                  cursor: set.completed ? 'default' : 'pointer',
+                                  ...(set.isWarmup && !set.completed ? {
+                                    background: 'var(--gold-tint)',
+                                    borderColor: 'var(--gold-border)',
+                                    borderStyle: 'dashed',
+                                    color: 'var(--gold)',
+                                  } : isTargetSet ? {
+                                    background: 'var(--gold)',
+                                    borderColor: 'var(--gold)',
+                                    color: 'var(--btn-text)',
+                                  } : {})
+                                }}
                               >
-                                {set.completed ? <Check size={13} strokeWidth={3} /> : si + 1}
-                              </div>
+                                {set.completed ? <Check size={13} strokeWidth={3} /> : (set.isWarmup ? 'C' : workingSetNum)}
+                              </button>
 
                               {/* 2. ANTERIOR Column (1-tap to copy previous set) */}
                               <button
@@ -2934,14 +3116,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 disabled={set.completed || !prevSet}
                                 onClick={() => {
                                   if (set.completed || !prevSet) return
-                                  if (prevSet.weight !== undefined && prevSet.weight !== null) {
-                                    updateSet(ei, si, 'weight', String(prevSet.weight))
+                                  if (prevDisplayWeight !== null) {
+                                    updateSet(ei, si, 'weight', String(prevDisplayWeight))
                                   }
                                   if (prevSet.reps !== undefined && prevSet.reps !== null) {
                                     updateSet(ei, si, 'reps', String(prevSet.reps))
                                   }
                                 }}
-                                title={prevSet && !set.completed ? `Toca para usar ${prevSet.weight} kg × ${prevSet.reps}` : undefined}
+                                title={prevSet && !set.completed ? `Toca para usar ${prevDisplayWeight ?? prevSet.weight} ${exUnit} × ${prevSet.reps}` : undefined}
                                 style={{
                                   background: 'none',
                                   border: 'none',
@@ -2966,7 +3148,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                   }}>
-                                    {prevSet.weight}<span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span>{prevSet.reps}
+                                    {prevDisplayWeight ?? prevSet.weight}<span style={{ color: 'var(--gray-500)', fontWeight: 400 }}>×</span>{prevSet.reps}
                                   </span>
                                 ) : (
                                   <span style={{ fontSize: '11.5px', color: 'var(--gray-600)' }}>—</span>
