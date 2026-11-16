@@ -2001,4 +2001,123 @@ input:-webkit-autofill:active {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10), 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
+/* ─── EXERCISE DETAIL MODAL (iOS CLEAN) ───────────────────────────────── */
+.exercise-detail-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+
+.exercise-detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 0 6px;
+}
+
+.exercise-detail-back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gray-900);
+  border: 1px solid var(--card-border);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: transform 0.15s ease;
+}
+
+.exercise-detail-back-btn:active {
+  transform: scale(0.94);
+}
+
+.exercise-detail-title-wrapper {
+  min-width: 0;
+  flex: 1;
+}
+
+.exercise-detail-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--white);
+  margin: 0;
+  line-height: 1.25;
+}
+
+.exercise-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.exercise-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exercise-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.exercise-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: var(--gray-400);
+  text-transform: uppercase;
+}
+
+.exercise-detail-modal ol li {
+  padding-left: 4px;
+}
+
+.exercise-detail-modal ol li::marker {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.exercise-equipment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.exercise-equipment-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.exercise-equipment-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exercise-equipment-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--white);
+}
+
+
 
