@@ -4083,7 +4083,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   textOverflow: 'ellipsis'
                 }}>
                   {restInfo?.isBetweenExercises
-                    ? (restInfo?.motivationalQuote || (restInfo?.nextExerciseName ? `Siguiente: ${restInfo.nextExerciseName}` : ''))
+                    ? (restInfo?.nextExerciseName ? `Siguiente: ${restInfo.nextExerciseName}` : '')
                     : (restInfo?.exerciseName || 'En curso')
                   }
                 </span>
@@ -4104,15 +4104,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               </button>
             </div>
 
-            {restInfo?.isBetweenExercises && restInfo?.nextExerciseName && restInfo?.motivationalQuote && (
+            {restInfo?.isBetweenExercises && restInfo?.motivationalQuote && (
               <div style={{
-                fontSize: '11px',
-                color: 'var(--gray-400)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                color: 'var(--gray-300)',
+                lineHeight: 1.3,
               }}>
-                Siguiente: <strong style={{ color: 'var(--white)', fontWeight: 600 }}>{restInfo.nextExerciseName}</strong>
+                {restInfo.motivationalQuote}
               </div>
             )}
 
