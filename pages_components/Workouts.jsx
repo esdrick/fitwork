@@ -38,11 +38,16 @@ import {
   Sparkles,
   RefreshCw,
   Zap,
-  StickyNote
+  StickyNote,
+  ChevronDown,
+  ChevronUp,
+  Info
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import { ConfettiCanvas, WorkoutSummaryModal } from '@/components/CelebrationEffects'
+import ExerciseDetailModal from '@/components/ExerciseDetailModal'
+import { getExerciseGuideInfo } from '@/data/exerciseGuideData'
 
 const MOTIVATIONAL_REST_QUOTES = [
   '¡Muy bien! A por el siguiente ejercicio 💪',
@@ -408,6 +413,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     })
   }
   const [openNoteIndex, setOpenNoteIndex] = useState(null)
+  const [manualExpandedEx, setManualExpandedEx] = useState({})
+  const [openTechIndex, setOpenTechIndex] = useState(null)
+  const [techModalExercise, setTechModalExercise] = useState(null)
   const getExerciseRestSeconds = (ex) => {
     const key = getExercisePrefKey(ex)
     const saved = key ? exercisePrefs[key]?.restSeconds : null
@@ -1353,6 +1361,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       const willAllSetsBeCompleted = cur.every((s, idx) => idx === si ? true : s.completed)
 
       if (willAllSetsBeCompleted) {
+        setManualExpandedEx(p => {
+          if (p[ei] === undefined) return p
+          const next = { ...p }
+          delete next[ei]
+          return next
+        })
         // Find next pending exercise (first check subsequent exercises, then any remaining in the workout)
         let nextEi = activeExercises.findIndex((_, idx) => {
           if (idx <= ei) return false
@@ -2795,18 +2809,26 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               const todayVolKg = !cardio ? Math.round(sets.filter(s => s.completed && !s.isWarmup).reduce((acc, s) => acc + toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
               const lastVolKg = (!cardio && lastPerf?.sets?.length) ? Math.round(lastPerf.sets.reduce((acc, s) => acc + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
               const volPct = lastVolKg > 0 && todayVolKg > 0 ? Math.round((todayVolKg / lastVolKg) * 100) : null
+              const isExpanded = manualExpandedEx[ei] !== undefined
+                ? manualExpandedEx[ei]
+                : (ei === firstPendingEi || (firstPendingEi === -1 && ei === 0))
 
               return (
                 <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
-                  {/* ── iOS Clean 2-Row Exercise Header ── */}
-                  <div style={{ marginBottom: '10px' }}>
-                    {/* Row 1: Exercise title + Unit/x2/Sets Completed Pills */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                    }}>
+                  {/* ── iOS Clean Accordion Exercise Header ── */}
+                  <div style={{ marginBottom: isExpanded ? '10px' : 0 }}>
+                    {/* Row 1: Exercise title + Unit/x2/Sets Completed Pills + Chevron */}
+                    <div
+                      onClick={() => setManualExpandedEx(p => ({ ...p, [ei]: !isExpanded }))}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        cursor: 'pointer',
+                        userSelect: 'none',
+                      }}
+                    >
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <span className="exercise-name" style={{
@@ -2855,13 +2877,36 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             </span>
                           )}
                         </div>
+                        {!isExpanded && (
+                          <div style={{
+                            fontSize: '11.5px',
+                            color: 'var(--gray-400)',
+                            marginTop: '3px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}>
+                            {allDone ? (
+                              <span>
+                                Completado{todayVolKg > 0 ? ` · ${todayVolKg.toLocaleString()} kg vol.` : ''}
+                              </span>
+                            ) : (
+                              <span>
+                                {cardio
+                                  ? `${ex.duration_minutes || 30} min objetivo`
+                                  : `${sets.length} × ${ex.reps || 10} reps${lastPerf?.prWeight > 0 ? ` · PR ${fromKg(lastPerf.prWeight, exUnit)}${exUnit}` : ''}`}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginTop: '1px' }}>
-                        {!cardio && (
+                        {isExpanded && !cardio && (
                           <button
                             type="button"
-                            onClick={() => toggleExerciseUnit(ex, ei)}
+                            onClick={(e) => { e.stopPropagation(); toggleExerciseUnit(ex, ei) }}
                             title={exUnit === 'lb'
                               ? 'Registrando en libras (lb). Se guarda convertido y se recuerda para este ejercicio'
                               : 'Registrando en kilos (kg). Toca para cambiar a libras (lb)'}
@@ -2881,12 +2926,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             {exUnit.toUpperCase()}
                           </button>
                         )}
-                        {!cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
+                        {isExpanded && !cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
                           const isDouble = volMult === 2
                           return (
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation()
                                 const nextDouble = !isDouble
                                 setDoubleLoadOverrides(p => ({ ...p, [ei]: nextDouble }))
                                 saveExercisePref(ex, { doubleLoad: nextDouble })
@@ -2914,9 +2960,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <div className={`sets-count${allDone ? ' done' : ''}`}>
                           {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
                         </div>
+                        <span style={{ color: 'var(--gray-400)', display: 'inline-flex', alignItems: 'center' }}>
+                          {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                        </span>
                       </div>
                     </div>
 
+                    {isExpanded && (
+                      <>
                     {/* Row 2: Target Spec / PR on Left, Action Toolbar on Right */}
                     <div style={{
                       display: 'flex',
@@ -2994,6 +3045,25 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             </button>
                           )
                         })()}
+                        <button
+                          type="button"
+                          onClick={() => setOpenTechIndex(openTechIndex === ei ? null : ei)}
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            border: openTechIndex === ei ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
+                            background: openTechIndex === ei ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                            color: openTechIndex === ei ? 'var(--gold)' : 'var(--gray-300)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer'
+                          }}
+                          title="Ver técnica y detalles del ejercicio"
+                        >
+                          <Info size={12} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => openSwapModal(ei)}
@@ -3149,8 +3219,86 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         </span>
                       </button>
                     ) : null}
+
+                    {/* Inline Technical Guide Panel */}
+                    {openTechIndex === ei && (() => {
+                      const exObj = exercises.find(e => parseInt(e.id) === parseInt(ex.exercise_id)) || {
+                        id: ex.exercise_id,
+                        name: getExerciseName(ex.exercise_id),
+                        muscle_group: getExerciseMuscleGroup(ex.exercise_id),
+                      }
+                      const guide = getExerciseGuideInfo(exObj.name, exObj.muscle_group)
+                      const gif = exObj.gif_url || guide?.gifUrl
+                      const steps = guide?.instructions?.slice(0, 3) || []
+                      return (
+                        <div style={{
+                          marginTop: '10px',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          background: 'var(--surface-subtle)',
+                          border: '1px solid var(--card-border)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px',
+                        }}>
+                          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                            {gif && (
+                              <img
+                                src={gif}
+                                alt={exObj.name}
+                                style={{
+                                  width: '60px',
+                                  height: '60px',
+                                  borderRadius: '10px',
+                                  objectFit: 'cover',
+                                  background: '#fff',
+                                  flexShrink: 0,
+                                  border: '1px solid var(--card-border)',
+                                }}
+                              />
+                            )}
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--white)', marginBottom: '2px' }}>
+                                Técnica · {exObj.muscle_group || 'General'}
+                              </div>
+                              {steps.length > 0 ? (
+                                <ul style={{ margin: 0, paddingLeft: '14px', fontSize: '11px', color: 'var(--gray-300)', lineHeight: 1.4 }}>
+                                  {steps.map((st, idx) => <li key={idx}>{st}</li>)}
+                                </ul>
+                              ) : (
+                                <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
+                                  {exObj.description || 'Controla el movimiento en todo el rango y mantén la postura estable.'}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setTechModalExercise(exObj)}
+                              style={{
+                                background: 'var(--gold-tint)',
+                                color: 'var(--gold)',
+                                border: '1px solid var(--gold-border)',
+                                borderRadius: '8px',
+                                padding: '4px 10px',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Ver ficha completa
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                      </>
+                    )}
                   </div>
 
+                  {isExpanded && (
+                    <>
                   {/* ── Compact 1-Line Progressive Overload Bar ── */}
                   {prog && !allDone && (
                     <div style={{
@@ -3487,6 +3635,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           </button>
                         )}
                       </div>
+                    </>
+                  )}
                     </>
                   )}
                 </div>
@@ -4033,31 +4183,91 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             type="button"
             className="btn btn-secondary"
             onClick={pauseWorkout}
-            style={{ flex: 0.85, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+            title="Pausar entrenamiento"
+            style={{ flex: '0 0 auto', padding: '13px 13px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
           >
             <Pause size={15} />
-            Pausar
           </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleRequestFinish}
-            disabled={saving}
-            style={{
-              flex: 1.4,
-              background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
-              borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
-              color: 'var(--btn-text)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '7px'
-            }}
-          >
-            {saving ? <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={16} />}
-            {activeWorkout?.id ? 'Guardar cambios' : 'Finalizar entreno'}
-          </button>
+          {(() => {
+            let nextEi = -1
+            let nextSi = -1
+            let nextTotal = 0
+            for (let eIdx = 0; eIdx < todayEx.length; eIdx++) {
+              const eSets = exerciseSets[eIdx] || []
+              const sIdx = eSets.findIndex(s => !s.completed)
+              if (sIdx !== -1) {
+                nextEi = eIdx
+                nextSi = sIdx
+                nextTotal = eSets.length
+                break
+              }
+            }
+            if (nextEi !== -1 && nextSi !== -1 && workoutPct < 100) {
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => toggleSetComplete(nextEi, nextSi)}
+                    style={{
+                      flex: 1.5,
+                      background: 'var(--gold)',
+                      borderColor: 'var(--gold)',
+                      color: 'var(--btn-text)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                    }}
+                  >
+                    <Check size={16} strokeWidth={2.6} />
+                    {isCardioEx(todayEx[nextEi]?.exercise_id)
+                      ? 'Completar cardio'
+                      : `Serie ${nextSi + 1} de ${nextTotal}`}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleRequestFinish}
+                    disabled={saving}
+                    style={{ flex: 0.85, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+                  >
+                    {saving ? <RotateCcw size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={15} />}
+                    {activeWorkout?.id ? 'Guardar' : 'Terminar'}
+                  </button>
+                </>
+              )
+            }
+            return (
+              <button
+                type="button"
+                className="btn"
+                onClick={handleRequestFinish}
+                disabled={saving}
+                style={{
+                  flex: 1.4,
+                  background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+                  borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+                  color: workoutPct === 100 ? '#ffffff' : 'var(--btn-text)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '7px'
+                }}
+              >
+                {saving ? <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={16} />}
+                {activeWorkout?.id ? 'Guardar cambios' : 'Finalizar entreno'}
+              </button>
+            )
+          })()}
         </div>
+
+        {techModalExercise && (
+          <ExerciseDetailModal
+            exercise={techModalExercise}
+            onClose={() => setTechModalExercise(null)}
+          />
+        )}
 
         {/* Floating Rest Countdown Bar (iOS Style) */}
         {(isRestActive || restSecondsLeft > 0) && (
