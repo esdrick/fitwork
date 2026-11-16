@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { getAdminClient } from '@/lib/supabase/admin'
 
 export async function GET(req) {
@@ -9,8 +9,8 @@ export async function GET(req) {
       return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
     }
 
-    const admin = getAdminClient()
-    const { data: dbUser, error } = await admin.from('users').select('*').eq('id', user.id).maybeSingle()
+    const client = createScopedClient(req.headers.get('authorization'))
+    const { data: dbUser, error } = await client.from('users').select('*').eq('id', user.id).maybeSingle()
 
     if (error) {
       return NextResponse.json(
@@ -27,7 +27,7 @@ export async function GET(req) {
         full_name: user.user_metadata?.full_name || '',
         onboarding_completed: false,
       }
-      await admin.from('users').insert([newUser])
+      await client.from('users').insert([newUser])
       return NextResponse.json(newUser)
     }
 
@@ -48,9 +48,9 @@ export async function PUT(req) {
     }
 
     const body = await req.json()
-    const admin = getAdminClient()
+    const client = createScopedClient(req.headers.get('authorization'))
 
-    const { data: updated, error } = await admin
+    const { data: updated, error } = await client
       .from('users')
       .update({
         full_name: body.full_name,

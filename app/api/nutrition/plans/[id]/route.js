@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { setActivePlan, deletePlan } from '@/lib/services/nutritionPlanService'
 
 export async function PUT(req, { params }) {
@@ -8,8 +8,9 @@ export async function PUT(req, { params }) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const { id } = await params
-  const updated = await setActivePlan(user.id, id)
+  const updated = await setActivePlan(user.id, id, client)
   return NextResponse.json(updated)
 }
 
@@ -19,7 +20,8 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const { id } = await params
-  await deletePlan(user.id, id)
+  await deletePlan(user.id, id, client)
   return new NextResponse(null, { status: 204 })
 }

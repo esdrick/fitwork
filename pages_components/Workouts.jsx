@@ -2926,29 +2926,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginTop: '2px' }}>
-                        {isExpanded && !cardio && (
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); toggleExerciseUnit(ex, ei) }}
-                            title={exUnit === 'lb'
-                              ? 'Registrando en libras (lb). Se guarda convertido y se recuerda para este ejercicio'
-                              : 'Registrando en kilos (kg). Toca para cambiar a libras (lb)'}
-                            style={{
-                              padding: '2px 7px',
-                              borderRadius: '999px',
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              border: exUnit === 'lb' ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--card-border)',
-                              background: exUnit === 'lb' ? 'rgba(56, 189, 248, 0.12)' : 'transparent',
-                              color: exUnit === 'lb' ? '#38bdf8' : 'var(--gray-400)',
-                              letterSpacing: '0.3px',
-                              lineHeight: 1.3,
-                            }}
-                          >
-                            {exUnit.toUpperCase()}
-                          </button>
-                        )}
                         {isExpanded && !cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
                           const isDouble = volMult === 2
                           return (
@@ -3402,7 +3379,33 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <div className="exercise-set-header">
                           <span className="col-num">SET</span>
                           <span className="col-prev">ANTERIOR</span>
-                          <span className="col-inp">{exUnit.toUpperCase()}</span>
+                          <button
+                            type="button"
+                            className="col-inp"
+                            onClick={() => toggleExerciseUnit(ex, ei)}
+                            title={exUnit === 'lb'
+                              ? 'Registrando en libras (lb). Toca para cambiar a kilos (kg)'
+                              : 'Registrando en kilos (kg). Toca para cambiar a libras (lb)'}
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              padding: '2px 0',
+                              margin: '0 auto',
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              letterSpacing: '0.6px',
+                              textTransform: 'uppercase',
+                              color: exUnit === 'lb' ? '#38bdf8' : 'var(--gray-400)',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '3px',
+                              borderBottom: exUnit === 'lb' ? '1px dashed rgba(56, 189, 248, 0.5)' : '1px dashed var(--card-border-hover)',
+                            }}
+                          >
+                            <span>{exUnit.toUpperCase()}</span>
+                          </button>
                           <span className="col-inp">REPS</span>
                           <span className="col-act">✓</span>
                         </div>
@@ -4422,8 +4425,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       {view !== 'active' && (
         <header className="app-header">
           <div className="app-header-brand">
-            {view !== 'list' && (
-              <button className="icon-btn" onClick={() => setView('list')}>
+            {view !== 'list' ? (
+              <button className="icon-btn" onClick={() => setView('list')} title="Volver a lista">
+                <ArrowLeft size={18} />
+              </button>
+            ) : (
+              <button className="icon-btn" onClick={() => navigateTo('dashboard')} title="Volver al inicio">
                 <ArrowLeft size={18} />
               </button>
             )}

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { createFood } from '@/lib/services/nutritionService'
 
 export async function POST(req) {
@@ -8,6 +8,7 @@ export async function POST(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const usdaFood = await req.json()
   const foodData = {
     name: `${usdaFood.name}${usdaFood.brand ? ` (${usdaFood.brand})` : ''}`,
@@ -19,6 +20,6 @@ export async function POST(req) {
     category: usdaFood.category || 'USDA Import',
   }
 
-  const created = await createFood(foodData)
+  const created = await createFood(foodData, client)
   return NextResponse.json(created)
 }

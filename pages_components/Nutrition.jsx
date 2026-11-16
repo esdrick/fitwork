@@ -496,6 +496,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
+          <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver al inicio">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
           <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
           <span className="app-logo-text">FITWORK</span>
         </div>

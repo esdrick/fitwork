@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { getLogsRange, upsertDailyLog } from '@/lib/services/wellnessService'
 
 export async function GET(req) {
@@ -8,11 +8,12 @@ export async function GET(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const { searchParams } = new URL(req.url)
   const start = searchParams.get('start')
   const end = searchParams.get('end')
 
-  const logs = await getLogsRange(user.id, start, end)
+  const logs = await getLogsRange(user.id, start, end, client)
   return NextResponse.json(logs)
 }
 
@@ -22,7 +23,8 @@ export async function POST(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const body = await req.json()
-  const log = await upsertDailyLog(user.id, body)
+  const log = await upsertDailyLog(user.id, body, client)
   return NextResponse.json(log, { status: 201 })
 }

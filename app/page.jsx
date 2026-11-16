@@ -36,40 +36,42 @@ function PageSkeleton({ onRefresh }) {
 
         <main className="main-container">
           {/* Title Skeleton */}
-          <div style={{ marginBottom: 28 }}>
-            <div className="skeleton-box" style={{ width: 200, height: 32, borderRadius: 6, marginBottom: 8 }} />
-            <div className="skeleton-box" style={{ width: 260, height: 16, borderRadius: 4 }} />
+          <div style={{ marginBottom: 20 }}>
+            <div className="skeleton-box" style={{ width: 90, height: 12, borderRadius: 4, marginBottom: 8 }} />
+            <div className="skeleton-box" style={{ width: 200, height: 28, borderRadius: 6, marginBottom: 6 }} />
+            <div className="skeleton-box" style={{ width: 240, height: 14, borderRadius: 4 }} />
           </div>
 
-          {/* Banner Skeleton */}
-          <div className="card" style={{ height: 150, padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', marginBottom: 24 }}>
-            <div className="skeleton-box" style={{ width: '40%', height: 18, borderRadius: 4 }} />
-            <div className="skeleton-box" style={{ width: '65%', height: 26, borderRadius: 6 }} />
-            <div className="skeleton-box" style={{ width: '50%', height: 16, borderRadius: 4 }} />
+          {/* Hero Section Skeleton (flat) */}
+          <div className="dash-section" style={{ paddingTop: 8 }}>
+            <div className="skeleton-box" style={{ width: 120, height: 14, borderRadius: 99, marginBottom: 12 }} />
+            <div className="skeleton-box" style={{ width: '70%', height: 24, borderRadius: 6, marginBottom: 10 }} />
+            <div className="skeleton-box" style={{ width: '50%', height: 14, borderRadius: 4, marginBottom: 18 }} />
+            <div className="skeleton-box" style={{ width: '100%', height: 42, borderRadius: 12 }} />
           </div>
 
-          {/* Stats Skeletons */}
-          <div className="grid-2 grid-md-4" style={{ marginBottom: 24 }}>
+          {/* Flat KPI Strip Skeleton */}
+          <div className="bento-kpi-grid">
             {[1, 2, 3, 4].map(i => (
-              <div key={i} className="stat-card" style={{ height: 80 }}>
-                <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: '50%', marginBottom: 8 }} />
-                <div className="skeleton-box" style={{ width: 50, height: 18, borderRadius: 4 }} />
+              <div key={i} className="bento-kpi-tile">
+                <div className="skeleton-box" style={{ width: 64, height: 12, borderRadius: 4 }} />
+                <div className="skeleton-box" style={{ width: 48, height: 22, borderRadius: 4 }} />
+                <div className="skeleton-box" style={{ width: 80, height: 10, borderRadius: 4 }} />
               </div>
             ))}
           </div>
 
-          {/* Cards Skeletons */}
-          <div className="space-y-4">
-            {[1, 2].map(i => (
-              <div key={i} className="card" style={{ height: 100, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div className="skeleton-box" style={{ width: 140, height: 18, borderRadius: 4 }} />
-                  <div className="skeleton-box" style={{ width: 50, height: 18, borderRadius: 99 }} />
-                </div>
-                <div className="skeleton-box" style={{ width: '80%', height: 14, borderRadius: 4 }} />
+          {/* Flat Sections Skeletons */}
+          {[1, 2].map(i => (
+            <div key={i} className={`dash-section${i === 2 ? ' no-border' : ''}`}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                <div className="skeleton-box" style={{ width: 140, height: 16, borderRadius: 4 }} />
+                <div className="skeleton-box" style={{ width: 60, height: 16, borderRadius: 99 }} />
               </div>
-            ))}
-          </div>
+              <div className="skeleton-box" style={{ width: '85%', height: 14, borderRadius: 4, marginBottom: 8 }} />
+              <div className="skeleton-box" style={{ width: '65%', height: 14, borderRadius: 4 }} />
+            </div>
+          ))}
         </main>
       </div>
     </PullToRefresh>

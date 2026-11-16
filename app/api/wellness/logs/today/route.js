@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { getTodayLog } from '@/lib/services/wellnessService'
 
 export async function GET(req) {
@@ -8,6 +8,7 @@ export async function GET(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
-  const log = await getTodayLog(user.id)
+  const client = createScopedClient(req.headers.get('authorization'))
+  const log = await getTodayLog(user.id, client)
   return NextResponse.json(log)
 }

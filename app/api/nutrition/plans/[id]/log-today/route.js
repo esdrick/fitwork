@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { logPlanMealsToDailyLog } from '@/lib/services/nutritionPlanService'
 
 export async function POST(req) {
@@ -8,7 +8,8 @@ export async function POST(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const body = await req.json()
-  const loggedMeals = await logPlanMealsToDailyLog(user.id, body.meals || [], body.date)
+  const loggedMeals = await logPlanMealsToDailyLog(user.id, body.meals || [], body.date, client)
   return NextResponse.json({ success: true, count: loggedMeals.length, meals: loggedMeals })
 }

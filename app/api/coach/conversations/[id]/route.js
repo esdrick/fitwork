@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { getConversation, deleteConversation } from '@/lib/services/coachService'
 
 export async function GET(req, { params }) {
@@ -8,8 +8,9 @@ export async function GET(req, { params }) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const { id } = await params
-  const conv = await getConversation(user.id, id)
+  const conv = await getConversation(user.id, id, client)
   if (!conv) {
     return NextResponse.json({ detail: 'Conversación no encontrada' }, { status: 404 })
   }
@@ -22,8 +23,9 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const { id } = await params
-  const success = await deleteConversation(user.id, id)
+  const success = await deleteConversation(user.id, id, client)
   if (!success) {
     return NextResponse.json({ detail: 'Conversación no encontrada' }, { status: 404 })
   }

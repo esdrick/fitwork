@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { getRoutinesByUser, createRoutine } from '@/lib/services/routineService'
 
 export async function GET(req) {
@@ -8,7 +8,8 @@ export async function GET(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
-  const routines = await getRoutinesByUser(user.id)
+  const client = createScopedClient(req.headers.get('authorization'))
+  const routines = await getRoutinesByUser(user.id, client)
   return NextResponse.json(routines)
 }
 
@@ -18,7 +19,8 @@ export async function POST(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
+  const client = createScopedClient(req.headers.get('authorization'))
   const body = await req.json()
-  const routine = await createRoutine(body, user.id)
+  const routine = await createRoutine(body, user.id, client)
   return NextResponse.json(routine, { status: 201 })
 }

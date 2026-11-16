@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentUser } from '@/lib/supabase/server'
+import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
 import { deleteBodyWeight } from '@/lib/services/nutritionService'
 
 export async function DELETE(req, { params }) {
@@ -9,7 +9,8 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
-  const success = await deleteBodyWeight(parseInt(id, 10), user.id)
+  const client = createScopedClient(req.headers.get('authorization'))
+  const success = await deleteBodyWeight(parseInt(id, 10), user.id, client)
   if (!success) {
     return NextResponse.json({ detail: 'Registro no encontrado' }, { status: 404 })
   }

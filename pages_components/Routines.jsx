@@ -656,8 +656,8 @@ export default function Routines({ navigateTo, onLogout }) {
       {error && <div className="error" style={{marginBottom:'16px'}}><span>{error}</span><button onClick={() => setError('')} className="error-close"><X className="w-4 h-4" /></button></div>}
 
       {/* Información básica */}
-      <div className="dash-section" style={{ paddingTop: '4px' }}>
-        <div className="card-title" style={{fontSize:'14px',marginBottom:'14px'}}>Información básica</div>
+      <div className="card" style={{marginBottom:'16px'}}>
+        <div className="card-title" style={{fontSize:'14px',marginBottom:'16px'}}>Información básica</div>
         <div className="grid-1 grid-md-2">
           <div>
             <label className="label">Nombre de la rutina *</label>
@@ -669,20 +669,20 @@ export default function Routines({ navigateTo, onLogout }) {
           </div>
         </div>
         {/* Toggle comunidad */}
-        <div style={{marginTop:'14px'}}>
+        <div style={{marginTop:'16px',paddingTop:'16px',borderTop:'1px solid var(--gray-800)'}}>
           <button
             type="button"
             onClick={() => setFormData({...formData, is_public: !formData.is_public})}
-            style={{width:'100%',padding:'10px 12px',borderRadius:'10px',border:'1px solid',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'13px',fontWeight:600,textAlign:'left',
-              background: formData.is_public ? 'rgba(74,222,128,0.08)' : 'transparent',
-              borderColor: formData.is_public ? 'rgba(74,222,128,0.4)' : 'var(--card-border)',
+            style={{width:'100%',padding:'12px 16px',borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'13px',fontWeight:600,textAlign:'left',
+              background: formData.is_public ? 'rgba(74,222,128,0.08)' : 'var(--gray-900)',
+              borderColor: formData.is_public ? 'rgba(74,222,128,0.4)' : 'var(--gray-700)',
               color: formData.is_public ? '#4ade80' : 'var(--gray-400)',
             }}
           >
             <Users className="w-5 h-5" style={{flexShrink:0}} />
             <div style={{flex:1}}>
               <div>Comunidad</div>
-              <div style={{fontSize:'11px',fontWeight:400,marginTop:'2px',color: formData.is_public ? 'rgba(74,222,128,0.7)' : 'var(--gray-500)'}}>
+              <div style={{fontSize:'11px',fontWeight:400,marginTop:'2px',color: formData.is_public ? 'rgba(74,222,128,0.7)' : 'var(--gray-600)'}}>
                 {formData.is_public ? 'Visible para todos los usuarios' : 'Solo visible para ti'}
               </div>
             </div>
@@ -694,7 +694,7 @@ export default function Routines({ navigateTo, onLogout }) {
       </div>
 
       {/* Ejercicios por día */}
-      <div className="dash-section no-border">
+      <div className="card">
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'16px'}}>
           <div className="card-title" style={{fontSize:'14px',marginBottom:0}}>Ejercicios por día</div>
           <span style={{fontSize:'12px',color:'var(--gray-500)'}}>Total: {getTotalExercises(formData.schedule)}</span>
@@ -934,8 +934,12 @@ export default function Routines({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          {view !== 'list' && (
-            <button onClick={() => setView('list')} className="icon-btn" title="Volver a rutinas">
+          {view !== 'list' ? (
+            <button onClick={goToList} className="icon-btn" title="Volver a rutinas">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+          ) : (
+            <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver al inicio">
               <ArrowLeft className="w-5 h-5" />
             </button>
           )}
