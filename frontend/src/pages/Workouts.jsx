@@ -4268,7 +4268,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               position: 'fixed',
               inset: 0,
               zIndex: 10000,
-              background: 'var(--bg)',
+              background: 'var(--black)',
               overflowY: 'auto',
               padding: '16px 16px 40px',
             }}
