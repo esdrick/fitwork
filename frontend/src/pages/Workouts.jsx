@@ -3227,7 +3227,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         name: getExerciseName(ex.exercise_id),
                         muscle_group: getExerciseMuscleGroup(ex.exercise_id),
                       }
-                      const guide = getExerciseGuideInfo(exObj.name, exObj.muscle_group)
+                      const guide = getExerciseGuideInfo(exObj)
                       const gif = exObj.gif_url || guide?.gifUrl
                       const steps = guide?.instructions?.slice(0, 3) || []
                       return (
@@ -4263,10 +4263,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         </div>
 
         {techModalExercise && (
-          <ExerciseDetailModal
-            exercise={techModalExercise}
-            onClose={() => setTechModalExercise(null)}
-          />
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 10000,
+              background: 'var(--bg)',
+              overflowY: 'auto',
+              padding: '16px 16px 40px',
+            }}
+          >
+            <div style={{ maxWidth: '520px', margin: '0 auto' }}>
+              <ExerciseDetailModal
+                exercise={techModalExercise}
+                onClose={() => setTechModalExercise(null)}
+              />
+            </div>
+          </div>
         )}
 
         {/* Floating Rest Countdown Bar (iOS Style) */}
