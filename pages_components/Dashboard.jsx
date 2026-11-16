@@ -872,9 +872,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
               </div>
 
               {/* 4. MAPA MUSCULAR & RÉCORDS (1 columna en móvil, 2 en escritorio) */}
-              <div className="grid-2">
+              <div className="dash-split-grid">
                 {/* Impacto Muscular */}
-                <div className="card dash-compact-card">
+                <div className="dash-compact-card">
                   <div className="dash-card-head">
                     <div className="card-title" style={{ margin: 0 }}>
                       <Zap className="w-4 h-4" />
@@ -933,7 +933,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 </div>
 
                 {/* Récords Personales */}
-                <div className="card dash-compact-card">
+                <div className="dash-compact-card">
                   <div className="dash-card-head">
                     <div className="card-title" style={{ margin: 0 }}>
                       <Medal className="w-4 h-4" />
@@ -986,49 +986,29 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 </div>
               </div>
 
-              {/* 5. RENDIMIENTO Y PROGRESO (Gráfica Unificada con Selector Minimalista) */}
+              {/* 5. RENDIMIENTO Y PROGRESO (Gráfica Unificada con Tabs Subrayados) */}
               {workouts.length > 0 && (
-                <div className="card">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-                    <div className="card-title" style={{ margin: 0 }}>
-                      <TrendingUp className="w-4 h-4" />
-                      Evolución de rendimiento
-                    </div>
+                <div className="dash-section no-border">
+                  <div className="card-title" style={{ marginBottom: 8 }}>
+                    <TrendingUp className="w-4 h-4" />
+                    Evolución de rendimiento
+                  </div>
 
-                    <div style={{ display: 'flex', gap: 4, background: 'var(--surface-subtle)', padding: 3, borderRadius: 999, border: '1px solid var(--card-border)' }}>
-                      <button
-                        onClick={() => setAnalyticsTab('volume')}
-                        style={{
-                          padding: '4px 12px',
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          borderRadius: 999,
-                          border: 'none',
-                          background: analyticsTab === 'volume' ? 'var(--gold)' : 'transparent',
-                          color: analyticsTab === 'volume' ? 'var(--btn-text)' : 'var(--gray-400)',
-                          cursor: 'pointer',
-                          transition: 'all var(--transition)',
-                        }}
-                      >
-                        Volumen Semanal
-                      </button>
-                      <button
-                        onClick={() => setAnalyticsTab('progress')}
-                        style={{
-                          padding: '4px 12px',
-                          fontSize: 11.5,
-                          fontWeight: 600,
-                          borderRadius: 999,
-                          border: 'none',
-                          background: analyticsTab === 'progress' ? 'var(--gold)' : 'transparent',
-                          color: analyticsTab === 'progress' ? 'var(--btn-text)' : 'var(--gray-400)',
-                          cursor: 'pointer',
-                          transition: 'all var(--transition)',
-                        }}
-                      >
-                        Por Ejercicio
-                      </button>
-                    </div>
+                  <div className="dash-tabs">
+                    <button
+                      type="button"
+                      onClick={() => setAnalyticsTab('volume')}
+                      className={`dash-tab-btn${analyticsTab === 'volume' ? ' active' : ''}`}
+                    >
+                      Volumen Semanal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAnalyticsTab('progress')}
+                      className={`dash-tab-btn${analyticsTab === 'progress' ? ' active' : ''}`}
+                    >
+                      Por Ejercicio
+                    </button>
                   </div>
 
                   {analyticsTab === 'volume' ? (

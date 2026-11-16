@@ -419,75 +419,75 @@ export default function Profile({ navigateTo, onLogout }) {
           Volver
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
           <div>
-            <h1 className="page-title">MI PERFIL</h1>
+            <p className="dash-eyebrow">CUENTA</p>
+            <h1 className="page-title" style={{ marginBottom: '2px' }}>Mi Perfil</h1>
             <p className="page-subtitle">Información de tu cuenta</p>
           </div>
-          <button onClick={() => setModalOpen(true)} className="btn btn-secondary btn-sm">
+          <button onClick={() => setModalOpen(true)} className="btn btn-secondary btn-sm" style={{ borderRadius: '999px', padding: '7px 14px' }}>
             <Edit2 className="w-4 h-4" />
             Editar
           </button>
         </div>
 
         {success && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--green)', fontSize: '13px', padding: '10px 14px', background: 'rgba(39,174,96,0.1)', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(39,174,96,0.3)', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--green)', fontSize: '13px', padding: '8px 0 8px 10px', borderLeft: '2px solid var(--green)', marginBottom: '12px' }}>
             <CheckCircle2 className="w-4 h-4" />
             Cambios guardados correctamente
           </div>
-        )
+        )}
 
-        }
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
 
-          {/* Tarjeta de identidad */}
-          <div className="card">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+          {/* Bloque de identidad plano */}
+          <div className="dash-section" style={{ paddingTop: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '18px' }}>
               <div style={{
-                width: '72px', height: '72px', borderRadius: '50%',
-                background: 'var(--gray-800)', border: '2px solid var(--gold)',
+                width: '64px', height: '64px', borderRadius: '50%',
+                background: 'var(--surface-subtle)', border: '1.5px solid var(--gold)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               }}>
-                <User className="w-8 h-8" style={{ color: 'var(--gold)' }} />
+                <User className="w-7 h-7" style={{ color: 'var(--gold)' }} />
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontFamily: 'var(--font-display)', fontSize: '32px', letterSpacing: '2px', color: 'var(--white)', lineHeight: 1 }}>
+                <p style={{ fontFamily: 'var(--font-display)', fontSize: '24px', fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--white)', lineHeight: 1.15, wordBreak: 'break-word' }}>
                   {user?.full_name || user?.username || user?.email?.split('@')[0]}
                 </p>
-                <p style={{ fontSize: '15px', color: 'var(--gray-400)', marginTop: '6px' }}>
+                <p style={{ fontSize: '13.5px', color: 'var(--gray-400)', marginTop: '4px' }}>
                   {user?.username ? `@${user.username}` : user?.email}
                 </p>
-                <p style={{ fontSize: '13px', color: 'var(--gray-500)', marginTop: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '3px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   Miembro desde {user?.created_at
                     ? new Date(user.created_at).toLocaleDateString('es-MX', { year: 'numeric', month: 'long' })
                     : '—'}
                 </p>
               </div>
+            </div>
 
-              <div style={{ display: 'flex', gap: '24px', paddingLeft: '24px', borderLeft: '1px solid var(--gray-800)' }}>
-                {[
-                  { label: 'edad',   value: user?.age       ? `${user.age}a`        : null },
-                  { label: 'altura', value: user?.height_cm  ? `${user.height_cm}`   : null },
-                  { label: 'peso',   value: latestWeight     ? `${latestWeight}`     : null },
-                ].map(({ label, value }) => (
-                  <div key={label} style={{ textAlign: 'center' }}>
-                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '28px', color: value ? 'var(--gold)' : 'var(--gray-600)', lineHeight: 1, letterSpacing: '1px' }}>
-                      {value || '—'}
-                    </p>
-                    <p style={{ fontSize: '11px', color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '5px' }}>
-                      {label}
-                    </p>
-                  </div>
-                ))}
-              </div>
+            <div className="training-kpi-strip" style={{ borderTop: '1px solid var(--card-border)', borderBottom: 'none' }}>
+              {[
+                { label: 'Edad',   value: user?.age       ? `${user.age}a`        : null },
+                { label: 'Altura', value: user?.height_cm  ? `${user.height_cm} cm` : null },
+                { label: 'Peso',   value: latestWeight     ? `${latestWeight} kg`  : null },
+              ].map(({ label, value }) => (
+                <div key={label} className="training-kpi-item" style={{ textAlign: 'center', paddingBottom: '4px' }}>
+                  <p style={{ fontFamily: 'var(--font-display)', fontSize: '20px', fontWeight: 800, color: value ? 'var(--gold)' : 'var(--gray-500)', lineHeight: 1.1 }}>
+                    {value || '—'}
+                  </p>
+                  <p style={{ fontSize: '10.5px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '3px' }}>
+                    {label}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
           {/* Info detallada */}
-          <div className="card">
-            <div className="card-title" style={{ marginBottom: '4px' }}>
-              <User className="w-5 h-5" />
+          <div className="dash-section no-border">
+            <div className="card-title" style={{ marginBottom: '6px' }}>
+              <User className="w-4 h-4" />
               INFORMACIÓN
             </div>
             <InfoRow label="Usuario"         value={user?.username ? `@${user.username}` : null} />

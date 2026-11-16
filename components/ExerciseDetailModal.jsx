@@ -91,71 +91,45 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
         {/* ─── CONTENIDO CON SCROLL ─────────────────────────────────────── */}
         <div className="exercise-detail-body">
           {/* 1. SECCIÓN MULTIMEDIA (GIF EN BUCLE / VÍDEO YOUTUBE) */}
-          <div className="exercise-media-card">
-            {/* Si existen ambos (GIF y vídeo), mostrar selector de pestañas */}
+          <div className="exercise-media-card" style={{ paddingBottom: '18px', borderBottom: '1px solid var(--card-border)' }}>
+            {/* Si existen ambos (GIF y vídeo), mostrar selector de pestañas subrayado */}
             {gifUrl && youtubeId && (
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+              <div className="dash-tabs" style={{ marginBottom: '14px' }}>
                 <button
                   type="button"
                   onClick={() => { setMediaTab('gif'); setIsPlayingVideo(false); }}
-                  className="badge"
-                  style={{
-                    cursor: 'pointer',
-                    padding: '6px 12px',
-                    fontSize: '11px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    background: mediaTab === 'gif' ? 'var(--gold-tint, rgba(var(--gold-rgb), 0.15))' : 'var(--gray-800)',
-                    color: mediaTab === 'gif' ? 'var(--gold)' : 'var(--gray-400)',
-                    border: mediaTab === 'gif' ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                    borderRadius: '9999px'
-                  }}
+                  className={`dash-tab-btn${mediaTab === 'gif' ? ' active' : ''}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
-                  <Sparkles size={13} />
-                  Animación Técnica (GIF)
+                  <Sparkles size={12} />
+                  Animación (GIF)
                 </button>
                 <button
                   type="button"
                   onClick={() => setMediaTab('video')}
-                  className="badge"
-                  style={{
-                    cursor: 'pointer',
-                    padding: '6px 12px',
-                    fontSize: '11px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    background: mediaTab === 'video' ? 'var(--gold-tint, rgba(var(--gold-rgb), 0.15))' : 'var(--gray-800)',
-                    color: mediaTab === 'video' ? 'var(--gold)' : 'var(--gray-400)',
-                    border: mediaTab === 'video' ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                    borderRadius: '9999px'
-                  }}
+                  className={`dash-tab-btn${mediaTab === 'video' ? ' active' : ''}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
-                  <Video size={13} />
-                  Vídeo en YouTube
+                  <Video size={12} />
+                  Vídeo YouTube
                 </button>
               </div>
             )}
 
             {/* CASO A: Se muestra el GIF animado */}
             {gifUrl && (mediaTab === 'gif' || !youtubeId) ? (
-              <div className="card" style={{
+              <div style={{
                 position: 'relative',
                 overflow: 'hidden',
-                borderRadius: 'var(--radius-md, 12px)',
-                border: '1px solid var(--card-border)',
-                background: 'var(--gray-900)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: '14px'
               }}>
                 <div style={{
                   position: 'absolute',
-                  top: '12px',
-                  left: '14px',
+                  top: '10px',
+                  left: '10px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -310,14 +284,14 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
           </div>
 
           {/* 2. SECCIÓN INSTRUCCIONES */}
-          <div className="exercise-section">
-            <div className="exercise-section-header">
+          <div className="exercise-section dash-section" style={{ paddingTop: '18px' }}>
+            <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
               <span className="exercise-section-title">INSTRUCCIONES</span>
             </div>
-            <div className="card" style={{ padding: '18px 20px' }}>
+            <div>
               <ol style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {info?.instructions?.map((step, idx) => (
-                  <li key={idx} style={{ fontSize: '13px', color: 'var(--white)', lineHeight: '1.5' }}>
+                  <li key={idx} style={{ fontSize: '13.5px', color: 'var(--white)', lineHeight: '1.5' }}>
                     {step}
                   </li>
                 ))}
@@ -325,15 +299,15 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
 
               {info?.mistakesToAvoid && (
                 <div style={{
-                  marginTop: '16px',
-                  paddingTop: '14px',
-                  borderTop: '1px solid var(--card-border)',
+                  marginTop: '14px',
+                  padding: '4px 0 4px 10px',
+                  borderLeft: '2px solid #e57373',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '8px'
                 }}>
-                  <AlertTriangle size={15} color="#e57373" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div style={{ fontSize: '12px', color: '#e57373', lineHeight: '1.4' }}>
+                  <AlertTriangle size={14} color="#e57373" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div style={{ fontSize: '12px', color: '#e57373', lineHeight: '1.45' }}>
                     <strong>Error común a evitar:</strong> {info.mistakesToAvoid}
                   </div>
                 </div>
@@ -342,34 +316,43 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
           </div>
 
           {/* 3. SECCIÓN MATERIAL NECESARIO */}
-          <div className="exercise-section">
-            <div className="exercise-section-header">
+          <div className="exercise-section dash-section">
+            <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
               <span className="exercise-section-title">MATERIAL NECESARIO</span>
             </div>
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               {info?.equipment?.map((eq, i) => (
                 <div
                   key={i}
-                  className="card exercise-equipment-card"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '6px 12px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--card-border)',
+                    background: 'transparent',
+                  }}
                 >
-                  <div className="exercise-equipment-icon">
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
                     {getEquipmentIcon(eq.icon)}
                   </div>
-                  <span className="exercise-equipment-label">{eq.name}</span>
+                  <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)' }}>{eq.name}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* 4. SECCIÓN MÚSCULOS TRABAJADOS & MAPA ANATÓMICO */}
-          <div className="exercise-section">
-            <div className="exercise-section-header">
+          <div className="exercise-section dash-section no-border">
+            <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
               <span className="exercise-section-title">MÚSCULOS TRABAJADOS</span>
-              <span className="badge" style={{
-                background: 'var(--gold-tint)',
+              <span style={{
                 color: 'var(--gold)',
-                border: '1px solid var(--gold-border)',
-                fontSize: '10px'
+                fontSize: '10.5px',
+                fontWeight: 700,
+                letterSpacing: '0.5px',
+                textTransform: 'uppercase',
               }}>
                 {info?.region || 'TREN SUPERIOR'}
               </span>
@@ -383,27 +366,29 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
           </div>
 
           {/* 5. CONSULTA TÉCNICA CON FITCOACH IA */}
-          <div style={{ marginTop: '8px', marginBottom: '16px' }}>
-            <button
-              type="button"
-              onClick={handleConsultCoach}
-              className="btn btn-secondary"
-              style={{
-                width: '100%',
-                height: '48px',
-                borderRadius: '9999px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                fontWeight: 700,
-                fontSize: '13px'
-              }}
-            >
-              <Sparkles size={16} color="var(--gold, #fdd209)" />
-              Preguntar técnica a FitCoach IA
-            </button>
-          </div>
+          {onAskCoach && (
+            <div style={{ marginTop: '8px', marginBottom: '16px' }}>
+              <button
+                type="button"
+                onClick={handleConsultCoach}
+                className="btn btn-secondary"
+                style={{
+                  width: '100%',
+                  height: '46px',
+                  borderRadius: '9999px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  fontWeight: 700,
+                  fontSize: '13px'
+                }}
+              >
+                <Sparkles size={16} color="var(--gold, #fdd209)" />
+                Preguntar técnica a FitCoach IA
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

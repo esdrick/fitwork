@@ -1958,14 +1958,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           )
         })()}
 
-        {/* Stats Bento Strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+        {/* Stats Flat Strip */}
+        <div className="training-kpi-strip">
           {[
-            { icon: <Dumbbell size={14} />, label: 'Entrenos', value: stats.totalWorkouts, unit: 'esta semana' },
-            { icon: <Flame size={14} />, label: 'Series', value: stats.totalSets, unit: 'completadas' },
-            { icon: <Clock size={14} />, label: 'Tiempo', value: formatDuration(stats.totalDuration), unit: 'activo' },
+            { icon: <Dumbbell size={13} />, label: 'Entrenos', value: stats.totalWorkouts, unit: 'esta semana' },
+            { icon: <Flame size={13} />, label: 'Series', value: stats.totalSets, unit: 'completadas' },
+            { icon: <Clock size={13} />, label: 'Tiempo', value: formatDuration(stats.totalDuration), unit: 'activo' },
           ].map((s, i) => (
-            <div key={i} className="bento-kpi-tile" style={{ padding: '13px 14px' }}>
+            <div key={i} className="training-kpi-item">
               <div className="bento-kpi-top">
                 <span>{s.label}</span>
                 {s.icon}
@@ -1977,11 +1977,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         </div>
 
         {/* Iniciar */}
-        <div className="card">
-          <div className="card-header" style={{marginBottom:'16px'}}>
-            <div className="card-title" style={{marginBottom:0}}><Play size={16} />INICIAR ENTRENAMIENTO</div>
-            <button className="btn btn-secondary btn-sm" onClick={() => navigateTo('routines')} style={{padding:'6px 12px',fontSize:'12px'}}>
-              <ChevronLeft size={13} style={{transform:'rotate(180deg)'}} />
+        <div className="dash-section">
+          <div className="dash-card-head" style={{ marginBottom: '14px' }}>
+            <div className="card-title" style={{ marginBottom: 0 }}><Play size={15} />INICIAR ENTRENAMIENTO</div>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigateTo('routines')} style={{ padding: '5px 11px', fontSize: '11.5px', borderRadius: '999px' }}>
+              <ChevronLeft size={12} style={{ transform: 'rotate(180deg)' }} />
               Gestionar
             </button>
           </div>
@@ -2016,8 +2016,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
               >
                 <div className="routine-top">
-                  <div>
-                    <div style={{marginBottom:8,display:'flex',gap:6,flexWrap:'wrap'}}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{marginBottom:6,display:'flex',gap:6,flexWrap:'wrap'}}>
                       {done
                         ? <span className="badge done">✓ COMPLETADO HOY</span>
                         : <>
@@ -2028,7 +2028,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     </div>
                     <div className="routine-name">{displayName}</div>
                     {displayDesc && <div className="routine-desc">{displayDesc}</div>}
-                    <div className="routine-meta" style={{marginTop:12}}>
+                    <div className="routine-meta" style={{marginTop:8}}>
                       {done
                         ? <><strong>{todayWorkout.exercise_count || 0}</strong> ejercicios completados · {formatDuration(todayWorkout.duration_minutes)}</>
                         : cnt > 0 ? <><strong>{cnt}</strong> ejercicios programados para hoy</> : 'Sin ejercicios — día de descanso'
@@ -2038,7 +2038,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     {!done && muscleGroups.length > 0 && (
                       <div style={{display:'flex',flexWrap:'wrap',gap:4,marginTop:8}}>
                         {muscleGroups.map(mg => (
-                          <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'var(--gray-800)',color:'var(--gray-300)',border:'1px solid var(--gray-700)',fontWeight:600,letterSpacing:'0.5px'}}>
+                          <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'var(--surface-subtle)',color:'var(--gray-300)',border:'1px solid var(--card-border)',fontWeight:600,letterSpacing:'0.5px'}}>
                             {mg}
                           </span>
                         ))}
@@ -2047,14 +2047,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     {/* Mensaje motivacional */}
                     {!done && (
                       <div style={{
-                        marginTop:12,
-                        padding:'8px 12px',
-                        borderRadius:6,
-                        background:'var(--gray-800)',
-                        borderLeft:'3px solid var(--gold)',
+                        marginTop:10,
+                        padding:'4px 0 4px 10px',
+                        borderLeft:'2px solid var(--gold)',
                         fontSize:12,
-                        color:'var(--gray-200)',
-                        lineHeight:1.5,
+                        color:'var(--gray-400)',
+                        lineHeight:1.45,
                         fontWeight:500
                       }}>
                         {motivation}
@@ -2074,9 +2072,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         </div>
 
         {/* Historial */}
-        <div className="card">
-          <div className="card-header" style={{marginBottom:'16px'}}>
-            <div className="card-title" style={{marginBottom:0}}><Calendar size={16} />HISTORIAL SEMANAL</div>
+        <div className="dash-section no-border">
+          <div className="dash-card-head" style={{ marginBottom: '10px' }}>
+            <div className="card-title" style={{ marginBottom: 0, fontSize: '14px' }}><Calendar size={15} />HISTORIAL SEMANAL</div>
             <div className="week-nav">
               <button onClick={() => setWeekOffset(p => p - 1)}><ChevronLeft size={14} /></button>
               <span>{weekOffset === 0 ? 'ESTA SEMANA' : `${Math.abs(weekOffset)}w ${weekOffset < 0 ? 'ATRÁS' : 'ADELANTE'}`}</span>
@@ -2090,7 +2088,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 {!workouts.length && !missedDays.length ? (
                   <div className="empty"><p>Sin entrenamientos esta semana</p></div>
                 ) : (
-                  <div style={{margin:'0 -16px'}}>
+                  <div>
                     {workouts.map(w => (
                       <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
                         <div className="workout-icon"><Trophy /></div>
@@ -2621,115 +2619,65 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             <span>{activeToast}</span>
           </div>
         )}
-        {/* ── Sleek Sticky Live Session Top Bar (Hevy / Apple Fitness style) ── */}
+        {/* ── Clean Flat Session Header (Conquer style) ── */}
         <div style={{
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          margin: '-12px -12px 16px -12px',
-          padding: '12px 14px 10px',
+          margin: '-12px -12px 4px -12px',
+          padding: '10px 14px 12px',
           background: 'var(--header-bg)',
           backdropFilter: 'blur(20px) saturate(180%)',
           WebkitBackdropFilter: 'blur(20px) saturate(180%)',
           borderBottom: '1px solid var(--card-border)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-              <button
-                type="button"
-                onClick={pauseWorkout}
-                title="Pausar y volver"
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--card-border)',
-                  background: 'var(--surface-subtle)',
-                  color: 'var(--gray-300)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{
-                  fontSize: '15px',
-                  fontWeight: 700,
-                  color: 'var(--white)',
-                  letterSpacing: '-0.2px',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}>
-                  <span>{selectedRoutine.name}</span>
-                  {isPastDay && (
-                    <span style={{
-                      padding: '1px 6px',
-                      borderRadius: '6px',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--card-border)',
-                      color: 'var(--gray-400)',
-                      fontSize: '9px',
-                      fontWeight: 600
-                    }}>
-                      RETRO
-                    </span>
-                  )}
-                </div>
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '11.5px',
-                  color: 'var(--gray-400)',
-                  marginTop: '2px',
-                  fontVariantNumeric: 'tabular-nums'
-                }}>
-                  <span
-                    title={isOvernightOrLong ? `Sesión desfasada (${formatDuration(rawElapsed)}). Al finalizar podrás elegir la duración real.` : ''}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold)', fontWeight: 600 }}
-                  >
-                    <Clock size={11} />
-                    {elapsed}
-                  </span>
-                  <span>·</span>
-                  <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{totalVolumeKg.toLocaleString()}</strong> kg</span>
-                  <span>·</span>
-                  <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{completedSetsCount}</strong>/{totalSetsCount} series</span>
-                </div>
-              </div>
-            </div>
+          {/* Top utility row */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+            <button
+              type="button"
+              onClick={pauseWorkout}
+              title="Pausar y volver"
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '2px 0',
+                color: 'var(--gray-400)',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.6px',
+                textTransform: 'uppercase',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                cursor: 'pointer',
+              }}
+            >
+              <ChevronLeft size={14} />
+              <span>Sesiones</span>
+            </button>
 
-            {/* Compact Right Utility Pills */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
                 type="button"
                 onClick={() => setShowManualTimer(true)}
                 style={{
-                  height: '32px',
-                  padding: '0 10px',
+                  height: '28px',
+                  padding: '0 9px',
                   borderRadius: '999px',
                   border: manualTimerRunning ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                  background: manualTimerRunning ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                  color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-300)',
-                  fontSize: '11.5px',
+                  background: manualTimerRunning ? 'var(--gold-tint)' : 'transparent',
+                  color: manualTimerRunning ? 'var(--gold)' : 'var(--gray-400)',
+                  fontSize: '11px',
                   fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px',
+                  gap: '4px',
                   cursor: 'pointer',
                   fontVariantNumeric: 'tabular-nums',
                 }}
                 title="Cronómetro manual"
               >
-                <Timer size={13} />
+                <Timer size={12} />
                 <span>
                   {manualTimerRunning
                     ? `${String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:${String(manualTimerElapsed % 60).padStart(2, '0')}`
@@ -2741,13 +2689,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 type="button"
                 onClick={() => setShowRpeGuide(true)}
                 style={{
-                  height: '32px',
-                  padding: '0 9px',
+                  height: '28px',
+                  padding: '0 8px',
                   borderRadius: '999px',
                   border: '1px solid var(--card-border)',
-                  background: 'var(--surface-subtle)',
+                  background: 'transparent',
                   color: 'var(--gray-400)',
-                  fontSize: '11px',
+                  fontSize: '10.5px',
                   fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -2756,15 +2704,83 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 }}
                 title="Guía de escala RPE"
               >
-                <HelpCircle size={12} />
+                <HelpCircle size={11} />
                 <span>RPE</span>
               </button>
             </div>
           </div>
 
-          {/* Sleek 3px Progress Line */}
+          {/* Main title + big percentage */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '18px',
+                fontWeight: 800,
+                color: 'var(--white)',
+                letterSpacing: '-0.3px',
+                textTransform: 'uppercase',
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '6px',
+                lineHeight: 1.15,
+              }}>
+                <span>{selectedRoutine.name}</span>
+                {isPastDay && (
+                  <span style={{
+                    padding: '1px 6px',
+                    borderRadius: '6px',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--card-border)',
+                    color: 'var(--gray-400)',
+                    fontSize: '9px',
+                    fontWeight: 600
+                  }}>
+                    RETRO
+                  </span>
+                )}
+              </div>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '11.5px',
+                color: 'var(--gray-400)',
+                marginTop: '4px',
+                fontVariantNumeric: 'tabular-nums'
+              }}>
+                <span
+                  title={isOvernightOrLong ? `Sesión desfasada (${formatDuration(rawElapsed)}). Al finalizar podrás elegir la duración real.` : ''}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: 'var(--gold)', fontWeight: 600 }}
+                >
+                  <Clock size={11} />
+                  {elapsed}
+                </span>
+                <span>·</span>
+                <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{totalVolumeKg.toLocaleString()}</strong> kg</span>
+                <span>·</span>
+                <span><strong style={{ color: 'var(--white)', fontWeight: 600 }}>{completedSetsCount}</strong>/{totalSetsCount} series</span>
+              </div>
+            </div>
+
+            <div style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '24px',
+              fontWeight: 800,
+              letterSpacing: '-0.5px',
+              color: workoutPct === 100 ? 'var(--green)' : 'var(--white)',
+              fontVariantNumeric: 'tabular-nums',
+              lineHeight: 1,
+              flexShrink: 0,
+            }}>
+              {workoutPct}<span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--gray-400)', marginLeft: '1px' }}>%</span>
+            </div>
+          </div>
+
+          {/* Sleek 2px Progress Line */}
           <div style={{
-            height: '3px',
+            height: '2px',
             background: 'var(--surface-subtle)',
             borderRadius: '999px',
             overflow: 'hidden',
@@ -2780,8 +2796,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           </div>
         </div>
 
-        {/* ── Exercise Cards List ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        {/* ── Flat Exercise List (Divider-separated) ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
           {(() => {
             let firstPendingEi = -1
             let firstPendingSi = -1
@@ -2815,9 +2831,22 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
               return (
                 <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
-                  {/* ── iOS Clean Accordion Exercise Header ── */}
+                  {/* ── Flat Conquer-style Exercise Header ── */}
                   <div style={{ marginBottom: isExpanded ? '10px' : 0 }}>
-                    {/* Row 1: Exercise title + Unit/x2/Sets Completed Pills + Chevron */}
+                    {/* Index label: EJERCICIO 01 / 03 */}
+                    <div style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      letterSpacing: '0.8px',
+                      color: 'var(--gray-400)',
+                      textTransform: 'uppercase',
+                      marginBottom: '4px',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}>
+                      EJERCICIO {String(ei + 1).padStart(2, '0')} / {String(todayEx.length).padStart(2, '0')}
+                    </div>
+
+                    {/* Row 1: Exercise title + Unit/x2/Sets Completed + Chevron */}
                     <div
                       onClick={() => setManualExpandedEx(p => ({ ...p, [ei]: !isExpanded }))}
                       style={{
@@ -2831,13 +2860,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <span className="exercise-name" style={{
-                            fontSize: '15px',
-                            fontWeight: 700,
-                            letterSpacing: '-0.2px',
-                            lineHeight: 1.25,
-                            color: 'var(--white)'
-                          }}>
+                          <span className="exercise-name">
                             {getExerciseName(ex.exercise_id)}
                           </span>
                           {ex.is_substituted && (
@@ -2902,7 +2925,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         )}
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, marginTop: '1px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginTop: '2px' }}>
                         {isExpanded && !cardio && (
                           <button
                             type="button"
@@ -2913,11 +2936,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             style={{
                               padding: '2px 7px',
                               borderRadius: '999px',
-                              fontSize: '10.5px',
+                              fontSize: '10px',
                               fontWeight: 700,
                               cursor: 'pointer',
                               border: exUnit === 'lb' ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid var(--card-border)',
-                              background: exUnit === 'lb' ? 'rgba(56, 189, 248, 0.12)' : 'var(--surface-subtle)',
+                              background: exUnit === 'lb' ? 'rgba(56, 189, 248, 0.12)' : 'transparent',
                               color: exUnit === 'lb' ? '#38bdf8' : 'var(--gray-400)',
                               letterSpacing: '0.3px',
                               lineHeight: 1.3,
@@ -2943,11 +2966,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               style={{
                                 padding: '2px 7px',
                                 borderRadius: '999px',
-                                fontSize: '11px',
+                                fontSize: '10.5px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                                 border: isDouble ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
-                                background: isDouble ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                                background: isDouble ? 'var(--gold-tint)' : 'transparent',
                                 color: isDouble ? 'var(--gold)' : 'var(--gray-400)',
                                 fontVariantNumeric: 'tabular-nums',
                                 lineHeight: 1.3,
@@ -2958,7 +2981,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           )
                         })()}
                         <div className={`sets-count${allDone ? ' done' : ''}`}>
-                          {cardio ? (cardioEntry.completed ? '✓' : '0/1') : `${done}/${sets.length}${allDone ? ' ✓' : ''}`}
+                          {cardio ? (
+                            <strong>{cardioEntry.completed ? '✓' : '0/1'}</strong>
+                          ) : (
+                            <>
+                              <strong>{done}/{sets.length}</strong>{' '}
+                              <span style={{ fontSize: '9.5px', letterSpacing: '0.5px' }}>SERIES</span>
+                            </>
+                          )}
                         </div>
                         <span style={{ color: 'var(--gray-400)', display: 'inline-flex', alignItems: 'center' }}>
                           {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -2968,13 +2998,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
                     {isExpanded && (
                       <>
-                    {/* Row 2: Target Spec / PR on Left, Action Toolbar on Right */}
+                    {/* Row 2: Target Spec / PR on Left, Clean Icon Toolbar on Right */}
                     <div style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '8px',
-                      marginTop: '5px'
+                      marginTop: '6px'
                     }}>
                       <div style={{
                         display: 'flex',
@@ -2991,35 +3021,20 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <span>
                           {cardio
                             ? `${ex.duration_minutes || 30} min objetivo`
-                            : `${ex.sets || 3} × ${ex.reps || 10} reps · ${getExerciseRestSeconds(ex)}s`}
+                            : `${ex.sets || 3} × ${ex.reps || 10} · ${getExerciseRestSeconds(ex)}s`}
                         </span>
                         {!cardio && lastPerf && parseFloat(lastPerf.prWeight) > 0 && (
                           <>
-                            <span style={{ color: 'var(--gray-600)' }}>·</span>
+                            <span style={{ color: 'var(--gray-500)' }}>·</span>
                             <span style={{ color: 'var(--gold)', fontWeight: 600, fontSize: '11.5px', whiteSpace: 'nowrap' }}>
                               PR {fromKg(lastPerf.prWeight, exUnit)}{exUnit}
                             </span>
                           </>
                         )}
-                        {!cardio && (() => {
-                          const est1rm = getEstimated1RM(sets, exUnit, lastPerf)
-                          if (!est1rm) return null
-                          return (
-                            <>
-                              <span style={{ color: 'var(--gray-600)' }}>·</span>
-                              <span
-                                title="1RM estimado (fórmula Epley)"
-                                style={{ color: 'var(--gray-300)', fontWeight: 600, fontSize: '11px', whiteSpace: 'nowrap' }}
-                              >
-                                1RM ~{est1rm}{exUnit}
-                              </span>
-                            </>
-                          )
-                        })()}
                       </div>
 
-                      {/* iOS Action Buttons Toolbar */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                      {/* Clean Action Icons (no heavy boxes) */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
                         {(() => {
                           const hasNote = !!getExerciseNote(ex).trim()
                           const isNoteOpen = openNoteIndex === ei
@@ -3028,12 +3043,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               type="button"
                               onClick={() => setOpenNoteIndex(isNoteOpen ? null : ei)}
                               style={{
-                                width: '28px',
-                                height: '28px',
-                                borderRadius: '8px',
-                                border: (hasNote || isNoteOpen) ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
-                                background: (hasNote || isNoteOpen) ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                                color: (hasNote || isNoteOpen) ? 'var(--gold)' : 'var(--gray-300)',
+                                width: '26px',
+                                height: '26px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: (hasNote || isNoteOpen) ? 'var(--gold-tint)' : 'transparent',
+                                color: (hasNote || isNoteOpen) ? 'var(--gold)' : 'var(--gray-400)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -3041,7 +3056,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                               }}
                               title={hasNote ? 'Editar nota para próxima sesión' : 'Añadir nota para próxima sesión'}
                             >
-                              <StickyNote size={12} />
+                              <StickyNote size={13} />
                             </button>
                           )
                         })()}
@@ -3049,12 +3064,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           type="button"
                           onClick={() => setOpenTechIndex(openTechIndex === ei ? null : ei)}
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '8px',
-                            border: openTechIndex === ei ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
-                            background: openTechIndex === ei ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                            color: openTechIndex === ei ? 'var(--gold)' : 'var(--gray-300)',
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: openTechIndex === ei ? 'var(--gold-tint)' : 'transparent',
+                            color: openTechIndex === ei ? 'var(--gold)' : 'var(--gray-400)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -3062,18 +3077,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           }}
                           title="Ver técnica y detalles del ejercicio"
                         >
-                          <Info size={12} />
+                          <Info size={13} />
                         </button>
                         <button
                           type="button"
                           onClick={() => openSwapModal(ei)}
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--card-border)',
-                            background: 'var(--surface-subtle)',
-                            color: 'var(--gray-300)',
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--gray-400)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -3081,19 +3096,19 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           }}
                           title="Sustituir por otro ejercicio o máquina"
                         >
-                          <ArrowLeftRight size={12} />
+                          <ArrowLeftRight size={13} />
                         </button>
                         <a
                           href={`https://www.youtube.com/results?search_query=${encodeURIComponent(getExerciseName(ex.exercise_id) + ' ejercicio gym tecnica')}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--card-border)',
-                            background: 'var(--surface-subtle)',
-                            color: 'var(--gray-300)',
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--gray-400)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -3101,17 +3116,17 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           }}
                           title="Ver técnica en YouTube"
                         >
-                          <Video size={12} />
+                          <Video size={13} />
                         </a>
                         <button
                           type="button"
                           onClick={() => removeExerciseFromActive(ei)}
                           style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--card-border)',
-                            background: 'var(--surface-subtle)',
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: 'transparent',
                             color: 'var(--gray-400)',
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -3120,7 +3135,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                           }}
                           title="Quitar ejercicio de la sesión"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </div>
@@ -3299,14 +3314,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
                   {isExpanded && (
                     <>
-                  {/* ── Compact 1-Line Progressive Overload Bar ── */}
+                  {/* ── Flat 1-Line Progressive Overload Hint ── */}
                   {prog && !allDone && (
                     <div style={{
-                      marginBottom: '12px',
-                      padding: '7px 10px',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--card-border)',
-                      borderRadius: '10px',
+                      marginBottom: '10px',
+                      padding: '3px 0 3px 8px',
+                      borderLeft: '2px solid var(--gold)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -3500,7 +3513,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 )}
                               </button>
 
-                              {/* 3. iOS Stepper Input: KG (±2.5) */}
+                              {/* 3. Clean Stepper Input: KG (±2.5) */}
                               <div className={`ios-stepper${set.completed ? ' done' : isTargetSet ? ' target' : ''}`}>
                                 <button
                                   type="button"
@@ -3540,7 +3553,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                                 </button>
                               </div>
 
-                              {/* 4. iOS Stepper Input: REPS (±1) */}
+                              {/* 4. Clean Stepper Input: REPS (±1) */}
                               <div className={`ios-stepper${set.completed ? ' done' : isTargetSet ? ' target' : ''}`}>
                                 <button
                                   type="button"
@@ -3594,8 +3607,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         )
                       })}
 
-                      {/* ── Exercise Card Footer: Add Set + Replicate Set 1 ── */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px' }}>
+                      {/* ── Exercise Footer: Add Set + Replicate Set 1 ── */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                         {sets.length >= 10 ? (
                           <div className="add-set add-set-limit" style={{ marginTop: 0, flex: 1 }}>
                             Máximo 10 series
@@ -3616,11 +3629,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             type="button"
                             onClick={() => copyFirstSetToAll(ei)}
                             style={{
-                              padding: '9px 11px',
-                              borderRadius: '10px',
-                              border: '1px solid var(--card-border)',
-                              background: 'var(--surface-subtle)',
-                              color: 'var(--gray-300)',
+                              padding: '6px 10px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              background: 'transparent',
+                              color: 'var(--gold)',
                               fontSize: '11.5px',
                               fontWeight: 600,
                               cursor: 'pointer',
@@ -4184,82 +4197,30 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             className="btn btn-secondary"
             onClick={pauseWorkout}
             title="Pausar entrenamiento"
-            style={{ flex: '0 0 auto', padding: '13px 13px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+            style={{ flex: 0.8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
           >
             <Pause size={15} />
+            <span>Pausa</span>
           </button>
-          {(() => {
-            let nextEi = -1
-            let nextSi = -1
-            let nextTotal = 0
-            for (let eIdx = 0; eIdx < todayEx.length; eIdx++) {
-              const eSets = exerciseSets[eIdx] || []
-              const sIdx = eSets.findIndex(s => !s.completed)
-              if (sIdx !== -1) {
-                nextEi = eIdx
-                nextSi = sIdx
-                nextTotal = eSets.length
-                break
-              }
-            }
-            if (nextEi !== -1 && nextSi !== -1 && workoutPct < 100) {
-              return (
-                <>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => toggleSetComplete(nextEi, nextSi)}
-                    style={{
-                      flex: 1.5,
-                      background: 'var(--gold)',
-                      borderColor: 'var(--gold)',
-                      color: 'var(--btn-text)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <Check size={16} strokeWidth={2.6} />
-                    {isCardioEx(todayEx[nextEi]?.exercise_id)
-                      ? 'Completar cardio'
-                      : `Serie ${nextSi + 1} de ${nextTotal}`}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={handleRequestFinish}
-                    disabled={saving}
-                    style={{ flex: 0.85, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
-                  >
-                    {saving ? <RotateCcw size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={15} />}
-                    {activeWorkout?.id ? 'Guardar' : 'Terminar'}
-                  </button>
-                </>
-              )
-            }
-            return (
-              <button
-                type="button"
-                className="btn"
-                onClick={handleRequestFinish}
-                disabled={saving}
-                style={{
-                  flex: 1.4,
-                  background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
-                  borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
-                  color: workoutPct === 100 ? '#ffffff' : 'var(--btn-text)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '7px'
-                }}
-              >
-                {saving ? <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={16} />}
-                {activeWorkout?.id ? 'Guardar cambios' : 'Finalizar entreno'}
-              </button>
-            )
-          })()}
+          <button
+            type="button"
+            className="btn"
+            onClick={handleRequestFinish}
+            disabled={saving}
+            style={{
+              flex: 1.4,
+              background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              color: workoutPct === 100 ? '#ffffff' : 'var(--btn-text)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px'
+            }}
+          >
+            {saving ? <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={16} />}
+            <span>{activeWorkout?.id ? 'Guardar cambios' : 'Finalizar entreno'}</span>
+          </button>
         </div>
 
         {techModalExercise && (

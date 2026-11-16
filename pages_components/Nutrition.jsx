@@ -601,7 +601,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             )}
 
             {plans.length === 0 ? (
-              <div className="card" style={{ textAlign: 'center', padding: '36px 20px', borderRadius: '16px' }}>
+              <div className="dash-section no-border" style={{ textAlign: 'center', padding: '36px 20px' }}>
                 <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
                 <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--white)', marginBottom: '6px' }}>
                   No tienes planes de alimentación guardados
@@ -673,8 +673,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
                   return (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {/* 1. Tarjeta Bento Resumen del Plan */}
-                      <div className="card" style={{ padding: '14px 16px', borderRadius: '16px', boxShadow: 'none' }}>
+                      {/* 1. Resumen Plano del Plan */}
+                      <div className="dash-section" style={{ paddingTop: '8px' }}>
                         <div style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -795,10 +795,10 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                         </div>
                       )}
 
-                      {/* 3. Lista Compacta de Comidas del Día */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {/* 3. Lista Plana de Comidas del Día */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
                         {currentMeals.length === 0 ? (
-                          <div className="card" style={{ textAlign: 'center', padding: '24px', borderRadius: '16px' }}>
+                          <div style={{ textAlign: 'center', padding: '24px 0' }}>
                             <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
                               No hay detalles de comidas para este día.
                             </p>
@@ -821,12 +821,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                             return (
                               <div
                                 key={idx}
-                                className="card"
                                 style={{
-                                  padding: '12px 14px',
-                                  borderRadius: '14px',
-                                  boxShadow: 'none',
-                                  transition: 'all 0.15s ease'
+                                  padding: '14px 0',
+                                  borderBottom: '1px solid var(--card-border)',
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
@@ -912,15 +909,13 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         ) : (
           <>
         {/* Date navigation minimalista */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px', paddingBottom: '12px', borderBottom: '1px solid var(--card-border)' }}>
           <button onClick={() => changeDate(-1)} className="icon-btn" style={{ borderRadius: '999px' }}>
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="card" style={{ flex: 1, padding: '10px 16px', textAlign: 'center', cursor: 'default', margin: 0 }}>
-            <p style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)', textTransform: 'capitalize' }}>
-              {dateLabel}
-            </p>
-          </div>
+          <p style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)', textTransform: 'capitalize', margin: 0 }}>
+            {dateLabel}
+          </p>
           <button onClick={() => changeDate(1)} className="icon-btn" style={{ borderRadius: '999px' }}>
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -931,25 +926,21 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             <Loader2 className="w-8 h-8 animate-spin" />
           </div>
         ) : (
-          <div className="space-y-6">
+          <div>
 
             {/* SINCRONIZACIÓN ENTRENO-NUTRICIÓN DINÁMICA */}
-            <div className="card" style={{
-              padding: '12px 16px',
-              border: workoutSyncData.trained ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
-              background: workoutSyncData.trained
-                ? 'linear-gradient(145deg, rgba(var(--gold-rgb), 0.08) 0%, var(--card-bg) 65%)'
-                : 'var(--card-bg)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '220px' }}>
+            <div className="dash-section" style={{ paddingTop: '8px' }}>
+              <div style={{
+                padding: '4px 0 4px 10px',
+                borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gold)',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '200px', flexWrap: 'wrap' }}>
                   <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    padding: '3px 9px', borderRadius: '999px', fontSize: '10px', fontWeight: 800,
+                    display: 'inline-flex', alignItems: 'center', gap: '4px',
+                    fontSize: '10.5px', fontWeight: 800,
                     letterSpacing: '0.5px', textTransform: 'uppercase',
-                    background: workoutSyncData.trained ? 'rgba(46, 204, 113, 0.14)' : 'var(--surface-subtle)',
                     color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
-                    border: workoutSyncData.trained ? '1px solid rgba(46, 204, 113, 0.35)' : '1px solid var(--card-border)'
                   }}>
                     <Zap size={11} />
                     {workoutSyncData.trained ? 'Día de Entreno' : 'Día Basal'}
@@ -994,7 +985,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             </div>
 
             {/* BENTO UNIFICADO: OBJETIVOS & PROGRESO DE MACROS DEL DÍA */}
-            <div className="card">
+            <div className="dash-section">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                 <div className="card-title" style={{ marginBottom: 0 }}>
                   <Target className="w-5 h-5" style={{ color: 'var(--gold)' }} />
@@ -1116,7 +1107,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
             {/* Gráfico de macros */}
             {macroChartData.length > 0 && (
-              <div className="card">
+              <div className="dash-section">
                 <div className="card-title">
                   <Target className="w-5 h-5" />
                   Distribución de macros
@@ -1144,7 +1135,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                     </RePieChart>
                   </ResponsiveContainer>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '8px', flexWrap: 'wrap' }}>
                   {macroChartData.map((item) => (
                     <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: item.color }} />
@@ -1158,45 +1149,45 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             )}
 
             {/* Comidas del día */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)' }}>
+            <div className="dash-section">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)', margin: 0 }}>
                   Comidas del día
                 </h2>
-                <button onClick={() => setShowAddModal(true)} className="btn btn-sm">
+                <button onClick={() => setShowAddModal(true)} className="btn btn-sm" style={{ borderRadius: '999px' }}>
                   <Plus className="w-4 h-4" />
                   Agregar
                 </button>
               </div>
 
-              <div className="grid-1 grid-md-2">
+              <div className="dash-split-grid">
                 {mealsByType.map((type) => (
-                  <div key={type.id} className="card" style={{ padding: '20px' }}>
-                    <div className="card-title" style={{ fontSize: '16px', marginBottom: '12px' }}>
-                      <span style={{ fontSize: '20px' }}>{type.icon}</span>
+                  <div key={type.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--card-border)' }}>
+                    <div className="card-title" style={{ fontSize: '14px', marginBottom: '10px' }}>
+                      <span style={{ fontSize: '18px' }}>{type.icon}</span>
                       {type.name.toUpperCase()}
-                      <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', letterSpacing: 0, fontWeight: 400 }}>
+                      <span style={{ marginLeft: 'auto', fontSize: '11.5px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', letterSpacing: 0, fontWeight: 500 }}>
                         {type.meals.length} {type.meals.length === 1 ? 'comida' : 'comidas'}
                       </span>
                     </div>
 
                     {type.meals.length === 0 ? (
-                      <p style={{ color: 'var(--gray-500)', fontSize: '13px', padding: '8px 0' }}>
+                      <p style={{ color: 'var(--gray-500)', fontSize: '12.5px', padding: '4px 0' }}>
                         Sin comidas registradas
                       </p>
                     ) : (
                       <div>
                         {type.meals.map((meal) => (
-                          <div key={meal.id} style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '12px', marginBottom: '8px' }}>
+                          <div key={meal.id} style={{ padding: '10px 0 10px 10px', borderLeft: '2px solid var(--gold)', marginBottom: '10px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                              <div style={{ flex: 1 }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
                                 {meal.foods && meal.foods.length > 0 ? (
                                   meal.foods.map((food, idx) => (
-                                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '4px' }}>
+                                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', paddingBottom: '4px' }}>
                                       <span style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 500 }}>
-                                        {food.food?.name || 'Alimento'} <span style={{ color: 'var(--gray-500)' }}>({food.quantity_grams}g)</span>
+                                        {food.food?.name || 'Alimento'} <span style={{ color: 'var(--gray-400)' }}>({food.quantity_grams}g)</span>
                                       </span>
-                                      <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
+                                      <span style={{ fontSize: '13px', color: 'var(--gray-400)', flexShrink: 0 }}>
                                         {Math.round(food.calories)} kcal
                                       </span>
                                     </div>
@@ -1222,8 +1213,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
-                            <div style={{ display: 'flex', gap: '12px', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--gray-700)', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                              <span style={{ color: 'var(--gold)' }}>{Math.round(meal.total_calories)} kcal</span>
+                            <div style={{ display: 'flex', gap: '12px', marginTop: '6px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                              <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{Math.round(meal.total_calories)} kcal</span>
                               <span>P: {Math.round(meal.total_protein)}g</span>
                               <span>C: {Math.round(meal.total_carbs)}g</span>
                               <span>G: {Math.round(meal.total_fat)}g</span>
@@ -1238,7 +1229,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             </div>
 
           {/* Historial semanal */}
-          <div className="card">
+          <div className="dash-section">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
               <div className="card-title" style={{ marginBottom: 0 }}>
                 <Calendar className="w-5 h-5" />
@@ -1316,7 +1307,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
           </div>
 
           {/* Peso corporal */}
-          <div className="card">
+          <div className="dash-section no-border">
             <div className="card-title" style={{ marginBottom: '16px' }}>
               <Scale className="w-5 h-5" />
               Peso corporal

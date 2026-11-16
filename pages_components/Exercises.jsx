@@ -5,10 +5,11 @@ import { useAuth } from '@/context/AuthContext'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import {
   Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
-  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon
+  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon, Info
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { cacheSet, cacheGet } from '@/services/dataCache'
+import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 
 export default function Exercises({ navigateTo, onLogout }) {
   const { user } = useAuth()
@@ -19,6 +20,7 @@ export default function Exercises({ navigateTo, onLogout }) {
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingExercise, setEditingExercise] = useState(null)
+  const [detailExercise, setDetailExercise] = useState(null)
   const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
   const [saving, setSaving] = useState(false)
 
@@ -136,53 +138,61 @@ export default function Exercises({ navigateTo, onLogout }) {
 
       <main className="main-container">
         {/* Page header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <h1 className="page-title">MIS EJERCICIOS</h1>
-            <p className="page-subtitle">{exercises.length} ejercicios en tu biblioteca</p>
+            <p className="dash-eyebrow">BIBLIOTECA</p>
+            <h1 className="page-title" style={{ marginBottom: '2px' }}>Mis Ejercicios</h1>
+            <p className="page-subtitle">{exercises.length} ejercicios disponibles</p>
           </div>
-          <button onClick={openCreateModal} className="btn">
-            <Plus className="w-5 h-5" />
-            Nuevo Ejercicio
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="btn btn-sm"
+            style={{ borderRadius: '999px', padding: '8px 14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Plus className="w-4 h-4" />
+            Nuevo
           </button>
         </div>
 
         {/* Search */}
-        <div style={{ position: 'relative', marginBottom: '16px' }}>
-          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
+        <div style={{ position: 'relative', marginBottom: '12px' }}>
+          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', width: '15px', height: '15px' }} />
           <input
             type="text"
             placeholder="Buscar ejercicio..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="input"
-            style={{ paddingLeft: '40px' }}
+            style={{ paddingLeft: '38px', background: 'transparent', borderColor: 'var(--card-border-hover)' }}
           />
         </div>
 
-        {/* Muscle group filter tabs */}
-        <div className="tabs">
+        {/* Muscle group filter tabs (underlined, scrollable) */}
+        <div className="dash-tabs" style={{ overflowX: 'auto', flexWrap: 'nowrap', scrollbarWidth: 'none', marginBottom: '8px', gap: '16px' }}>
           <button
+            type="button"
             onClick={() => setSelectedGroup('')}
-            className={`tab ${selectedGroup === '' ? 'active' : ''}`}
+            className={`dash-tab-btn${selectedGroup === '' ? ' active' : ''}`}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           >
-            Todos
-            <span className="tab-count">{exercises.length}</span>
+            Todos ({exercises.length})
           </button>
           {MUSCLE_GROUPS.filter(g => groupCount(g) > 0).map(group => (
             <button
+              type="button"
               key={group}
               onClick={() => setSelectedGroup(group)}
-              className={`tab ${selectedGroup === group ? 'active' : ''}`}
+              className={`dash-tab-btn${selectedGroup === group ? ' active' : ''}`}
+              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
             >
-              {group}
-              <span className="tab-count">{groupCount(group)}</span>
+              {group} ({groupCount(group)})
             </button>
           ))}
         </div>
 
         {error && (
-          <div className="error">
+          <div className="error" style={{ marginBottom: '12px' }}>
             {error}
             <button onClick={() => setError('')} className="error-close"><X size={14} /></button>
           </div>
@@ -194,7 +204,7 @@ export default function Exercises({ navigateTo, onLogout }) {
           </div>
         ) : filteredExercises.length === 0 ? (
           <div className="empty">
-            <Dumbbell className="w-16 h-16 empty-icon" />
+            <Dumbbell className="w-14 h-14 empty-icon" />
             <p className="empty-text">
               {searchTerm ? 'No hay resultados para esa búsqueda' : 'No tienes ejercicios aún'}
             </p>
@@ -206,52 +216,103 @@ export default function Exercises({ navigateTo, onLogout }) {
             )}
           </div>
         ) : (
-          <div className="grid-1 grid-md-2 grid-lg-3">
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
             {filteredExercises.map((exercise) => (
-              <div key={exercise.id} className="card">
-                <div className="card-header">
-                  <div>
-                    <h3 className="card-heading">{exercise.name}</h3>
-                    <span className="badge badge-gold" style={{ marginTop: '8px', display: 'inline-flex' }}>
-                      {exercise.muscle_group}
+              <div
+                key={exercise.id}
+                onClick={() => setDetailExercise(exercise)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '14px 0',
+                  borderBottom: '1px solid var(--card-border)',
+                  minWidth: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: 'var(--white)',
+                      letterSpacing: '-0.2px',
+                      lineHeight: 1.25,
+                    }}>
+                      {exercise.name}
                     </span>
-                    {exercise.description && (
-                      <p className="card-desc" style={{ marginTop: '8px' }}>{exercise.description}</p>
-                    )}
                   </div>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    {!exercise.is_system && (
+                  <div style={{
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    color: 'var(--gold)',
+                    marginTop: '3px',
+                    letterSpacing: '0.2px',
+                  }}>
+                    {exercise.muscle_group}
+                  </div>
+                  {exercise.description && (
+                    <p style={{
+                      fontSize: '12.5px',
+                      color: 'var(--gray-400)',
+                      marginTop: '4px',
+                      lineHeight: 1.4,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                    }}>
+                      {exercise.description}
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setDetailExercise(exercise) }}
+                    className="icon-btn"
+                    title="Ver ficha e información"
+                    style={{ width: '32px', height: '32px', color: 'var(--gold)' }}
+                  >
+                    <Info className="w-4 h-4" />
+                  </button>
+                  <a
+                    href={getYoutubeSearchUrl(exercise.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="icon-btn"
+                    title="Ver ejecución en YouTube"
+                    style={{ width: '32px', height: '32px', color: 'var(--gray-400)' }}
+                  >
+                    <Video className="w-4 h-4" />
+                  </a>
+                  {!exercise.is_system && (
+                    <>
                       <button
                         type="button"
-                        onClick={() => openEditModal(exercise)}
-                        className="action-icon"
+                        onClick={(e) => { e.stopPropagation(); openEditModal(exercise) }}
+                        className="icon-btn"
                         title="Editar"
+                        style={{ width: '32px', height: '32px', color: 'var(--gray-400)' }}
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                    )}
-                    {!exercise.is_system && (
                       <button
                         type="button"
-                        onClick={() => handleDelete(exercise.id)}
-                        className="action-icon delete"
+                        onClick={(e) => { e.stopPropagation(); handleDelete(exercise.id) }}
+                        className="icon-btn danger"
                         title="Eliminar"
+                        style={{ width: '32px', height: '32px', color: 'var(--gray-400)' }}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </div>
-                <a
-                  href={getYoutubeSearchUrl(exercise.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="card-link"
-                >
-                  <Video className="w-4 h-4" />
-                  Ver ejecución
-                  <ExternalLink className="w-3 h-3" />
-                </a>
               </div>
             ))}
           </div>
@@ -348,6 +409,26 @@ export default function Exercises({ navigateTo, onLogout }) {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {detailExercise && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 10000,
+              background: 'var(--black)',
+              overflowY: 'auto',
+              padding: '16px 16px 40px',
+            }}
+          >
+            <div style={{ maxWidth: '520px', margin: '0 auto' }}>
+              <ExerciseDetailModal
+                exercise={detailExercise}
+                onClose={() => setDetailExercise(null)}
+              />
             </div>
           </div>
         )}

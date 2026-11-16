@@ -385,13 +385,13 @@ export default function Wellness({ navigateTo, onLogout }) {
 
         {/* NAVEGACIÓN POR PESTAÑAS (ESTILO PILL MODERNO) */}
         <div style={{
-          display: 'flex', gap: 6, marginBottom: 20, padding: 4,
+          display: 'flex', gap: 4, marginBottom: 20, padding: 4,
           background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
-          borderRadius: 999, overflowX: 'auto', WebkitOverflowScrolling: 'touch'
+          borderRadius: 999
         }}>
           {[
-            { id: 'today', label: 'Check-in & Readiness', icon: Moon },
-            { id: 'insights', label: 'Análisis Semanal', icon: Lightbulb },
+            { id: 'today', label: 'Check-in', icon: Moon },
+            { id: 'insights', label: 'Análisis', icon: Lightbulb },
             { id: 'history', label: 'Historial', icon: BarChart3 },
           ].map(t => {
             const Icon = t.icon
@@ -402,15 +402,15 @@ export default function Wellness({ navigateTo, onLogout }) {
                 type="button"
                 onClick={() => setActiveTab(t.id)}
                 style={{
-                  flex: 1, padding: '9px 14px', fontSize: 12, fontWeight: active ? 700 : 600,
+                  flex: 1, minWidth: 0, padding: '8px 6px', fontSize: 12, fontWeight: active ? 700 : 600,
                   borderRadius: 999, border: 'none', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, whiteSpace: 'nowrap',
                   background: active ? 'var(--gold)' : 'transparent',
                   color: active ? 'var(--btn-text)' : 'var(--gray-300)',
                   transition: 'all 0.2s ease'
                 }}
               >
-                <Icon size={14} />
+                <Icon size={13} style={{ flexShrink: 0 }} />
                 <span>{t.label}</span>
               </button>
             )
@@ -422,7 +422,7 @@ export default function Wellness({ navigateTo, onLogout }) {
           <div>
             {todayLog && !editing ? (
               /* Vista Resumen Check-in Registrado */
-              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
+              <div className="dash-section" style={{ paddingTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <CheckCircle2 size={18} style={{ color: 'var(--green)' }} />
@@ -476,7 +476,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
             ) : (
               /* Formulario de Check-in */
-              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
+              <div className="dash-section" style={{ paddingTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Moon size={18} style={{ color: 'var(--gold)' }} />
@@ -652,7 +652,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   }
 
               return (
-                <div className="card" style={{ marginBottom: 18, boxSizing: 'border-box', overflow: 'hidden', border: '1px solid var(--border-gold)' }}>
+                <div className="dash-section no-border">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
                     <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
                       <Activity size={18} style={{ color: recoveryColor }} />
@@ -763,51 +763,46 @@ export default function Wellness({ navigateTo, onLogout }) {
         {activeTab === 'insights' && (
           <div>
             {/* Scorecard de Resumen Semanal */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-              gap: 10,
-              marginBottom: 20
-            }}>
-              <div className="card" style={{ padding: '14px 12px', textAlign: 'center', margin: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                  SUEÑO PROMEDIO
+            <div className="training-kpi-strip">
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  SUEÑO MEDIO
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--gold)' }}>
-                  {weeklyStats.avgSleep} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>h/noche</span>
+                <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--gold)' }}>
+                  {weeklyStats.avgSleep} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-400)' }}>h</span>
                 </div>
-                <div style={{ fontSize: 10, color: parseFloat(weeklyStats.avgSleep) >= 7 ? 'var(--green)' : 'var(--gold)', marginTop: 2, fontWeight: 600 }}>
-                  {parseFloat(weeklyStats.avgSleep) >= 7 ? '✓ Rango óptimo' : '⚠ Por debajo de 7h'}
+                <div style={{ fontSize: 10, color: parseFloat(weeklyStats.avgSleep) >= 7 ? 'var(--green)' : 'var(--gold)', fontWeight: 600 }}>
+                  {parseFloat(weeklyStats.avgSleep) >= 7 ? '✓ Óptimo' : '⚠ < 7h'}
                 </div>
               </div>
 
-              <div className="card" style={{ padding: '14px 12px', textAlign: 'center', margin: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                  Ánimo Promedio
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  ÁNIMO MEDIO
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--white)' }}>
-                  {weeklyStats.avgMood} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>/ 5</span>
+                <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--white)' }}>
+                  {weeklyStats.avgMood} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-400)' }}>/5</span>
                 </div>
-                <div style={{ fontSize: 10, color: parseFloat(weeklyStats.avgMood) >= 3.8 ? 'var(--green)' : 'var(--gray-400)', marginTop: 2, fontWeight: 600 }}>
-                  {parseFloat(weeklyStats.avgMood) >= 4 ? '🔥 Alta motivación' : parseFloat(weeklyStats.avgMood) >= 3 ? 'Estable' : 'Baja energía'}
+                <div style={{ fontSize: 10, color: parseFloat(weeklyStats.avgMood) >= 3.8 ? 'var(--green)' : 'var(--gray-400)', fontWeight: 600 }}>
+                  {parseFloat(weeklyStats.avgMood) >= 4 ? '🔥 Alto' : parseFloat(weeklyStats.avgMood) >= 3 ? 'Estable' : 'Bajo'}
                 </div>
               </div>
 
-              <div className="card" style={{ padding: '14px 12px', textAlign: 'center', margin: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                  Días Registrados
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  REGISTROS
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--white)' }}>
-                  {weeklyStats.loggedDaysCount} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>/ 7</span>
+                <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--white)' }}>
+                  {weeklyStats.loggedDaysCount} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--gray-400)' }}>/7</span>
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--gold)', marginTop: 2, fontWeight: 600 }}>
-                  {weeklyStats.loggedDaysCount >= 5 ? 'Excelente consistencia' : 'Completa tu log diario'}
+                <div style={{ fontSize: 10, color: 'var(--gold)', fontWeight: 600 }}>
+                  {weeklyStats.loggedDaysCount >= 5 ? 'Constante' : 'Diario'}
                 </div>
               </div>
             </div>
 
             {/* Distribución de Estado de Ánimo */}
-            <div className="card" style={{ marginBottom: 20 }}>
+            <div className="dash-section">
               <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                 <Heart size={16} style={{ color: 'var(--gold)' }} />
                 <span>Distribución de Ánimo (Últimos 7 días)</span>
@@ -817,7 +812,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   <div key={item.value} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }}>
                     <span style={{ fontSize: 16, width: 24, textAlign: 'center' }}>{item.emoji}</span>
                     <span style={{ width: 68, color: 'var(--gray-300)', fontWeight: 600 }}>{item.label}</span>
-                    <div style={{ flex: 1, height: 6, background: 'var(--gray-800)', borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ flex: 1, height: 6, background: 'var(--surface-subtle)', borderRadius: 3, overflow: 'hidden' }}>
                       <div style={{ height: '100%', width: `${item.pct}%`, background: 'var(--gold)', borderRadius: 3 }} />
                     </div>
                     <span style={{ width: 44, textAlign: 'right', color: 'var(--gray-400)', fontWeight: 700 }}>
@@ -829,7 +824,7 @@ export default function Wellness({ navigateTo, onLogout }) {
             </div>
 
             {/* Recomendaciones Inteligentes Basadas en Datos */}
-            <div className="card" style={{ marginBottom: 20 }}>
+            <div className="dash-section no-border">
               <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                 <Sparkles size={16} style={{ color: 'var(--gold)' }} />
                 <span>Recomendaciones Semanales del Entrenador</span>
@@ -967,7 +962,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
 
               {/* Resumen de Racha y Tendencia */}
-              <div className="card" style={{ padding: 16 }}>
+              <div className="dash-section" style={{ paddingTop: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, fontWeight: 700, color: 'var(--white)' }}>
                     <Flame size={15} style={{ color: 'var(--gold)' }} />
@@ -985,20 +980,20 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 10 }}>
-                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                <div className="training-kpi-strip" style={{ borderBottom: 'none', marginBottom: 10 }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
                       {streak}d
                     </div>
                     <div style={{ fontSize: 10.5, color: 'var(--gray-400)', marginTop: 2 }}>Racha activa</div>
                   </div>
-                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
                       {avgMood !== null ? `${moodEmoji[Math.round(avgMood)] || ''} ${avgMood.toFixed(1)}` : '—'}
                     </div>
                     <div style={{ fontSize: 10.5, color: 'var(--gray-400)', marginTop: 2 }}>Ánimo medio</div>
                   </div>
-                  <div style={{ background: 'var(--gray-800)', borderRadius: 12, padding: '10px 8px', textAlign: 'center' }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
                       {avgSleep !== null ? `${avgSleep.toFixed(1)}h` : '—'}
                     </div>
@@ -1012,7 +1007,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
 
               {/* Gráfica de Barras de Sueño y Mood */}
-              <div className="card">
+              <div className="dash-section">
                 <div className="card-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <BarChart3 size={16} style={{ color: 'var(--gold)' }} />
@@ -1067,7 +1062,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
 
               {/* Calendario de Estado de Ánimo */}
-              <div className="card" style={{ padding: 16 }}>
+              <div className="dash-section no-border">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
                     <Calendar size={16} style={{ color: 'var(--gold)' }} />
@@ -1083,15 +1078,22 @@ export default function Wellness({ navigateTo, onLogout }) {
                     >
                       <ChevronLeft size={15} />
                     </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      style={{ width: 30, height: 30 }}
-                      onClick={() => setCalendarMonth(new Date(year, month + 1, 1))}
-                      title="Mes siguiente"
-                    >
-                      <ChevronRight size={15} />
-                    </button>
+                    {(() => {
+                      const nowDate = new Date()
+                      const isCurrentOrFutureMonth = year > nowDate.getFullYear() || (year === nowDate.getFullYear() && month >= nowDate.getMonth())
+                      return (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          disabled={isCurrentOrFutureMonth}
+                          style={{ width: 30, height: 30, opacity: isCurrentOrFutureMonth ? 0.3 : 1, cursor: isCurrentOrFutureMonth ? 'default' : 'pointer' }}
+                          onClick={() => !isCurrentOrFutureMonth && setCalendarMonth(new Date(year, month + 1, 1))}
+                          title="Mes siguiente"
+                        >
+                          <ChevronRight size={15} />
+                        </button>
+                      )
+                    })()}
                   </div>
                 </div>
 
@@ -1108,26 +1110,30 @@ export default function Wellness({ navigateTo, onLogout }) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
                   {calendarCells.map((cell, idx) => {
                     if (!cell) return <div key={`empty-${idx}`} style={{ height: 44 }} />
-                    const isSelected = cell.iso === selectedCalendarDate
-                    const isToday = cell.iso === todayISO()
+                    const todayIso = todayISO()
+                    const isFuture = cell.iso > todayIso
+                    const isSelected = !isFuture && cell.iso === selectedCalendarDate
+                    const isToday = cell.iso === todayIso
                     const hasMood = cell.log?.mood !== null && cell.log?.mood !== undefined
                     const hasSleep = cell.log?.hours !== null && cell.log?.hours !== undefined
                     return (
                       <button
                         key={cell.iso}
                         type="button"
-                        onClick={() => setSelectedCalendarDate(cell.iso)}
+                        disabled={isFuture}
+                        onClick={() => !isFuture && setSelectedCalendarDate(cell.iso)}
                         style={{
                           height: 44,
                           borderRadius: 11,
                           border: isSelected ? '1.5px solid var(--gold)' : isToday ? '1px solid var(--gold-border)' : '1px solid transparent',
-                          background: isSelected ? 'var(--gold-tint)' : hasMood || hasSleep ? 'var(--gray-800)' : 'transparent',
+                          background: isSelected ? 'var(--gold-tint)' : (!isFuture && (hasMood || hasSleep)) ? 'var(--gray-800)' : 'transparent',
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: 1,
-                          cursor: 'pointer',
+                          cursor: isFuture ? 'default' : 'pointer',
+                          opacity: isFuture ? 0.28 : 1,
                           padding: 2,
                         }}
                       >
@@ -1140,11 +1146,13 @@ export default function Wellness({ navigateTo, onLogout }) {
                           {cell.day}
                         </span>
                         <span style={{ fontSize: 14, lineHeight: 1.1, minHeight: 16, display: 'flex', alignItems: 'center' }}>
-                          {hasMood
-                            ? moodEmoji[cell.log.mood]
-                            : hasSleep
-                              ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />
-                              : <span style={{ fontSize: 10, color: 'var(--gray-600)' }}>·</span>}
+                          {isFuture
+                            ? ''
+                            : hasMood
+                              ? moodEmoji[cell.log.mood]
+                              : hasSleep
+                                ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />
+                                : <span style={{ fontSize: 10, color: 'var(--gray-600)' }}>·</span>}
                         </span>
                       </button>
                     )

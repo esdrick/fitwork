@@ -135,8 +135,10 @@ export default function Routines({ navigateTo, onLogout }) {
   const loadPublicRoutines = async () => {
     try {
       const data = await routineService.getPublic()
-      setPublicRoutines(data.map(parseRoutine))
-    } catch (err) { setError('Error al cargar rutinas públicas') }
+      setPublicRoutines(Array.isArray(data) ? data.map(parseRoutine) : [])
+    } catch (err) {
+      if (listTab === 'community') setError('Error al cargar rutinas públicas')
+    }
   }
 
   // Map: source_routine_id -> { copy, hasUpdate }
@@ -171,10 +173,10 @@ export default function Routines({ navigateTo, onLogout }) {
   const getExerciseName = (exerciseId) => exercises.find(e => e.id === parseInt(exerciseId))?.name || 'Ejercicio desconocido'
   const getExerciseMuscleGroup = (exerciseId) => exercises.find(e => e.id === parseInt(exerciseId))?.muscle_group || ''
   const getTotalExercises = (schedule) => Object.values(schedule).reduce((total, dayExercises) => total + dayExercises.length, 0)
-  const goToList = () => { setView('list'); setSelectedRoutine(null); setFormData(EMPTY_ROUTINE_DATA) }
-  const goToDetail = (routine) => { setSelectedRoutine(routine); setView('detail') }
-  const goToCreate = () => { setFormData(EMPTY_ROUTINE_DATA); setCurrentDay('monday'); setView('create') }
-  const goToEdit = (routine) => { setFormData({ id: routine.id, name: routine.name, description: routine.description || '', is_public: routine.is_public || false, day_descriptions: routine.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS }, schedule: routine.schedule || EMPTY_ROUTINE_DATA.schedule }); setCurrentDay('monday'); setView('create') }
+  const goToList = () => { setError(''); setView('list'); setSelectedRoutine(null); setFormData(EMPTY_ROUTINE_DATA) }
+  const goToDetail = (routine) => { setError(''); setSelectedRoutine(routine); setView('detail') }
+  const goToCreate = () => { setError(''); setFormData(EMPTY_ROUTINE_DATA); setCurrentDay('monday'); setView('create') }
+  const goToEdit = (routine) => { setError(''); setFormData({ id: routine.id, name: routine.name, description: routine.description || '', is_public: routine.is_public || false, day_descriptions: routine.day_descriptions || { ...EMPTY_DAY_DESCRIPTIONS }, schedule: routine.schedule || EMPTY_ROUTINE_DATA.schedule }); setCurrentDay('monday'); setView('create') }
   const updateDayDescription = (day, value) => { setFormData(prev => ({ ...prev, day_descriptions: { ...prev.day_descriptions, [day]: value } })) }
   const saveQuickExercise = async (targetKey) => {
     if (!quickForm.name.trim()) { setQuickError('El nombre es requerido'); return }
@@ -654,8 +656,8 @@ export default function Routines({ navigateTo, onLogout }) {
       {error && <div className="error" style={{marginBottom:'16px'}}><span>{error}</span><button onClick={() => setError('')} className="error-close"><X className="w-4 h-4" /></button></div>}
 
       {/* Información básica */}
-      <div className="card" style={{marginBottom:'16px'}}>
-        <div className="card-title" style={{fontSize:'14px',marginBottom:'16px'}}>Información básica</div>
+      <div className="dash-section" style={{ paddingTop: '4px' }}>
+        <div className="card-title" style={{fontSize:'14px',marginBottom:'14px'}}>Información básica</div>
         <div className="grid-1 grid-md-2">
           <div>
             <label className="label">Nombre de la rutina *</label>
@@ -667,20 +669,20 @@ export default function Routines({ navigateTo, onLogout }) {
           </div>
         </div>
         {/* Toggle comunidad */}
-        <div style={{marginTop:'16px',paddingTop:'16px',borderTop:'1px solid var(--gray-800)'}}>
+        <div style={{marginTop:'14px'}}>
           <button
             type="button"
             onClick={() => setFormData({...formData, is_public: !formData.is_public})}
-            style={{width:'100%',padding:'12px 16px',borderRadius:'var(--radius-sm)',border:'1px solid',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'13px',fontWeight:600,textAlign:'left',
-              background: formData.is_public ? 'rgba(74,222,128,0.08)' : 'var(--gray-900)',
-              borderColor: formData.is_public ? 'rgba(74,222,128,0.4)' : 'var(--gray-700)',
+            style={{width:'100%',padding:'10px 12px',borderRadius:'10px',border:'1px solid',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'13px',fontWeight:600,textAlign:'left',
+              background: formData.is_public ? 'rgba(74,222,128,0.08)' : 'transparent',
+              borderColor: formData.is_public ? 'rgba(74,222,128,0.4)' : 'var(--card-border)',
               color: formData.is_public ? '#4ade80' : 'var(--gray-400)',
             }}
           >
             <Users className="w-5 h-5" style={{flexShrink:0}} />
             <div style={{flex:1}}>
               <div>Comunidad</div>
-              <div style={{fontSize:'11px',fontWeight:400,marginTop:'2px',color: formData.is_public ? 'rgba(74,222,128,0.7)' : 'var(--gray-600)'}}>
+              <div style={{fontSize:'11px',fontWeight:400,marginTop:'2px',color: formData.is_public ? 'rgba(74,222,128,0.7)' : 'var(--gray-500)'}}>
                 {formData.is_public ? 'Visible para todos los usuarios' : 'Solo visible para ti'}
               </div>
             </div>
@@ -692,7 +694,7 @@ export default function Routines({ navigateTo, onLogout }) {
       </div>
 
       {/* Ejercicios por día */}
-      <div className="card">
+      <div className="dash-section no-border">
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'16px'}}>
           <div className="card-title" style={{fontSize:'14px',marginBottom:0}}>Ejercicios por día</div>
           <span style={{fontSize:'12px',color:'var(--gray-500)'}}>Total: {getTotalExercises(formData.schedule)}</span>
