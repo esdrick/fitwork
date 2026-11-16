@@ -1710,7 +1710,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           : []
       } else {
         const exUnit = getExerciseUnit(ex)
-        const filtered = isEditing ? sets.filter(s => s.weight !== '' && s.reps !== '') : sets.filter(s => s.completed)
+        const filtered = isEditing
+          ? sets.filter(s => s.completed || (s.reps !== '' && parseInt(s.reps) > 0))
+          : sets.filter(s => s.completed)
         const workingSets = filtered.filter(s => !s.isWarmup)
         const setsToPersist = workingSets.length > 0 ? workingSets : filtered
         toInclude = setsToPersist.map(s => ({ reps: parseInt(s.reps)||0, weight: toKg(s.weight, exUnit), rpe: s.rpe ? parseInt(s.rpe) : null }))
