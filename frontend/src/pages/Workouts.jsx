@@ -4070,23 +4070,22 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     <Sparkles size={11} /> ¡Ejercicio completado!
                   </span>
                 ) : (
-                  <span className="ios-rest-badge">
-                    <Timer size={11} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
-                  </span>
+                  <>
+                    <span className="ios-rest-badge">
+                      <Timer size={11} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
+                    </span>
+                    <span style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--text-secondary)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}>
+                      {restInfo?.exerciseName || 'En curso'}
+                    </span>
+                  </>
                 )}
-                <span style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: 'var(--text-secondary)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}>
-                  {restInfo?.isBetweenExercises
-                    ? (restInfo?.nextExerciseName ? `Siguiente: ${restInfo.nextExerciseName}` : '')
-                    : (restInfo?.exerciseName || 'En curso')
-                  }
-                </span>
               </div>
 
               {/* Top-Right Close 'X' Button */}
@@ -4104,14 +4103,29 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               </button>
             </div>
 
-            {restInfo?.isBetweenExercises && restInfo?.motivationalQuote && (
-              <div style={{
-                fontSize: '11.5px',
-                fontWeight: 600,
-                color: 'var(--gray-300)',
-                lineHeight: 1.3,
-              }}>
-                {restInfo.motivationalQuote}
+            {restInfo?.isBetweenExercises && (restInfo?.nextExerciseName || restInfo?.motivationalQuote) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                {restInfo?.nextExerciseName && (
+                  <div style={{
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: 'var(--text-primary)',
+                    lineHeight: 1.25,
+                  }}>
+                    <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>Siguiente: </span>
+                    {restInfo.nextExerciseName}
+                  </div>
+                )}
+                {restInfo?.motivationalQuote && (
+                  <div style={{
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    color: 'var(--gray-400)',
+                    lineHeight: 1.25,
+                  }}>
+                    {restInfo.motivationalQuote}
+                  </div>
+                )}
               </div>
             )}
 
