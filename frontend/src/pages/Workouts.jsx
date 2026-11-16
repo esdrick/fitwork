@@ -37,7 +37,8 @@ import {
   Search,
   Sparkles,
   RefreshCw,
-  Zap
+  Zap,
+  StickyNote
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import PullToRefresh from '../components/PullToRefresh'
@@ -405,6 +406,49 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       persistProgress(next)
       return next
     })
+  }
+  const [openNoteIndex, setOpenNoteIndex] = useState(null)
+  const getExerciseRestSeconds = (ex) => {
+    const key = getExercisePrefKey(ex)
+    const saved = key ? exercisePrefs[key]?.restSeconds : null
+    if (saved && saved >= 15) return saved
+    return parseInt(ex?.rest_seconds) || 60
+  }
+  const getExerciseNote = (ex) => {
+    const key = getExercisePrefKey(ex)
+    return (key && exercisePrefs[key]?.note) ? exercisePrefs[key].note : ''
+  }
+  const parseRepRange = (repsVal) => {
+    const str = String(repsVal || '10').trim()
+    const match = str.match(/(\d+)\s*[-–]\s*(\d+)/)
+    if (match) {
+      const a = parseInt(match[1], 10)
+      const b = parseInt(match[2], 10)
+      return { minReps: Math.min(a, b), maxReps: Math.max(a, b), isRange: a !== b }
+    }
+    const single = parseInt(str, 10) || 10
+    return { minReps: single, maxReps: single, isRange: false }
+  }
+  const getEstimated1RM = (setsList, exUnit, lastPerf) => {
+    let bestKg = 0
+    ;(setsList || []).forEach(s => {
+      if (!s.completed || s.isWarmup) return
+      const wKg = toKg(s.weight, exUnit)
+      const r = parseInt(s.reps) || 0
+      if (wKg > 0 && r > 0) {
+        const est = r === 1 ? wKg : wKg * (1 + r / 30)
+        if (est > bestKg) bestKg = est
+      }
+    })
+    ;(lastPerf?.sets || []).forEach(s => {
+      const wKg = parseFloat(s.weight) || 0
+      const r = parseInt(s.reps) || 0
+      if (wKg > 0 && r > 0) {
+        const est = r === 1 ? wKg : wKg * (1 + r / 30)
+        if (est > bestKg) bestKg = est
+      }
+    })
+    return bestKg > 0 ? Math.round(fromKg(bestKg, exUnit)) : 0
   }
   const [activeExercises, setActiveExercises] = useState([])
   const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => {
@@ -1383,7 +1427,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         }
       } else {
         // Serie completada dentro del mismo ejercicio (descanso más corto si es calentamiento)
-        const targetRest = currentSet.isWarmup ? 45 : (parseInt(ex?.rest_seconds) || 60)
+        const targetRest = currentSet.isWarmup ? 45 : getExerciseRestSeconds(ex)
         setTotalRestSeconds(targetRest)
         setRestSecondsLeft(targetRest)
         setIsRestActive(true)
@@ -1391,7 +1435,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
           setNumber: si + 1,
           totalSets: Math.max(parseInt(ex?.sets) || 0, cur.length),
-          isBetweenExercises: false
+          isBetweenExercises: false,
+          isWarmupRest: !!currentSet.isWarmup,
+          exerciseRef: ex
         })
       }
     }
@@ -1419,33 +1465,72 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
     const unit = getExerciseUnit(ex)
     const isDb = isDumbbellExerciseName(getExerciseName(ex?.exercise_id))
+    const { minReps, maxReps, isRange } = parseRepRange(ex?.reps)
     if (!lastPerf || ((lastPerf.lastWeight === undefined || lastPerf.lastWeight === null || lastPerf.lastWeight === '') && !lastPerf.lastReps)) {
       return {
         type: 'initial',
         title: 'Primera sesión',
         text: 'Empieza con una carga moderada para calibrar tu esfuerzo (RPE 7–8).',
         targetWeight: null,
-        targetReps: parseInt(ex.reps) || 10,
+        targetReps: minReps,
         actionLabel: null,
       }
     }
-    const targetReps = parseInt(ex.reps) || 10
     const lastWeight = fromKg(parseFloat(lastPerf.lastWeight) || 0, unit)
     const lastReps = parseInt(lastPerf.lastReps) || 0
     const lastRpe = parseFloat(lastPerf.lastRpe || lastPerf.rpe) || 8
+    const prevSets = lastPerf.sets || []
+    const allHitMax = prevSets.length > 0 && prevSets.every(s => (parseInt(s.reps) || 0) >= maxReps)
+    const minAchievedReps = prevSets.length > 0
+      ? Math.min(...prevSets.map(s => parseInt(s.reps) || 0))
+      : lastReps
 
-    if (lastReps >= targetReps) {
-      const step = unit === 'lb'
-        ? (isDb ? 2.5 : 5)
-        : (isDb ? 2 : (lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5))
+    const step = unit === 'lb'
+      ? (isDb ? 2.5 : 5)
+      : (isDb ? 2 : (lastWeight < 20 ? (lastWeight < 10 ? 1 : 1.25) : 2.5))
+
+    if (isRange) {
+      if (allHitMax && lastWeight > 0) {
+        const nextWeight = Math.round((lastWeight + step) * 10) / 10
+        return {
+          type: 'increase_weight',
+          title: 'Doble progresión: subir carga',
+          text: `Completaste ${maxReps} reps en todo. Sube a ${nextWeight} ${unit} × ${minReps} reps.`,
+          targetWeight: nextWeight,
+          targetReps: minReps,
+          actionLabel: `Aplicar ${nextWeight}${unit} × ${minReps}`,
+        }
+      }
+      if (minAchievedReps >= minReps) {
+        const nextReps = Math.min(maxReps, minAchievedReps + 1)
+        return {
+          type: 'increase_reps',
+          title: 'Doble progresión: subir reps',
+          text: `Mantén ${lastWeight} ${unit} y busca ${nextReps} reps (rango ${minReps}–${maxReps}).`,
+          targetWeight: lastWeight > 0 ? lastWeight : null,
+          targetReps: nextReps,
+          actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${nextReps}` : `Meta: ${nextReps} reps`,
+        }
+      }
+      return {
+        type: 'consolidate',
+        title: 'Consolidar rango',
+        text: `Última vez: ${lastWeight} ${unit} × ${minAchievedReps}. Busca llegar a ${minReps} reps.`,
+        targetWeight: lastWeight > 0 ? lastWeight : null,
+        targetReps: minReps,
+        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${minReps}` : null,
+      }
+    }
+
+    if (lastReps >= maxReps) {
       const nextWeight = Math.round((lastWeight + step) * 10) / 10
       if (lastRpe <= 8 && lastWeight > 0) {
         return {
           type: 'increase_weight',
           title: 'Sobrecarga sugerida',
-          text: `Meta hoy: ${nextWeight} ${unit} × ${targetReps} reps (+${step} ${unit} vs última sesión).`,
+          text: `Meta hoy: ${nextWeight} ${unit} × ${maxReps} reps (+${step} ${unit} vs última sesión).`,
           targetWeight: nextWeight,
-          targetReps: targetReps,
+          targetReps: maxReps,
           actionLabel: `Aplicar ${nextWeight}${unit}`,
         }
       } else {
@@ -1462,10 +1547,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       return {
         type: 'consolidate',
         title: 'Consolidar carga',
-        text: `Última vez: ${lastWeight} ${unit} × ${lastReps}. Hoy busca alcanzar ${targetReps} reps.`,
+        text: `Última vez: ${lastWeight} ${unit} × ${lastReps}. Hoy busca alcanzar ${maxReps} reps.`,
         targetWeight: lastWeight > 0 ? lastWeight : null,
-        targetReps: targetReps,
-        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${targetReps}` : null,
+        targetReps: maxReps,
+        actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${maxReps}` : null,
       }
     }
   }
@@ -2853,7 +2938,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         <span>
                           {cardio
                             ? `${ex.duration_minutes || 30} min objetivo`
-                            : `${ex.sets || 3} × ${ex.reps || 10} reps · ${ex.rest_seconds || 60}s`}
+                            : `${ex.sets || 3} × ${ex.reps || 10} reps · ${getExerciseRestSeconds(ex)}s`}
                         </span>
                         {!cardio && lastPerf && parseFloat(lastPerf.prWeight) > 0 && (
                           <>
@@ -2863,10 +2948,50 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                             </span>
                           </>
                         )}
+                        {!cardio && (() => {
+                          const est1rm = getEstimated1RM(sets, exUnit, lastPerf)
+                          if (!est1rm) return null
+                          return (
+                            <>
+                              <span style={{ color: 'var(--gray-600)' }}>·</span>
+                              <span
+                                title="1RM estimado (fórmula Epley)"
+                                style={{ color: 'var(--gray-300)', fontWeight: 600, fontSize: '11px', whiteSpace: 'nowrap' }}
+                              >
+                                1RM ~{est1rm}{exUnit}
+                              </span>
+                            </>
+                          )
+                        })()}
                       </div>
 
                       {/* iOS Action Buttons Toolbar */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
+                        {(() => {
+                          const hasNote = !!getExerciseNote(ex).trim()
+                          const isNoteOpen = openNoteIndex === ei
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setOpenNoteIndex(isNoteOpen ? null : ei)}
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '8px',
+                                border: (hasNote || isNoteOpen) ? '1px solid var(--gold-border)' : '1px solid var(--card-border)',
+                                background: (hasNote || isNoteOpen) ? 'var(--gold-tint)' : 'var(--surface-subtle)',
+                                color: (hasNote || isNoteOpen) ? 'var(--gold)' : 'var(--gray-300)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer'
+                              }}
+                              title={hasNote ? 'Editar nota para próxima sesión' : 'Añadir nota para próxima sesión'}
+                            >
+                              <StickyNote size={12} />
+                            </button>
+                          )
+                        })()}
                         <button
                           type="button"
                           onClick={() => openSwapModal(ei)}
@@ -2956,6 +3081,72 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                         </button>
                       </div>
                     )}
+
+                    {/* Persistent per-exercise quick note */}
+                    {openNoteIndex === ei ? (
+                      <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <input
+                          type="text"
+                          className="input"
+                          autoFocus
+                          maxLength={140}
+                          placeholder="Ej: Asiento en 4 · subir a 18 kg próximo día"
+                          value={getExerciseNote(ex)}
+                          onChange={e => saveExercisePref(ex, { note: e.target.value })}
+                          onKeyDown={e => { if (e.key === 'Enter') setOpenNoteIndex(null) }}
+                          style={{
+                            flex: 1,
+                            height: '32px',
+                            padding: '4px 10px',
+                            fontSize: '12px',
+                            borderRadius: '8px',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setOpenNoteIndex(null)}
+                          style={{
+                            height: '32px',
+                            padding: '0 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--gold-border)',
+                            background: 'var(--gold-tint)',
+                            color: 'var(--gold)',
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          Listo
+                        </button>
+                      </div>
+                    ) : getExerciseNote(ex).trim() ? (
+                      <button
+                        type="button"
+                        onClick={() => setOpenNoteIndex(ei)}
+                        style={{
+                          marginTop: '7px',
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '5px 9px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--gold-border)',
+                          background: 'var(--gold-tint)',
+                          color: 'var(--gray-200)',
+                          fontSize: '11.5px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <StickyNote size={11} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {getExerciseNote(ex)}
+                        </span>
+                      </button>
+                    ) : null}
                   </div>
 
                   {/* ── Compact 1-Line Progressive Overload Bar ── */}
@@ -3889,9 +4080,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   overflow: 'hidden',
                   textOverflow: 'ellipsis'
                 }}>
-                  {restInfo?.isBetweenExercises && restInfo?.nextExerciseName
-                    ? `Siguiente: ${restInfo.nextExerciseName}`
-                    : (!restInfo?.isBetweenExercises ? (restInfo?.exerciseName || 'En curso') : (restInfo?.motivationalQuote || ''))
+                  {restInfo?.isBetweenExercises
+                    ? (restInfo?.motivationalQuote || (restInfo?.nextExerciseName ? `Siguiente: ${restInfo.nextExerciseName}` : ''))
+                    : (restInfo?.exerciseName || 'En curso')
                   }
                 </span>
               </div>
@@ -3910,6 +4101,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 <X size={13} strokeWidth={2.5} />
               </button>
             </div>
+
+            {restInfo?.isBetweenExercises && restInfo?.nextExerciseName && restInfo?.motivationalQuote && (
+              <div style={{
+                fontSize: '11px',
+                color: 'var(--gray-400)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}>
+                Siguiente: <strong style={{ color: 'var(--white)', fontWeight: 600 }}>{restInfo.nextExerciseName}</strong>
+              </div>
+            )}
 
             {/* Middle Row: Progress Line + Tabular Digits */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', marginTop: '2px' }}>
@@ -3935,19 +4138,33 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               </div>
             </div>
 
-            {/* Bottom Row: Compact iOS Controls (No Saltar button) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
+            {/* Bottom Row: Compact iOS Controls (-15s, +30s, Pausar/Seguir, Saltar) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
               <button
                 type="button"
                 className="ios-rest-btn"
-                onClick={() => setRestSecondsLeft(prev => Math.max(0, prev - 15))}
+                onClick={() => {
+                  setRestSecondsLeft(prev => Math.max(0, prev - 15))
+                  if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
+                    const nextTarget = Math.max(15, (totalRestSeconds || 60) - 15)
+                    setTotalRestSeconds(nextTarget)
+                    saveExercisePref(restInfo.exerciseRef, { restSeconds: nextTarget })
+                  }
+                }}
               >
                 -15s
               </button>
               <button
                 type="button"
                 className="ios-rest-btn"
-                onClick={() => setRestSecondsLeft(prev => prev + 30)}
+                onClick={() => {
+                  setRestSecondsLeft(prev => prev + 30)
+                  if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
+                    const nextTarget = Math.min(360, (totalRestSeconds || 60) + 30)
+                    setTotalRestSeconds(nextTarget)
+                    saveExercisePref(restInfo.exerciseRef, { restSeconds: nextTarget })
+                  }
+                }}
               >
                 +30s
               </button>
@@ -3965,6 +4182,16 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     <Play size={12} style={{ marginRight: '4px' }} /> Seguir
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                className="ios-rest-btn"
+                onClick={() => {
+                  setIsRestActive(false)
+                  setRestSecondsLeft(0)
+                }}
+              >
+                Saltar
               </button>
             </div>
           </div>
