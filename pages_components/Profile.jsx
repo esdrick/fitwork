@@ -130,7 +130,6 @@ function EditModal({ user, latestWeight, onClose, onSave, onDelete }) {
         full_name: editForm.full_name || null,
         age: editForm.age ? parseInt(editForm.age) : null,
         height_cm: editForm.height_cm ? parseInt(editForm.height_cm) : null,
-        weight_kg: parsedWeight,
       })
 
       // Si ingresó o actualizó su peso, registrarlo también en la tabla de historial de nutrición

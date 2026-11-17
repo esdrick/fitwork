@@ -57,7 +57,6 @@ export async function PUT(req) {
         username: body.username,
         age: body.age,
         height_cm: body.height_cm,
-        weight_kg: body.weight_kg,
         fitness_goal: body.fitness_goal,
         experience_level: body.experience_level,
         onboarding_completed: body.onboarding_completed,
