@@ -486,48 +486,29 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       <PullToRefresh onRefresh={loadData}>
         <main className="main-container">
           {/* Título de la página */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <Zap size={20} color="var(--gold)" />
-              <h1 className="page-title" style={{ fontSize: '32px', margin: 0 }}>MAPA MUSCULAR & PROGRESO</h1>
-            </div>
-            <p className="page-subtitle">Visualiza la activación, volumen y récords de cada grupo muscular</p>
+          <div style={{ marginBottom: '16px' }}>
+            <p className="dash-eyebrow">ANATOMÍA Y CARGA</p>
+            <h1 className="page-title" style={{ fontSize: 'clamp(22px, 4vw, 26px)', margin: '0 0 2px' }}>
+              Mapa Muscular
+            </h1>
+            <p className="page-subtitle">Activación, volumen y récords por grupo muscular</p>
           </div>
 
-          {/* Selector de Período */}
-          <div style={{
-            display: 'flex',
-            background: 'var(--gray-800)',
-            padding: '4px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--card-border)',
-            marginBottom: '20px',
-            gap: '4px'
-          }}>
+          {/* Selector de Período (Tabs subrayados) */}
+          <div className="dash-tabs" style={{ marginBottom: '12px', gap: 0 }}>
             {[
-              { id: 'week', label: 'Esta semana' },
-              { id: 'month', label: 'Últimos 30 días' },
-              { id: 'all', label: 'Histórico Total' },
+              { id: 'week', label: '7 días' },
+              { id: 'month', label: '30 días' },
+              { id: 'all', label: 'Histórico' },
             ].map(p => {
               const isActive = selectedPeriod === p.id
               return (
                 <button
                   key={p.id}
+                  type="button"
                   onClick={() => { vibrateTap(); setSelectedPeriod(p.id) }}
-                  style={{
-                    flex: 1,
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: 'none',
-                    background: isActive ? 'var(--gold)' : 'transparent',
-                    color: isActive ? 'var(--btn-text)' : 'var(--gray-400)',
-                    fontWeight: 700,
-                    fontSize: '12px',
-                    letterSpacing: '0.6px',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    textTransform: 'uppercase'
-                  }}
+                  className={`dash-tab-btn${isActive ? ' active' : ''}`}
+                  style={{ flex: 1, textAlign: 'center' }}
                 >
                   {p.label}
                 </button>
@@ -535,44 +516,44 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
             })}
           </div>
 
-          {/* Resumen Global del Período */}
-          <div className="grid-2 grid-md-4" style={{ marginBottom: '24px' }}>
-            <div className="stat-card" style={{ padding: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold)', marginBottom: '6px' }}>
-                <Flame size={16} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase' }}>Volumen Total</span>
+          {/* Resumen Global del Período (Tira plana) */}
+          <div className="bento-kpi-grid" style={{ marginBottom: '18px' }}>
+            <div className="bento-kpi-tile">
+              <div className="bento-kpi-top">
+                <span>Volumen</span>
+                <Flame size={13} />
               </div>
-              <div className="stat-value" style={{ fontSize: '24px' }}>
-                {totalVolumeAll.toLocaleString('es-ES')} <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 400 }}>kg</span>
-              </div>
-            </div>
-
-            <div className="stat-card" style={{ padding: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold)', marginBottom: '6px' }}>
-                <Activity size={16} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase' }}>Series Totales</span>
-              </div>
-              <div className="stat-value" style={{ fontSize: '24px' }}>
-                {totalSetsAll} <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 400 }}>series</span>
+              <div className="bento-kpi-val" style={{ fontSize: '19px' }}>
+                {totalVolumeAll.toLocaleString('es-ES')} <span style={{ fontSize: '11.5px', color: 'var(--gray-400)', fontWeight: 500 }}>kg</span>
               </div>
             </div>
 
-            <div className="stat-card" style={{ padding: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold)', marginBottom: '6px' }}>
-                <Calendar size={16} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase' }}>Entrenamientos</span>
+            <div className="bento-kpi-tile">
+              <div className="bento-kpi-top">
+                <span>Series</span>
+                <Activity size={13} />
               </div>
-              <div className="stat-value" style={{ fontSize: '24px' }}>
-                {filteredWorkouts.length} <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 400 }}>sesiones</span>
+              <div className="bento-kpi-val" style={{ fontSize: '19px' }}>
+                {totalSetsAll} <span style={{ fontSize: '11.5px', color: 'var(--gray-400)', fontWeight: 500 }}>series</span>
               </div>
             </div>
 
-            <div className="stat-card" style={{ padding: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold)', marginBottom: '6px' }}>
-                <Trophy size={16} />
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase' }}>Músculo Destacado</span>
+            <div className="bento-kpi-tile">
+              <div className="bento-kpi-top">
+                <span>Sesiones</span>
+                <Calendar size={13} />
               </div>
-              <div className="stat-value" style={{ fontSize: '18px', color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div className="bento-kpi-val" style={{ fontSize: '19px' }}>
+                {filteredWorkouts.length}
+              </div>
+            </div>
+
+            <div className="bento-kpi-tile">
+              <div className="bento-kpi-top">
+                <span>Destacado</span>
+                <Trophy size={13} />
+              </div>
+              <div className="bento-kpi-val" style={{ fontSize: '15px', color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {(() => {
                   const sorted = Object.values(muscleStatsMap).sort((a, b) => b.totalSets - a.totalSets)
                   return sorted[0]?.totalSets > 0 ? sorted[0].group : 'En progreso'
@@ -647,7 +628,7 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
 
           {/* ─── DETALLE DEL MÚSCULO SELECCIONADO ───────────────────────── */}
           {currentMuscle && (
-            <div className="card" style={{ marginBottom: '24px', border: '1px solid var(--gold-border)' }}>
+            <div className="dash-section no-border" style={{ borderTop: '1px solid var(--card-border)' }}>
               {/* Encabezado del Músculo */}
               <div style={{
                 display: 'flex',
@@ -655,21 +636,20 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                 justifyContent: 'space-between',
                 alignItems: 'flex-start',
                 gap: '12px',
-                paddingBottom: '16px',
+                paddingBottom: '14px',
                 borderBottom: '1px solid var(--card-border)',
-                marginBottom: '20px'
               }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.3px', color: 'var(--gold)', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '10.5px', fontWeight: 700, letterSpacing: '0.5px', color: 'var(--gold)', textTransform: 'uppercase' }}>
                       {currentMuscle.category}
                     </span>
                   </div>
                   <h2 style={{
                     fontFamily: 'var(--font-display)',
-                    fontSize: '24px',
+                    fontSize: '20px',
                     fontWeight: 700,
-                    letterSpacing: '-0.4px',
+                    letterSpacing: '-0.3px',
                     color: 'var(--white)',
                     lineHeight: 1.15,
                     margin: 0
@@ -682,68 +662,56 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                 <div style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: '20px',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: '999px',
                   background: recovery.bg,
                   border: `1px solid ${recovery.border}`,
                   color: recovery.color,
-                  fontSize: '12px',
+                  fontSize: '11px',
                   fontWeight: 700
                 }}>
-                  <ShieldCheck size={14} />
+                  <ShieldCheck size={13} />
                   <span>{recovery.label}</span>
                 </div>
               </div>
 
-              {/* Grid de 4 Estadísticas del Músculo */}
-              <div className="grid-2 grid-md-4" style={{ marginBottom: '20px' }}>
-                <div style={{ background: 'var(--gray-800)', padding: '14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 600, marginBottom: '4px', textTransform: 'uppercase' }}>
-                    Series en el Período
+              {/* Grid plano de 4 Estadísticas del Músculo */}
+              <div className="bento-kpi-grid" style={{ marginBottom: '20px' }}>
+                <div className="bento-kpi-tile">
+                  <div className="bento-kpi-top"><span>Series</span></div>
+                  <div className="bento-kpi-val" style={{ fontSize: '19px', color: currentMuscle.totalSets > 0 ? 'var(--gold)' : 'var(--gray-500)' }}>
+                    {currentMuscle.totalSets}
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 800, color: currentMuscle.totalSets > 0 ? 'var(--gold)' : 'var(--gray-500)' }}>
-                    {currentMuscle.totalSets} <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontWeight: 400 }}>series</span>
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    Óptimo: {currentMuscle.optimalSets} sem.
-                  </div>
+                  <div className="bento-kpi-foot">Óptimo: {currentMuscle.optimalSets} sem.</div>
                 </div>
 
-                <div style={{ background: 'var(--gray-800)', padding: '14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 600, marginBottom: '4px', textTransform: 'uppercase' }}>
-                    Volumen de Carga
+                <div className="bento-kpi-tile">
+                  <div className="bento-kpi-top"><span>Volumen</span></div>
+                  <div className="bento-kpi-val" style={{ fontSize: '19px' }}>
+                    {currentMuscle.totalVolumeKg.toLocaleString('es-ES')} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>kg</span>
                   </div>
-                  <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--white)' }}>
-                    {currentMuscle.totalVolumeKg.toLocaleString('es-ES')} <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontWeight: 400 }}>kg</span>
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--gray-500)', marginTop: '4px' }}>
-                    {currentMuscle.sessionsCount} sesiones registradas
-                  </div>
+                  <div className="bento-kpi-foot">{currentMuscle.sessionsCount} sesiones</div>
                 </div>
 
-                <div style={{ background: 'var(--gray-800)', padding: '14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 600, marginBottom: '4px', textTransform: 'uppercase' }}>
-                    Récord Personal (PR)
-                  </div>
-                  <div style={{ fontSize: '18px', fontWeight: 800, color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div className="bento-kpi-tile">
+                  <div className="bento-kpi-top"><span>Récord (PR)</span></div>
+                  <div className="bento-kpi-val" style={{ fontSize: '17px', color: 'var(--gold)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {currentMuscle.prRecord ? `${currentMuscle.prRecord.maxWeight} kg` : '—'}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--gray-400)', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div className="bento-kpi-foot" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {currentMuscle.prRecord ? currentMuscle.prRecord.exerciseName : 'Sin registrar'}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--gray-800)', padding: '14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 600, marginBottom: '4px', textTransform: 'uppercase' }}>
-                    Último Entrenamiento
-                  </div>
-                  <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--white)' }}>
+                <div className="bento-kpi-tile">
+                  <div className="bento-kpi-top"><span>Último entreno</span></div>
+                  <div className="bento-kpi-val" style={{ fontSize: '15px' }}>
                     {currentMuscle.lastTrainedDate && currentMuscle.lastTrainedDate instanceof Date && !isNaN(currentMuscle.lastTrainedDate.getTime())
                       ? formatDate(currentMuscle.lastTrainedDate.toISOString())
                       : 'Sin registro'}
                   </div>
-                  <div style={{ fontSize: '10px', color: 'var(--gray-500)', marginTop: '4px' }}>
+                  <div className="bento-kpi-foot">
                     {currentMuscle.daysSinceLast !== null && currentMuscle.daysSinceLast !== undefined
                       ? `Hace ${currentMuscle.daysSinceLast} días`
                       : 'No entrenado aún'}
@@ -753,11 +721,11 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
 
               {/* Gráfica de Progreso / Frecuencia */}
               {currentChartData.length > 0 && (
-                <div style={{ marginBottom: '24px', background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--card-border)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--white)', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <BarChart2 size={15} color="var(--gold)" />
-                      VOLUMEN LEVANTADO POR SESIÓN (KG)
+                <div style={{ marginBottom: '20px', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--white)', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <BarChart2 size={14} color="var(--gold)" />
+                      VOLUMEN POR SESIÓN (KG)
                     </div>
                   </div>
                   <div style={{ width: '100%', height: '180px', minWidth: 0 }}>

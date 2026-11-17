@@ -60,6 +60,7 @@ import {
   INTENSITY_LEVELS,
   getYouTubeThumbnail,
   formatPace,
+  decodeNotesMeta,
 } from '@/lib/calories'
 
 const MOTIVATIONAL_REST_QUOTES = [
@@ -670,11 +671,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     return { ...r, schedule: {} }
   })
 
+  const unpackWorkout = useCallback((w) => {
+    if (!w) return w
+    if (typeof w.notes === 'string' && w.notes.includes('<!--FITWORK_META:')) {
+      const meta = decodeNotesMeta(w.notes)
+      return { ...w, ...meta }
+    }
+    return w
+  }, [])
+
   const loadData = async (forceSpinner = false, refreshHistory = false) => {
-    const cw = cacheGet('workouts_w' + weekOffset)
-    const ca = cacheGet('all_workouts_history')
+    const rawCw = cacheGet('workouts_w' + weekOffset)
+    const rawCa = cacheGet('all_workouts_history')
     const cr = cacheGet('routines_raw')
     const ce = cacheGet('exercises')
+
+    const cw = Array.isArray(rawCw) ? rawCw.map(unpackWorkout) : null
+    const ca = Array.isArray(rawCa) ? rawCa.map(unpackWorkout) : null
 
     if (cw) setWorkouts(cw)
     if (ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))) setAllWorkoutsHistory(ca)
@@ -707,13 +720,16 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
         fetchExPromise
       ])
 
-      setWorkouts(workoutsData)
-      setAllWorkoutsHistory(allWorkouts || [])
+      const normalizedWorkouts = (workoutsData || []).map(unpackWorkout)
+      const normalizedAllWorkouts = (allWorkouts || []).map(unpackWorkout)
+
+      setWorkouts(normalizedWorkouts)
+      setAllWorkoutsHistory(normalizedAllWorkouts)
       historyLoadedRef.current = true
       setRoutines(parseRoutines(routinesData))
       setExercises(exercisesData)
-      cacheSet('workouts_w' + weekOffset, workoutsData)
-      cacheSet('all_workouts_history', allWorkouts || [])
+      cacheSet('workouts_w' + weekOffset, normalizedWorkouts)
+      cacheSet('all_workouts_history', normalizedAllWorkouts)
       cacheSet('routines_raw', routinesData)
       if (exercisesData && exercisesData.length > 0) cacheSet('exercises', exercisesData)
     } catch {
@@ -1842,23 +1858,24 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   const loadWorkoutDetail = async (workout) => {
-    setSelectedWorkout(workout)
-    setWorkoutDetail(workout)
-    if (workout.routine_id) {
-      const assoc = routines.find(r => r.id === workout.routine_id)
+    const w = unpackWorkout(workout)
+    setSelectedWorkout(w)
+    setWorkoutDetail(w)
+    if (w.routine_id) {
+      const assoc = routines.find(r => r.id === w.routine_id)
       if (assoc) setSelectedRoutine(assoc)
     }
     // Transición visual instantánea (0ms de retraso percibido)
     setView('detail')
 
     // Si es un entrenamiento extra, todos los datos ya están en memoria en el objeto workout
-    if (isExtraWorkout(workout)) {
+    if (isExtraWorkout(w)) {
       setLoadingDetail(false)
       return
     }
 
     // Si ya contiene ejercicios y sets detallados, no hace falta volver a pedirlo
-    if (workout.exercises && workout.exercises.length > 0 && workout.exercises[0].sets) {
+    if (w.exercises && w.exercises.length > 0 && w.exercises[0].sets) {
       setLoadingDetail(false)
       return
     }
