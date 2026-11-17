@@ -298,25 +298,36 @@ export default function Wellness({ navigateTo, onLogout }) {
     recovery?.status === 'moderado' ? 'var(--gold)' :
     'var(--red)'
 
-  const moodEmoji = MOOD_OPTIONS.reduce((acc, o) => ({ ...acc, [o.value]: o.emoji }), {})
-  const moodLabels = MOOD_OPTIONS.reduce((acc, o) => ({ ...acc, [o.value]: o.label }), {})
+  const moodEmoji = {
+    5: '😄', 4: '🙂', 3: '😐', 2: '🙁', 1: '😫',
+    ...MOOD_OPTIONS.reduce((acc, o) => ({ ...acc, [o.value]: o.emoji }), {})
+  }
+  const moodLabels = {
+    5: 'Excelente', 4: 'Bueno', 3: 'Normal', 2: 'Cansado', 1: 'Agotado',
+    ...MOOD_OPTIONS.reduce((acc, o) => ({ ...acc, [o.value]: o.label }), {})
+  }
+  const moodToNum = (m) => {
+    if (typeof m === 'number') return m
+    const map = { great: 5, good: 4, neutral: 3, bad: 2, awful: 1 }
+    return map[m] ?? (Number(m) || null)
+  }
 
   // Estadísticas calculadas para la semana
   const weeklyStats = useMemo(() => {
     const last7 = fullHistory.slice(-7)
     const loggedSleep = last7.filter(d => d.hours !== null)
-    const loggedMood = last7.filter(d => d.mood !== null)
+    const loggedMood = last7.filter(d => d.mood !== null && moodToNum(d.mood) !== null)
 
     const avgSleep = loggedSleep.length > 0 
       ? (loggedSleep.reduce((a, b) => a + b.hours, 0) / loggedSleep.length).toFixed(1) 
       : '—'
     
     const avgMoodNum = loggedMood.length > 0 
-      ? (loggedMood.reduce((a, b) => a + b.mood, 0) / loggedMood.length)
+      ? (loggedMood.reduce((a, b) => a + moodToNum(b.mood), 0) / loggedMood.length)
       : null
 
     const moodDistribution = [5, 4, 3, 2, 1].map(val => {
-      const count = loggedMood.filter(d => d.mood === val).length
+      const count = loggedMood.filter(d => moodToNum(d.mood) === val).length
       return {
         value: val,
         emoji: moodEmoji[val],
@@ -332,7 +343,7 @@ export default function Wellness({ navigateTo, onLogout }) {
       loggedDaysCount: Math.max(loggedSleep.length, loggedMood.length),
       moodDistribution
     }
-  }, [fullHistory, moodEmoji, moodLabels])
+  }, [fullHistory])
 
   const maxSleep = Math.max(...fullHistory.map(d => d.hours || 0), 9)
 
@@ -422,7 +433,7 @@ export default function Wellness({ navigateTo, onLogout }) {
           <div>
             {todayLog && !editing ? (
               /* Vista Resumen Check-in Registrado */
-              <div className="dash-section" style={{ paddingTop: 4 }}>
+              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <CheckCircle2 size={18} style={{ color: 'var(--green)' }} />
@@ -476,7 +487,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
             ) : (
               /* Formulario de Check-in */
-              <div className="dash-section" style={{ paddingTop: 4 }}>
+              <div className="card" style={{ marginBottom: 20, boxSizing: 'border-box', overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Moon size={18} style={{ color: 'var(--gold)' }} />
@@ -894,11 +905,11 @@ export default function Wellness({ navigateTo, onLogout }) {
           }
 
           const loggedDays = fullHistory.filter(d => d.mood !== null || (d.hours !== null && d.hours > 0))
-          const moodDays = fullHistory.filter(d => d.mood !== null)
+          const moodDays = fullHistory.filter(d => d.mood !== null && moodToNum(d.mood) !== null)
           const sleepDays = fullHistory.filter(d => d.hours !== null && d.hours > 0)
-          const avgMood = moodDays.length > 0 ? moodDays.reduce((s, d) => s + d.mood, 0) / moodDays.length : null
+          const avgMood = moodDays.length > 0 ? moodDays.reduce((s, d) => s + moodToNum(d.mood), 0) / moodDays.length : null
           const avgSleep = sleepDays.length > 0 ? sleepDays.reduce((s, d) => s + d.hours, 0) / sleepDays.length : null
-          const positiveDays = moodDays.filter(d => d.mood >= 4).length
+          const positiveDays = moodDays.filter(d => moodToNum(d.mood) >= 4).length
 
           const streakVerdict = avgMood === null
             ? { label: 'Sin datos suficientes', color: 'var(--gray-400)', bg: 'var(--gray-800)', msg: 'Registra tu estado de ánimo y sueño unos días para ver cómo evoluciona tu racha.' }
