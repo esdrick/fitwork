@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '@/services/coach'
-import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus } from 'lucide-react'
+import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus, Flame } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
@@ -166,6 +166,63 @@ function RoutineUpdatedCard({ action, onNavigate }) {
           background: 'none',
           border: 'none',
           color: 'var(--gold)',
+          fontSize: '11px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          flexShrink: 0,
+          padding: '4px 0',
+        }}
+      >
+        Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function ExtraWorkoutLoggedCard({ action, onNavigate }) {
+  return (
+    <div
+      style={{
+        marginLeft: '36px',
+        marginBottom: '8px',
+        padding: '10px 14px',
+        borderRadius: '12px',
+        border: '1px solid #f97316',
+        background: 'rgba(249, 115, 22, 0.08)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <Flame size={16} color="#f97316" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#f97316' }}>
+            Actividad registrada
+          </div>
+          <div
+            style={{
+              fontSize: '11px',
+              color: 'var(--gray-300)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {action.title} · {action.duration_minutes} min{action.distance_km ? ` · ${action.distance_km} km` : ''} · 🔥 {action.calories_burned} kcal
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '4px',
+          background: 'none',
+          border: 'none',
+          color: '#f97316',
           fontSize: '11px',
           fontWeight: 600,
           cursor: 'pointer',
@@ -366,6 +423,11 @@ export default function CoachChat({ navigateTo }) {
       .chat(text, history, activeConvId)
       .then(({ response, actions, conversation_id }) => {
         setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
+          }
+        }
         if (conversation_id) {
           setActiveConvId(conversation_id)
           localStorage.setItem('fitcoach_active_conv_id', conversation_id)
@@ -389,6 +451,11 @@ export default function CoachChat({ navigateTo }) {
       const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
       const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
       setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
+      if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
+        }
+      }
       if (conversation_id) {
         setActiveConvId(conversation_id)
         localStorage.setItem('fitcoach_active_conv_id', conversation_id)
@@ -575,6 +642,15 @@ export default function CoachChat({ navigateTo }) {
                       onNavigate={() => {
                         setOpen(false)
                         navigateTo?.('routines')
+                      }}
+                    />
+                  ) : action.type === 'extra_workout_logged' ? (
+                    <ExtraWorkoutLoggedCard
+                      key={j}
+                      action={action}
+                      onNavigate={() => {
+                        setOpen(false)
+                        navigateTo?.('workouts')
                       }}
                     />
                   ) : null

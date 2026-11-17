@@ -358,9 +358,35 @@ export default function MainPage() {
     setCurrentPage(page)
     setIsWorkoutActive(false)
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
     }
   }
+
+  // Desactivar restauración automática de scroll del navegador para evitar que recuerde posiciones desfasadas
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+  }, [])
+
+  // Forzar que el inicio de cada pantalla nueva se sitúe siempre en la parte superior (0, 0)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    const timer = setTimeout(resetScroll, 50)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(timer)
+    }
+  }, [currentPage])
 
   let page
   switch (currentPage) {

@@ -41,13 +41,26 @@ import {
   StickyNote,
   ChevronDown,
   ChevronUp,
-  Info
+  Info,
+  ExternalLink,
+  MapPin
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import { ConfettiCanvas, WorkoutSummaryModal } from '@/components/CelebrationEffects'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
+import ExtraWorkoutModal, { getActivityIcon } from '@/components/ExtraWorkoutModal'
 import { getExerciseGuideInfo } from '@/data/exerciseGuideData'
+import {
+  DEFAULT_WEIGHT_KG,
+  isExtraWorkout,
+  getWorkoutDisplayTitle,
+  getWorkoutCalories,
+  getActivityMeta,
+  INTENSITY_LEVELS,
+  getYouTubeThumbnail,
+  formatPace,
+} from '@/lib/calories'
 
 const MOTIVATIONAL_REST_QUOTES = [
   '¡Muy bien! A por el siguiente ejercicio 💪',
@@ -296,6 +309,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const [view, setView] = useState('list')
 
   useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [view])
+
+  useEffect(() => {
     if (typeof onActiveWorkoutChange === 'function') {
       onActiveWorkoutChange(view === 'active')
     }
@@ -312,6 +337,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const [selectedWorkout, setSelectedWorkout] = useState(null)
   const [workoutDetail, setWorkoutDetail] = useState(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [extraModalOpen, setExtraModalOpen] = useState(false)
+  const [editingExtraWorkout, setEditingExtraWorkout] = useState(null)
+  const [userWeightKg, setUserWeightKg] = useState(() => {
+    const w = parseFloat(user?.weight_kg)
+    return w > 0 ? w : DEFAULT_WEIGHT_KG
+  })
 
   const [activeRoutineId, setActiveRoutineId] = useState(() => {
     const stored = localStorage.getItem('activeRoutineId')
@@ -574,6 +605,16 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
   useEffect(() => { loadData() }, [weekOffset])
 
+  useEffect(() => {
+    const handleWorkoutEvent = () => {
+      loadData(false, true)
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('fitwork-workout-updated', handleWorkoutEvent)
+      return () => window.removeEventListener('fitwork-workout-updated', handleWorkoutEvent)
+    }
+  }, [])
+
   const persistProgress = (nextSets, targetDate = workoutTargetDate, routine = selectedRoutine, startTime = workoutStartTime, activeWkId = activeWorkout?.id, currentActiveExercises = activeExercises) => {
     if (!routine || !nextSets || Object.keys(nextSets).length === 0) return
     const dateKey = (targetDate || new Date()).toDateString()
@@ -693,7 +734,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   const getDayLabel = v => DAYS_OF_WEEK.find(d => d.value === v)?.label || v
   const getTodayWorkout = () => {
     const today = new Date()
-    return workouts.find(w => new Date(w.date).toDateString() === today.toDateString())
+    return workouts.find(w => new Date(w.date).toDateString() === today.toDateString() && !isExtraWorkout(w))
+  }
+  const getTodayExtraWorkouts = () => {
+    const today = new Date()
+    return workouts.filter(w => new Date(w.date).toDateString() === today.toDateString() && isExtraWorkout(w))
   }
 
   // Get the most recent load / reps for an exercise from workout history
@@ -1797,15 +1842,43 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   const loadWorkoutDetail = async (workout) => {
-    setSelectedWorkout(workout); setLoadingDetail(true)
-    try {
-      const detail = await workoutService.getById(workout.id)
-      setWorkoutDetail(detail)
-      const assoc = routines.find(r => r.id === detail.routine_id)
+    setSelectedWorkout(workout)
+    setWorkoutDetail(workout)
+    if (workout.routine_id) {
+      const assoc = routines.find(r => r.id === workout.routine_id)
       if (assoc) setSelectedRoutine(assoc)
-      setView('detail')
-    } catch { setError('Error al cargar detalle') }
-    finally { setLoadingDetail(false) }
+    }
+    // Transición visual instantánea (0ms de retraso percibido)
+    setView('detail')
+
+    // Si es un entrenamiento extra, todos los datos ya están en memoria en el objeto workout
+    if (isExtraWorkout(workout)) {
+      setLoadingDetail(false)
+      return
+    }
+
+    // Si ya contiene ejercicios y sets detallados, no hace falta volver a pedirlo
+    if (workout.exercises && workout.exercises.length > 0 && workout.exercises[0].sets) {
+      setLoadingDetail(false)
+      return
+    }
+
+    // En segundo plano enriquecemos con los sets completos para entrenamientos de rutina
+    setLoadingDetail(true)
+    try {
+      const fetched = await workoutService.getById(workout.id)
+      if (fetched) {
+        setWorkoutDetail(prev => ({ ...prev, ...fetched }))
+        if (fetched.routine_id) {
+          const assoc = routines.find(r => r.id === fetched.routine_id)
+          if (assoc) setSelectedRoutine(assoc)
+        }
+      }
+    } catch {
+      // El detalle básico ya se está mostrando correctamente
+    } finally {
+      setLoadingDetail(false)
+    }
   }
 
   const getWeeklyStats = () => {
@@ -2069,6 +2142,120 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               </div>
             )
           })()}
+
+          {/* Botón y lista de actividades extra de hoy */}
+          <div style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              onClick={() => { setEditingExtraWorkout(null); setExtraModalOpen(true) }}
+              className="btn btn-secondary"
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: '11px 16px',
+                borderStyle: 'dashed',
+                borderColor: 'var(--gold-border)',
+                color: 'var(--gold)',
+              }}
+            >
+              <Plus size={16} />
+              Registrar actividad extra (correr, vídeo, cardio...)
+            </button>
+
+            {(() => {
+              const todayExtras = getTodayExtraWorkouts()
+              if (!todayExtras.length) return null
+              return (
+                <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {todayExtras.map(ew => {
+                    const kcal = getWorkoutCalories(ew, userWeightKg)
+                    const actMeta = getActivityMeta(ew.activity_type)
+                    return (
+                      <div
+                        key={ew.id}
+                        onClick={() => loadWorkoutDetail(ew)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          padding: '10px 14px',
+                          borderRadius: 12,
+                          background: 'var(--surface-subtle)',
+                          border: '1px solid var(--gold-border)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          background: 'var(--gold-tint)',
+                          color: 'var(--gold)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}>
+                          {getActivityIcon(ew.activity_type, 17)}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--white)' }}>
+                              {getWorkoutDisplayTitle(ew, routines)}
+                            </span>
+                            <span style={{
+                              fontSize: 10,
+                              padding: '1px 6px',
+                              borderRadius: 999,
+                              background: 'var(--gold-tint)',
+                              color: 'var(--gold)',
+                              fontWeight: 700,
+                            }}>
+                              {actMeta.shortLabel}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span>{formatDuration(ew.duration_minutes)}</span>
+                            {ew.distance_km ? <span>· {ew.distance_km} km</span> : null}
+                            {kcal > 0 ? <span style={{ color: 'var(--gold)', fontWeight: 600 }}>· 🔥 {kcal} kcal</span> : null}
+                          </div>
+                          {ew.video_url && (
+                            <a
+                              href={ew.video_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={e => e.stopPropagation()}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                fontSize: 11,
+                                color: 'var(--gold)',
+                                marginTop: 4,
+                                textDecoration: 'none',
+                              }}
+                            >
+                              <Video size={11} /> Ver vídeo <ExternalLink size={10} />
+                            </a>
+                          )}
+                        </div>
+                        <button
+                          className="exercise-row-delete"
+                          onClick={e => { e.stopPropagation(); deleteWorkout(ew.id) }}
+                          title="Eliminar actividad"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })()}
+          </div>
         </div>
 
         {/* Historial */}
@@ -2089,20 +2276,41 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   <div className="empty"><p>Sin entrenamientos esta semana</p></div>
                 ) : (
                   <div>
-                    {workouts.map(w => (
-                      <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
-                        <div className="workout-icon"><Trophy /></div>
-                        <div className="workout-info">
-                          <div className="exercise-row-name">{w.routine?.name || 'Entrenamiento'}</div>
-                          <div className="workout-meta">{formatDate(w.date)} · {formatDuration(w.duration_minutes)}</div>
+                    {workouts.map(w => {
+                      const extra = isExtraWorkout(w)
+                      const kcal = getWorkoutCalories(w, userWeightKg)
+                      return (
+                        <div key={w.id} className="workout-row" onClick={() => loadWorkoutDetail(w)}>
+                          <div className="workout-icon" style={extra ? { color: 'var(--gold)' } : undefined}>
+                            {extra ? getActivityIcon(w.activity_type, 18) : <Trophy />}
+                          </div>
+                          <div className="workout-info">
+                            <div className="exercise-row-name">
+                              {getWorkoutDisplayTitle(w, routines)}
+                            </div>
+                            <div className="workout-meta">
+                              {formatDate(w.date)} · {formatDuration(w.duration_minutes)}
+                              {w.distance_km ? ` · ${w.distance_km} km` : ''}
+                              {kcal > 0 ? ` · 🔥 ${kcal} kcal` : ''}
+                            </div>
+                          </div>
+                          <div className="exercise-row-stats">
+                            {extra ? (
+                              <>
+                                <div className="workout-sets" style={{ color: 'var(--gold)' }}>{kcal > 0 ? `${kcal}` : '--'}</div>
+                                <div className="workout-excount">kcal</div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="workout-sets">{w.total_sets || 0}</div>
+                                <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
+                              </>
+                            )}
+                          </div>
+                          <button className="exercise-row-delete" onClick={e => { e.stopPropagation(); deleteWorkout(w.id) }}><Trash2 size={14} /></button>
                         </div>
-                        <div className="exercise-row-stats">
-                          <div className="workout-sets">{w.total_sets || 0}</div>
-                          <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
-                        </div>
-                        <button className="exercise-row-delete" onClick={e => { e.stopPropagation(); deleteWorkout(w.id) }}><Trash2 size={14} /></button>
-                      </div>
-                    ))}
+                      )
+                    })}
                     {missedDays.length > 0 && (
                       <>
                         {workouts.length > 0 && (
@@ -2165,7 +2373,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             )
           })()}
         </div>
-
       </div>
     )
   }
@@ -2196,10 +2403,299 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
     }
   }
 
+  // ── RENDER EXTRA WORKOUT DETAIL (MINIMAL & COMPACT) ───────────────────────
+  const renderExtraWorkoutDetailView = () => {
+    if (!workoutDetail) return null
+    const meta = getActivityMeta(workoutDetail.activity_type)
+    const title = getWorkoutDisplayTitle(workoutDetail)
+    const cals = getWorkoutCalories(workoutDetail, userWeightKg)
+    const mins = workoutDetail.duration_minutes || 0
+    const dist = workoutDetail.distance_km ? parseFloat(workoutDetail.distance_km) : null
+    const intensity = INTENSITY_LEVELS.find(i => i.id === workoutDetail.intensity) || { id: 'moderate', label: 'Moderada' }
+    const isToday = new Date(workoutDetail.date).toDateString() === new Date().toDateString()
+    const ytThumb = workoutDetail.video_url ? getYouTubeThumbnail(workoutDetail.video_url) : null
+    const pace = dist && mins > 0 ? formatPace(mins / dist) : null
+    const speed = dist && mins > 0 ? (dist / (mins / 60)).toFixed(1) : null
+
+    return (
+      <div>
+        <button className="back-btn" onClick={() => setView('list')}>
+          <ArrowLeft size={14} /> Historial
+        </button>
+
+        {/* Minimal Detail Header (matching routine workout visual hierarchy) */}
+        <div className="detail-header">
+          <div className="detail-header-top">
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <span style={{ color: 'var(--gold)', display: 'inline-flex' }}>
+                  {getActivityIcon(meta.id, 20)}
+                </span>
+                <span className="detail-title">{title}</span>
+              </div>
+              <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Clock size={12} />
+                  {formatDate(workoutDetail.date)} · {mins} min
+                  {dist ? ` · ${dist} km` : ''}
+                </span>
+                {isToday && <span className="badge done">HOY</span>}
+              </div>
+            </div>
+            <div className="detail-right">
+              <div className="detail-count">{cals}</div>
+              <div className="detail-count-label">KCAL</div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+            <span style={{
+              fontSize: 11,
+              fontWeight: 600,
+              padding: '2px 8px',
+              borderRadius: 6,
+              background: 'var(--surface-subtle)',
+              color: 'var(--gray-300)',
+              border: '1px solid var(--card-border)',
+            }}>
+              {meta.label}
+            </span>
+            <span style={{
+              fontSize: 11,
+              fontWeight: 600,
+              padding: '2px 8px',
+              borderRadius: 6,
+              background: 'var(--surface-subtle)',
+              color: 'var(--gray-300)',
+              border: '1px solid var(--card-border)',
+            }}>
+              Intensidad {intensity.label}
+            </span>
+            {workoutDetail.calories_is_manual && (
+              <span style={{
+                fontSize: 10,
+                fontWeight: 600,
+                padding: '2px 6px',
+                borderRadius: 4,
+                background: 'var(--gold-tint)',
+                color: 'var(--gold)',
+              }}>
+                Manual
+              </span>
+            )}
+          </div>
+
+          <div className="detail-actions">
+            <button
+              className="btn btn-secondary"
+              style={{ padding: '7px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 12 }}
+              onClick={() => {
+                setEditingExtraWorkout(workoutDetail)
+                setExtraModalOpen(true)
+              }}
+            >
+              <Edit2 size={13} /> Editar
+            </button>
+            <button
+              className="action-icon delete"
+              style={{ marginLeft: 'auto', width: 34, height: 34, borderRadius: 10 }}
+              onClick={() => deleteWorkout(workoutDetail.id)}
+              title="Eliminar actividad"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        </div>
+
+        {/* Minimal Metrics Summary (Native .summary component) */}
+        <div
+          className="summary"
+          style={{
+            gridTemplateColumns: dist ? 'repeat(4, 1fr)' : (pace || speed) ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)',
+            marginTop: 18,
+            marginBottom: 16
+          }}
+        >
+          <div className="summary-item">
+            <div className="summary-val">{mins}m</div>
+            <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 }}>DURACIÓN</div>
+          </div>
+          <div className="summary-item">
+            <div className="summary-val" style={{ color: 'var(--gold)' }}>{cals}</div>
+            <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 }}>CALORÍAS</div>
+          </div>
+          {dist && (
+            <div className="summary-item">
+              <div className="summary-val">{dist}</div>
+              <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 }}>KM</div>
+            </div>
+          )}
+          {pace ? (
+            <div className="summary-item">
+              <div className="summary-val" style={{ fontSize: 16 }}>{pace.replace(' min/km', '')}</div>
+              <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 }}>MIN/KM</div>
+            </div>
+          ) : speed ? (
+            <div className="summary-item">
+              <div className="summary-val" style={{ fontSize: 16 }}>{speed}</div>
+              <div style={{ fontSize: 10, color: 'var(--gray-500)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 }}>KM/H</div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* YouTube Video Preview (Clean, Modern, 1-Click Play) */}
+        {workoutDetail.video_url && (
+          <div style={{ marginTop: 16 }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 8,
+              padding: '0 2px'
+            }}>
+              <span style={{
+                fontSize: 10,
+                fontWeight: 700,
+                letterSpacing: '0.6px',
+                color: 'var(--gray-500)',
+                textTransform: 'uppercase',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5
+              }}>
+                <Video size={13} style={{ color: '#ef4444' }} />
+                Vídeo de la sesión
+              </span>
+              <a
+                href={workoutDetail.video_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: 'var(--gold)',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3
+                }}
+              >
+                Abrir en YouTube <ExternalLink size={11} />
+              </a>
+            </div>
+
+            {ytThumb ? (
+              <a
+                href={workoutDetail.video_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Reproducir en YouTube"
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '16/9',
+                  maxHeight: 240,
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  display: 'block',
+                  background: '#000',
+                  border: '1px solid var(--card-border)',
+                  textDecoration: 'none',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+                }}
+              >
+                <img
+                  src={ytThumb}
+                  alt="Vista previa vídeo"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+                <div style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.35) 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'background 0.2s ease',
+                }}>
+                  <div style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: '50%',
+                    background: 'rgba(239, 68, 68, 0.95)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.5)',
+                    color: '#fff',
+                    paddingLeft: 3,
+                    transition: 'transform 0.15s ease',
+                  }}>
+                    <Play size={22} fill="#fff" />
+                  </div>
+                </div>
+              </a>
+            ) : (
+              <a
+                href={workoutDetail.video_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--card-border)',
+                  textDecoration: 'none',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--white)' }}>
+                  <Video size={15} style={{ color: '#ef4444' }} />
+                  <span>Ver sesión en YouTube</span>
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>
+                  Abrir <ExternalLink size={12} />
+                </span>
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* Minimal Notes Block */}
+        {workoutDetail.notes && (
+          <div style={{
+            marginTop: 12,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: 'var(--surface-subtle)',
+            border: '1px solid var(--card-border)',
+          }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-500)', textTransform: 'uppercase', marginBottom: 4 }}>
+              NOTAS
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-300)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+              {workoutDetail.notes}
+            </p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   // ── RENDER DETAIL ─────────────────────────────────────────────────────────
   const renderDetailView = () => {
-    if (loadingDetail) return <div className="loading"><RotateCcw size={28} /></div>
-    if (!workoutDetail) return null
+    if (!workoutDetail) {
+      if (loadingDetail) return <div className="loading"><RotateCcw size={28} /></div>
+      return null
+    }
+    if (isExtraWorkout(workoutDetail)) {
+      return renderExtraWorkoutDetailView()
+    }
+    if (loadingDetail && (!workoutDetail.exercises || workoutDetail.exercises.length === 0)) {
+      return <div className="loading"><RotateCcw size={28} /></div>
+    }
     const isToday = new Date(workoutDetail.date).toDateString() === new Date().toDateString()
     const isLongDuration = (workoutDetail.duration_minutes || 0) > 180
     const totalSets = workoutDetail.exercises?.reduce((a,ex) => a + (ex.sets?.length||0), 0)
@@ -4492,6 +4988,21 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
           onConfirmSave={saveWorkout}
           onCancel={() => setWorkoutSummaryModal({ isOpen: false, data: null })}
           isSaving={saving}
+        />
+
+        {/* Extra Workout (Add/Edit) Modal */}
+        <ExtraWorkoutModal
+          isOpen={extraModalOpen}
+          onClose={() => { setExtraModalOpen(false); setEditingExtraWorkout(null) }}
+          onSaved={(savedWorkout) => {
+            loadData(false, true)
+            if (savedWorkout && workoutDetail && (workoutDetail.id === savedWorkout.id || !workoutDetail.id)) {
+              setWorkoutDetail(savedWorkout)
+            }
+          }}
+          userId={user?.id}
+          weightKg={userWeightKg}
+          initialWorkout={editingExtraWorkout}
         />
       </main>
       </PullToRefresh>

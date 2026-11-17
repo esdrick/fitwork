@@ -34,10 +34,18 @@ import {
   Sparkles,
   Sun,
   Moon,
+  Plus,
 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import ExtraWorkoutModal, { getActivityIcon } from '@/components/ExtraWorkoutModal'
+import {
+  DEFAULT_WEIGHT_KG,
+  isExtraWorkout,
+  getWorkoutCalories,
+  getWorkoutDisplayTitle,
+} from '@/lib/calories'
 
 function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--gold)', children }) {
   const safeVal = Math.max(0, Math.min(100, Number(value) || 0))
@@ -128,11 +136,24 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const [muscleMapDays, setMuscleMapDays] = useState(7)
   const [loadingMuscle, setLoadingMuscle] = useState(false)
   const [analyticsTab, setAnalyticsTab] = useState('volume') // 'volume' | 'progress'
+  const [extraModalOpen, setExtraModalOpen] = useState(false)
 
   const [activeRoutineId, setActiveRoutineId] = useState(() => {
     const stored = localStorage.getItem('activeRoutineId')
     return stored ? parseInt(stored) : null
   })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     if (user?.active_routine_id !== undefined) {
@@ -153,6 +174,14 @@ export default function Dashboard({ navigateTo, onLogout }) {
       loadData({ silent: true })
     } else {
       loadData({ silent: false })
+    }
+
+    const handleWorkoutEvent = () => {
+      loadData({ silent: true })
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('fitwork-workout-updated', handleWorkoutEvent)
+      return () => window.removeEventListener('fitwork-workout-updated', handleWorkoutEvent)
     }
   }, [])
 
@@ -387,7 +416,13 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const stats = getStats()
   const lastWorkout = getLastWorkout()
   const weekCalendar = getWeekCalendar()
-  const todayWorkout = workouts.find(w => new Date(w.date).toDateString() === new Date().toDateString())
+  const userWeightKg = parseFloat(user?.weight_kg) > 0 ? parseFloat(user.weight_kg) : DEFAULT_WEIGHT_KG
+  const todayStr = new Date().toDateString()
+  const todayWorkoutsAll = workouts.filter(w => new Date(w.date).toDateString() === todayStr)
+  const todayWorkout = todayWorkoutsAll.find(w => !isExtraWorkout(w))
+  const todayExtraWorkouts = todayWorkoutsAll.filter(w => isExtraWorkout(w))
+  const todayBurnedCalories = todayWorkoutsAll.reduce((sum, w) => sum + getWorkoutCalories(w, userWeightKg), 0)
+  const todayActiveMinutes = todayWorkoutsAll.reduce((sum, w) => sum + (Number(w.duration_minutes) || 0), 0)
 
   const completedRoutine = todayWorkout ? routines.find(r => r.id === todayWorkout.routine_id) : null
   const inProgressRoutineId = (() => {
@@ -684,10 +719,44 @@ export default function Dashboard({ navigateTo, onLogout }) {
                         </p>
                       </div>
                     )}
+                    {/* Actividades extra registradas hoy */}
+                    {todayExtraWorkouts.length > 0 && (
+                      <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {todayExtraWorkouts.map(ew => {
+                          const kcal = getWorkoutCalories(ew, userWeightKg)
+                          return (
+                            <div
+                              key={ew.id}
+                              onClick={() => navigateTo('workouts')}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                padding: '5px 10px',
+                                borderRadius: 999,
+                                background: 'var(--gold-tint)',
+                                border: '1px solid var(--gold-border)',
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                color: 'var(--white)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <span style={{ color: 'var(--gold)', display: 'flex' }}>
+                                {getActivityIcon(ew.activity_type, 13)}
+                              </span>
+                              <span>{getWorkoutDisplayTitle(ew, routines)}</span>
+                              <span style={{ color: 'var(--gray-400)' }}>{ew.duration_minutes}m</span>
+                              {kcal > 0 && <span style={{ color: 'var(--gold)' }}>· {kcal} kcal</span>}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* AI Micro-Insight + Primary Action */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <div onClick={() => navigateTo('coach')} className="hero-ai-nudge" title="Hablar con FitCoach IA">
                       <Sparkles className="w-4 h-4" style={{ color: 'var(--gold)', flexShrink: 0 }} />
                       <span style={{ flex: 1 }}>{getCoachMicroInsight()}</span>
@@ -695,25 +764,41 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     </div>
 
                     {todayDisplayState === 'completed' ? (
-                      <button onClick={() => navigateTo('workouts')} className="btn btn-secondary btn-full">
-                        <ArrowUpRight className="w-4 h-4" />
-                        Ver resumen de hoy
-                      </button>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={() => navigateTo('workouts')} className="btn btn-secondary" style={{ flex: 1 }}>
+                          <ArrowUpRight className="w-4 h-4" />
+                          Ver resumen
+                        </button>
+                        <button onClick={() => setExtraModalOpen(true)} className="btn" style={{ flex: 1 }}>
+                          <Plus className="w-4 h-4" />
+                          Actividad extra
+                        </button>
+                      </div>
                     ) : todayDisplayState === 'inprogress' ? (
-                      <button onClick={() => navigateTo('workouts')} className="btn btn-full">
-                        <Play className="w-4 h-4" fill="currentColor" />
-                        Continuar entrenamiento
-                      </button>
-                    ) : displayRoutine ? (
-                      <button onClick={() => navigateTo('workouts')} className="btn btn-full">
-                        <Play className="w-4 h-4" fill="currentColor" />
-                        Iniciar entrenamiento
-                      </button>
-                    ) : (
-                      <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ display: 'flex', gap: 8 }}>
                         <button onClick={() => navigateTo('workouts')} className="btn" style={{ flex: 1 }}>
                           <Play className="w-4 h-4" fill="currentColor" />
-                          Entreno libre
+                          Continuar
+                        </button>
+                        <button onClick={() => setExtraModalOpen(true)} className="btn btn-secondary" style={{ flex: '0 0 auto', padding: '0 14px' }} title="Registrar actividad extra">
+                          <Plus className="w-4 h-4" /> Extra
+                        </button>
+                      </div>
+                    ) : displayRoutine ? (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={() => navigateTo('workouts')} className="btn" style={{ flex: 1 }}>
+                          <Play className="w-4 h-4" fill="currentColor" />
+                          Iniciar entrenamiento
+                        </button>
+                        <button onClick={() => setExtraModalOpen(true)} className="btn btn-secondary" style={{ flex: '0 0 auto', padding: '0 14px' }} title="Registrar actividad extra">
+                          <Plus className="w-4 h-4" /> Extra
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button onClick={() => setExtraModalOpen(true)} className="btn" style={{ flex: 1 }}>
+                          <Plus className="w-4 h-4" />
+                          Actividad extra
                         </button>
                         <button onClick={() => navigateTo('routines')} className="btn btn-secondary" style={{ flex: 1 }}>
                           Configurar rutina
@@ -794,6 +879,32 @@ export default function Dashboard({ navigateTo, onLogout }) {
                         </span>
                       </div>
                     </div>
+
+                    {todayBurnedCalories > 0 && (
+                      <div
+                        onClick={() => navigateTo('workouts')}
+                        style={{
+                          marginTop: 12,
+                          padding: '8px 12px',
+                          borderRadius: 10,
+                          background: 'var(--gold-tint)',
+                          border: '1px solid var(--gold-border)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          fontSize: 12,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--white)', fontWeight: 600 }}>
+                          <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+                          Quemado hoy
+                        </span>
+                        <span style={{ color: 'var(--gold)', fontWeight: 700 }}>
+                          {todayBurnedCalories} kcal · {todayActiveMinutes} min
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Ritmo Semanal Compacto Integrado */}
@@ -1096,6 +1207,14 @@ export default function Dashboard({ navigateTo, onLogout }) {
           )}
         </main>
       </PullToRefresh>
+
+      <ExtraWorkoutModal
+        isOpen={extraModalOpen}
+        onClose={() => setExtraModalOpen(false)}
+        onSaved={() => loadData({ silent: false })}
+        userId={user?.id}
+        weightKg={userWeightKg}
+      />
     </div>
   )
 }

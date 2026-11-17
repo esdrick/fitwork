@@ -97,7 +97,7 @@ function DeleteAccountSection({ email, onDelete, onClose }) {
   )
 }
 
-function EditModal({ user, onClose, onSave, onDelete }) {
+function EditModal({ user, latestWeight, onClose, onSave, onDelete }) {
   const [tab, setTab] = useState('perfil')
 
   const [editForm, setEditForm] = useState({
@@ -105,6 +105,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
     full_name: user?.full_name || '',
     age: user?.age || '',
     height_cm: user?.height_cm || '',
+    weight_kg: latestWeight || user?.weight_kg || '',
   })
   const [passwordForm, setPasswordForm] = useState({
     current_password: '', new_password: '', confirm_password: '',
@@ -122,12 +123,25 @@ function EditModal({ user, onClose, onSave, onDelete }) {
     setProfileError('')
     setSavingProfile(true)
     try {
+      const parsedWeight = editForm.weight_kg ? parseFloat(editForm.weight_kg) : null
+
       await onSave({
         username: editForm.username || null,
         full_name: editForm.full_name || null,
         age: editForm.age ? parseInt(editForm.age) : null,
         height_cm: editForm.height_cm ? parseInt(editForm.height_cm) : null,
+        weight_kg: parsedWeight,
       })
+
+      // Si ingresó o actualizó su peso, registrarlo también en la tabla de historial de nutrición
+      if (parsedWeight && parsedWeight > 0) {
+        await bodyWeightService.create({
+          weight_kg: parsedWeight,
+          date: new Date().toISOString().split('T')[0],
+          notes: 'Actualizado desde el perfil',
+        }).catch(() => {})
+      }
+
       onClose(true)
     } catch (err) {
       setProfileError(err?.response?.data?.detail || 'Error al guardar los datos')
@@ -242,7 +256,7 @@ function EditModal({ user, onClose, onSave, onDelete }) {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
               <div>
                 <label className="label">Edad</label>
                 <input
@@ -257,6 +271,14 @@ function EditModal({ user, onClose, onSave, onDelete }) {
                   type="number" className="input" placeholder="cm" min={50} max={250}
                   value={editForm.height_cm}
                   onChange={e => setEditForm(p => ({ ...p, height_cm: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="label">Peso (kg)</label>
+                <input
+                  type="number" step="0.1" className="input" placeholder="kg" min={20} max={300}
+                  value={editForm.weight_kg}
+                  onChange={e => setEditForm(p => ({ ...p, weight_kg: e.target.value }))}
                 />
               </div>
             </div>
@@ -372,29 +394,49 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
   const { user, updateUser, deleteAccount } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [success, setSuccess] = useState(false)
-  const [weightHistory, setWeightHistory] = useState([])
-  const [weightLoading, setWeightLoading] = useState(true)
-
-  useEffect(() => {
-    bodyWeightService.getAll(90)
+  const loadWeight = () => {
+    setWeightLoading(true)
+    bodyWeightService.getAll(365)
       .then(data => setWeightHistory(Array.isArray(data) ? data : []))
       .catch(() => setWeightHistory([]))
       .finally(() => setWeightLoading(false))
+  }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  useEffect(() => {
+    loadWeight()
   }, [])
 
   const handleClose = (saved) => {
     setModalOpen(false)
     if (saved) {
       setSuccess(true)
+      loadWeight()
       setTimeout(() => setSuccess(false), 3000)
     }
   }
 
-  const latestWeight = !weightLoading && Array.isArray(weightHistory) && weightHistory.length > 0
-    ? (weightHistory[weightHistory.length - 1]?.weight_kg || weightHistory[0]?.weight_kg)
-    : null
+  // Si el usuario tiene peso en su perfil o en el historial de nutrición
+  const latestWeight = (() => {
+    if (Array.isArray(weightHistory) && weightHistory.length > 0) {
+      // Ordenar por fecha descendente por si el backend devuelve ascendente o descendente
+      const sorted = [...weightHistory].sort((a, b) => new Date(b.date || b.created_at) - new Date(a.date || a.created_at))
+      if (sorted[0]?.weight_kg) return sorted[0].weight_kg
+    }
+    if (user?.weight_kg) return user.weight_kg
+    return null
+  })()
 
   return (
     <div className="app-container">
@@ -498,13 +540,14 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
             <InfoRow label="Correo"          value={user?.email} />
             <InfoRow label="Edad"            value={user?.age ? `${user.age} años` : null} />
             <InfoRow label="Altura"          value={user?.height_cm ? `${user.height_cm} cm` : null} />
+            <InfoRow label="Peso corporal"   value={latestWeight ? `${latestWeight} kg` : null} />
           </div>
 
         </div>
       </main>
 
       {modalOpen && (
-        <EditModal user={user} onClose={handleClose} onSave={updateUser} onDelete={deleteAccount} />
+        <EditModal user={user} latestWeight={latestWeight} onClose={handleClose} onSave={updateUser} onDelete={deleteAccount} />
       )}
     </div>
   )

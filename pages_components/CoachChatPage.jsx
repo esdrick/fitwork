@@ -5,7 +5,7 @@ import { coachService } from '@/services/coach'
 import {
   ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
-  CheckCircle, ArrowRight, Plus, History, Trash2, X,
+  CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame,
 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -211,6 +211,38 @@ function NutritionPlanCreatedCard({ action, onNavigate }) {
         }}
       >
         Ver en Nutrición <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function ExtraWorkoutLoggedCard({ action, onNavigate }) {
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid #f97316', background: 'rgba(249,115,22,0.08)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <Flame size={16} color="#f97316" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#f97316' }}>Actividad registrada</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {action.title} · {action.duration_minutes} min{action.distance_km ? ` · ${action.distance_km} km` : ''} · 🔥 {action.calories_burned} kcal
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: '#f97316',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver <ArrowRight size={11} />
       </button>
     </div>
   )
@@ -599,6 +631,11 @@ export default function CoachChatPage({ navigateTo }) {
       .then(({ response, actions, conversation_id }) => {
         const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
         setMessages(finalMessages)
+        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
+          }
+        }
         const effectiveId = conversation_id || activeConvId || Date.now()
         updateConversationStateAndCache(effectiveId, finalMessages, text)
         coachService.getConversations().then(setConversations).catch(() => {})
@@ -620,6 +657,11 @@ export default function CoachChatPage({ navigateTo }) {
       const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
       const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
       setMessages(finalMessages)
+      if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
+        }
+      }
       const effectiveId = conversation_id || activeConvId || Date.now()
       updateConversationStateAndCache(effectiveId, finalMessages, text)
       coachService.getConversations().then(setConversations).catch(() => {})
@@ -814,6 +856,12 @@ export default function CoachChatPage({ navigateTo }) {
                     key={j}
                     action={action}
                     onNavigate={() => navigateTo('nutrition')}
+                  />
+                ) : action.type === 'extra_workout_logged' ? (
+                  <ExtraWorkoutLoggedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('workouts')}
                   />
                 ) : null
               )}

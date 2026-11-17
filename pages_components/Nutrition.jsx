@@ -18,7 +18,7 @@ import {
   Plus, Trash2, ChevronLeft, ChevronRight, Target, Flame,
   Scale, Apple, Search, X, Loader2, LogOut, ArrowLeft,
   User, Globe, Database, Save, Edit2, Sun, Moon, Calendar,
-  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap
+  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap, RefreshCw
 } from 'lucide-react'
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
@@ -79,6 +79,18 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       setActiveMainTab(initialTab)
     }
   }, [initialTab])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [activeMainTab])
 
   const [editingGoals, setEditingGoals] = useState(false)
   const [goalsLoading, setGoalsLoading] = useState(false)
@@ -230,6 +242,42 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       setLoading(false)
     }
   }
+
+  const [plansLoading, setPlansLoading] = useState(false)
+
+  const refreshPlans = async () => {
+    setPlansLoading(true)
+    try {
+      const data = await nutritionPlanService.getAll()
+      const validPlans = (Array.isArray(data) ? data : []).map(p => {
+        let mbd = p?.meals_by_day
+        if (typeof mbd === 'string') { try { mbd = JSON.parse(mbd) } catch { mbd = {} } }
+        if (!mbd || typeof mbd !== 'object' || Array.isArray(mbd)) mbd = Array.isArray(mbd) ? { 'Día 1': mbd } : {}
+        return { ...p, meals_by_day: mbd }
+      })
+      setPlans(validPlans)
+      if (validPlans.length > 0) {
+        cacheSet('nutrition_plans', validPlans)
+        setSelectedPlanId(prev => {
+          if (prev && validPlans.some(p => p.id === prev)) return prev
+          const active = validPlans.find(p => p.is_active) || validPlans[0]
+          const days = Object.keys(active.meals_by_day || {})
+          if (days.length > 0) setSelectedPlanDayKey(days[0])
+          return active.id
+        })
+      }
+    } catch (e) {
+      console.warn('Error refreshing plans:', e)
+    } finally {
+      setPlansLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (activeMainTab === 'plans' && plans.length === 0) {
+      refreshPlans()
+    }
+  }, [activeMainTab])
 
   const changeDate = (days) => {
     const d = new Date(selectedDate)
@@ -612,14 +660,37 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 <p style={{ fontSize: '12.5px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.4 }}>
                   Pídele a FitCoach en el chat una dieta personalizada (ej: <i>"Plan de 2200 kcal para hipertrofia"</i>) y se guardará automáticamente aquí.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('coach')}
-                  className="btn"
-                  style={{ borderRadius: '999px', padding: '10px 20px', fontSize: '13px' }}
-                >
-                  <Sparkles size={15} /> Hablar con FitCoach
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('coach')}
+                    className="btn"
+                    style={{ borderRadius: '999px', padding: '10px 20px', fontSize: '13px' }}
+                  >
+                    <Sparkles size={15} /> Hablar con FitCoach
+                  </button>
+                  <button
+                    type="button"
+                    onClick={refreshPlans}
+                    disabled={plansLoading}
+                    className="btn-secondary"
+                    style={{
+                      borderRadius: '999px',
+                      padding: '10px 18px',
+                      fontSize: '13px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--card-border)',
+                      color: 'var(--white)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <RefreshCw size={14} className={plansLoading ? 'animate-spin' : ''} />
+                    {plansLoading ? 'Buscando...' : 'Actualizar planes'}
+                  </button>
+                </div>
               </div>
             ) : (
               <div>

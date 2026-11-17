@@ -24,6 +24,18 @@ export default function Exercises({ navigateTo, onLogout }) {
   const [formData, setFormData] = useState({ name: '', muscle_group: '', description: '', youtube_video_id: '' })
   const [saving, setSaving] = useState(false)
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
   useEffect(() => { loadExercises() }, [])
 
   const loadExercises = async (forceSpinner = false) => {

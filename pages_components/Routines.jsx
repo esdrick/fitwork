@@ -54,6 +54,17 @@ export default function Routines({ navigateTo, onLogout }) {
   const { theme, toggleTheme } = useTheme()
 
   useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const resetScroll = () => {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+    resetScroll()
+    const raf = requestAnimationFrame(resetScroll)
+    return () => cancelAnimationFrame(raf)
+  }, [view])
   useEffect(() => { if (listTab === 'community') { loadPublicRoutines(); loadData() } }, [listTab])
   useEffect(() => {
     if (user?.active_routine_id !== undefined) {
