@@ -97,7 +97,7 @@ export const bodyWeightService = {
     return response.data
   },
 
-  async getAll(days = 30) {
+  async getAll(days = 365) {
     const response = await api.get('/nutrition/weight', {
       params: { days }
     })
@@ -112,7 +112,7 @@ export const bodyWeightService = {
     return this.create({ weight_kg: weightKg, date, notes })
   },
 
-  async getHistory(days = 30) {
+  async getHistory(days = 365) {
     return this.getAll(days)
   }
 }

@@ -464,21 +464,23 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       <header className="app-header">
         <div className="app-header-brand">
           <button className="icon-btn" onClick={() => navigateTo(previousPage || 'dashboard')} title="Volver">
-            <ArrowLeft size={18} />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
         <div className="app-header-actions">
           <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
           <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User size={14} style={{ color: 'var(--gold)' }} />
+            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
             <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
           </button>
-          <button className="icon-btn danger" onClick={onLogout}>
-            <LogOut size={16} />
+          <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
+            <LogOut className="w-5 h-5" />
           </button>
         </div>
       </header>

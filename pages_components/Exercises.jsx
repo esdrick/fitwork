@@ -131,8 +131,10 @@ export default function Exercises({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('dashboard')} className="icon-btn">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
         <div className="app-header-actions">
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">

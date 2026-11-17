@@ -489,8 +489,10 @@ export default function Dashboard({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
 
         <div className="app-header-actions">
@@ -513,14 +515,14 @@ export default function Dashboard({ navigateTo, onLogout }) {
             <Bot className="w-5 h-5" />
           </button>
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
           <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
             <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
             <span>{firstName}</span>
           </button>
           <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-5 h-5" />
           </button>
         </div>
       </header>

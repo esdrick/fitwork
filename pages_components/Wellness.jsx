@@ -375,8 +375,10 @@ export default function Wellness({ navigateTo, onLogout }) {
           <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
         <div className="app-header-actions">
           <button onClick={() => navigateTo('workouts')} className="icon-btn hide-mobile" title="Entrenamientos">

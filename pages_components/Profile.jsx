@@ -130,6 +130,7 @@ function EditModal({ user, latestWeight, onClose, onSave, onDelete }) {
         full_name: editForm.full_name || null,
         age: editForm.age ? parseInt(editForm.age) : null,
         height_cm: editForm.height_cm ? parseInt(editForm.height_cm) : null,
+        weight_kg: parsedWeight,
       })
 
       // Si ingresó o actualizó su peso, registrarlo también en la tabla de historial de nutrición
@@ -138,7 +139,7 @@ function EditModal({ user, latestWeight, onClose, onSave, onDelete }) {
           weight_kg: parsedWeight,
           date: new Date().toISOString().split('T')[0],
           notes: 'Actualizado desde el perfil',
-        }).catch(() => {})
+        }).catch(err => console.warn('bodyWeightService.create sync warning:', err?.message))
       }
 
       onClose(true)
@@ -449,8 +450,10 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
           <button onClick={() => navigateTo(previousPage || 'dashboard')} className="icon-btn" title="Volver">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
         <div className="app-header-actions">
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">

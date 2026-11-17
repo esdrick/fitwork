@@ -47,7 +47,7 @@ function normalizePlanMeals(raw) {
 }
 
 export default function Nutrition({ navigateTo, onLogout, initialTab }) {
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [meals, setMeals] = useState(() => cacheGet('meals_' + formatDate(new Date())) || [])
   const [dailyStats, setDailyStats] = useState(() => cacheGet('nutrition_stats_' + formatDate(new Date())) || null)
@@ -140,6 +140,11 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     try {
       await bodyWeightService.delete(id)
       await loadWeightHistory()
+      if (updateUser) {
+        const remaining = await bodyWeightService.getAll(365).catch(() => [])
+        const latest = remaining[0]?.weight_kg || null
+        await updateUser({ weight_kg: latest }).catch(() => {})
+      }
     } catch (error) {
       alert(`Error al eliminar: ${error?.response?.data?.detail || error?.message || 'Error desconocido'}`)
     }
@@ -437,18 +442,23 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   }
 
   const saveWeight = async () => {
-    if (!newWeight || isNaN(newWeight)) return
+    if (!newWeight || isNaN(newWeight) || parseFloat(newWeight) <= 0) return
     try {
-      await bodyWeightService.create({ date: formatDate(new Date()), weight_kg: parseFloat(newWeight), notes: '' })
+      const parsed = parseFloat(newWeight)
+      await bodyWeightService.create({ date: formatDate(new Date()), weight_kg: parsed, notes: '' })
       setShowWeightModal(false)
       setNewWeight('')
       await loadWeightHistory()
+      if (updateUser) {
+        await updateUser({ weight_kg: parsed }).catch(() => {})
+      }
     } catch (error) {
       if (error.queued) {
         setShowWeightModal(false)
         setNewWeight('')
       } else {
         console.error('Error saving weight:', error)
+        alert(error?.response?.data?.detail || error?.message || 'Error al guardar el peso')
       }
     }
   }
@@ -544,11 +554,10 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver al inicio">
-            <ArrowLeft className="w-5 h-5" />
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
           </button>
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
         </div>
         <div className="app-header-actions">
           <button onClick={() => setShowWeightModal(true)} className="icon-btn" title="Registrar peso">
@@ -1397,8 +1406,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               </p>
             ) : (
               <div>
-                {weightHistory.map((w, i) => {
-                  const prev = weightHistory[i + 1]
+                {[...weightHistory].sort((a, b) => new Date(b.date + 'T12:00:00') - new Date(a.date + 'T12:00:00') || (b.id - a.id)).map((w, i, arr) => {
+                  const prev = arr[i + 1]
                   const diff = prev ? +(w.weight_kg - prev.weight_kg).toFixed(1) : null
                   const wDate = new Date(w.date + 'T12:00:00')
                   return (

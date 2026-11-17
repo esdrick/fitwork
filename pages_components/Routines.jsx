@@ -945,17 +945,15 @@ export default function Routines({ navigateTo, onLogout }) {
     <div className="app-container">
       <header className="app-header">
         <div className="app-header-brand">
-          {view !== 'list' ? (
+          {view !== 'list' && (
             <button onClick={goToList} className="icon-btn" title="Volver a rutinas">
               <ArrowLeft className="w-5 h-5" />
             </button>
-          ) : (
-            <button onClick={() => navigateTo('dashboard')} className="icon-btn" title="Volver al inicio">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
           )}
-          <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-          <span className="app-logo-text">FITWORK</span>
+          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
         </div>
         <div className="app-header-actions">
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">

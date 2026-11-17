@@ -31,6 +31,20 @@ export async function GET(req) {
       return NextResponse.json(newUser)
     }
 
+    // Obtener el peso corporal más reciente de body_weights para mantener sincronizado el perfil
+    const { data: latestBw } = await client
+      .from('body_weights')
+      .select('weight_kg')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (latestBw?.weight_kg) {
+      dbUser.weight_kg = latestBw.weight_kg
+    }
+
     return NextResponse.json(dbUser)
   } catch (err) {
     return NextResponse.json(
@@ -50,23 +64,77 @@ export async function PUT(req) {
     const body = await req.json()
     const client = createScopedClient(req.headers.get('authorization'))
 
-    const { data: updated, error } = await client
-      .from('users')
-      .update({
-        full_name: body.full_name,
-        username: body.username,
-        age: body.age,
-        height_cm: body.height_cm,
-        fitness_goal: body.fitness_goal,
-        experience_level: body.experience_level,
-        onboarding_completed: body.onboarding_completed,
-      })
-      .eq('id', user.id)
-      .select()
-      .single()
+    const userUpdates = {}
+    if (body.full_name !== undefined) userUpdates.full_name = body.full_name
+    if (body.username !== undefined) userUpdates.username = body.username
+    if (body.age !== undefined) userUpdates.age = body.age
+    if (body.height_cm !== undefined) userUpdates.height_cm = body.height_cm
+    if (body.fitness_goal !== undefined) userUpdates.fitness_goal = body.fitness_goal
+    if (body.experience_level !== undefined) userUpdates.experience_level = body.experience_level
+    if (body.onboarding_completed !== undefined) userUpdates.onboarding_completed = body.onboarding_completed
 
-    if (error) {
-      return NextResponse.json({ detail: error.message }, { status: 400 })
+    let updated = {}
+    if (Object.keys(userUpdates).length > 0) {
+      const { data, error } = await client
+        .from('users')
+        .update(userUpdates)
+        .eq('id', user.id)
+        .select()
+        .single()
+
+      if (error) {
+        return NextResponse.json({ detail: error.message }, { status: 400 })
+      }
+      updated = data || {}
+    } else {
+      const { data } = await client.from('users').select('*').eq('id', user.id).single()
+      updated = data || {}
+    }
+
+    // Si viene weight_kg, registrar o actualizar en body_weights
+    if (body.weight_kg !== undefined && body.weight_kg !== null && !isNaN(Number(body.weight_kg)) && Number(body.weight_kg) > 0) {
+      const weightVal = Number(body.weight_kg)
+      const todayStr = new Date().toISOString().split('T')[0]
+
+      const { data: existingBw } = await client
+        .from('body_weights')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('date', todayStr)
+        .order('id', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (existingBw?.id) {
+        await client
+          .from('body_weights')
+          .update({ weight_kg: weightVal, notes: 'Actualizado desde el perfil' })
+          .eq('id', existingBw.id)
+      } else {
+        await client
+          .from('body_weights')
+          .insert([{
+            user_id: user.id,
+            date: todayStr,
+            weight_kg: weightVal,
+            notes: 'Actualizado desde el perfil',
+          }])
+      }
+
+      updated.weight_kg = weightVal
+    } else {
+      const { data: latestBw } = await client
+        .from('body_weights')
+        .select('weight_kg')
+        .eq('user_id', user.id)
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (latestBw?.weight_kg) {
+        updated.weight_kg = latestBw.weight_kg
+      }
     }
 
     return NextResponse.json(updated)
