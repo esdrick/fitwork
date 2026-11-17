@@ -7,7 +7,7 @@ import { wellnessLogService, wellnessMetricsService, MOOD_OPTIONS } from '@/serv
 import {
   Dumbbell, Moon, Activity, Sun, User, LogOut, Loader2, Save, CheckCircle2,
   ArrowLeft, Lightbulb, Flame, Edit2, AlertTriangle, Info, Calendar,
-  TrendingUp, Sparkles, Heart, Zap, Clock, ShieldCheck, BarChart3, ChevronRight, ChevronLeft
+  TrendingUp, Sparkles, Heart, Zap, Clock, ShieldCheck, BarChart3, ChevronRight, ChevronLeft, X
 } from 'lucide-react'
 import PullToRefresh from '@/components/PullToRefresh'
 import { cacheSet, cacheGet } from '@/services/dataCache'
