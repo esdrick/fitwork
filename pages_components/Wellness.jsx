@@ -278,8 +278,14 @@ export default function Wellness({ navigateTo, onLogout }) {
     setSleepHours((minutes / 60).toFixed(1))
   }
 
+  const [saveError, setSaveError] = useState('')
+
   const handleSave = async () => {
-    if (!sleepHours && !mood) return
+    setSaveError('')
+    if (!sleepHours && !mood) {
+      setSaveError('Indica tus horas de sueño o cómo te sientes hoy.')
+      return
+    }
     setSaving(true)
     try {
       const payload = {
@@ -295,11 +301,14 @@ export default function Wellness({ navigateTo, onLogout }) {
       setEditing(false)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
-      const recoveryData = await wellnessMetricsService.getRecovery()
-      setRecovery(recoveryData)
+      try {
+        const recoveryData = await wellnessMetricsService.getRecovery()
+        setRecovery(recoveryData)
+      } catch {}
       await loadAll()
     } catch (e) {
       console.error(e)
+      setSaveError(e.response?.data?.detail || e.message || 'Error al guardar el check-in')
     } finally {
       setSaving(false)
     }
@@ -629,12 +638,19 @@ export default function Wellness({ navigateTo, onLogout }) {
                   />
                 </div>
 
+                {saveError && (
+                  <div className="error" style={{ marginBottom: 12 }}>
+                    <span>{saveError}</span>
+                    <button type="button" onClick={() => setSaveError('')} className="error-close"><X size={14} /></button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   className="btn"
-                  style={{ width: '100%', justifyContent: 'center', borderRadius: 999 }}
+                  style={{ width: '100%', justifyContent: 'center', borderRadius: 999, opacity: (!sleepHours && !mood) ? 0.65 : 1 }}
                   onClick={handleSave}
-                  disabled={saving || (!sleepHours && !mood)}
+                  disabled={saving}
                 >
                   {saving ? (
                     <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>

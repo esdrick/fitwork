@@ -18,13 +18,18 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const user = await getCurrentUser(req)
-  if (!user) {
-    return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
-  }
+  try {
+    const user = await getCurrentUser(req)
+    if (!user) {
+      return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
+    }
 
-  const client = createScopedClient(req.headers.get('authorization'))
-  const body = await req.json()
-  const log = await upsertDailyLog(user.id, body, client)
-  return NextResponse.json(log, { status: 201 })
+    const client = createScopedClient(req.headers.get('authorization'))
+    const body = await req.json()
+    const log = await upsertDailyLog(user.id, body, client)
+    return NextResponse.json(log, { status: 201 })
+  } catch (err) {
+    console.error('Error en POST /api/wellness/logs:', err)
+    return NextResponse.json({ detail: err.message || 'Error al guardar el check-in' }, { status: 500 })
+  }
 }
