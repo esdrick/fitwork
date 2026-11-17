@@ -60,7 +60,7 @@
   --fill: rgba(15, 20, 25, 0.08);
   --separator: rgba(15, 20, 25, 0.10);
   --shadow: none;
-  --header-bg: rgba(255, 255, 255, 0.90);
+  --header-bg: #FFFFFF;
   --nav-bg: rgba(255, 255, 255, 0.88);
   --nav-border: rgba(15, 20, 25, 0.10);
 }
@@ -99,8 +99,6 @@ html { overflow-x: clip; }
   top: 0;
   z-index: 100;
   background: var(--header-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--nav-border);
   padding-top: max(12px, calc(12px + env(safe-area-inset-top, 0px)));
   padding-bottom: 12px;
