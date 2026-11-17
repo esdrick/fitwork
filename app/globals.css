@@ -432,24 +432,25 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hero-workout-card {
   position: relative;
   overflow: hidden;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--card-border);
-  border-radius: 0;
-  padding: 6px 0 22px;
+  background: var(--card-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
-  box-shadow: none;
+  box-shadow: var(--shadow);
   min-width: 0;
 }
 .hero-workout-card.has-active-routine {
   border-color: var(--card-border);
-  background: transparent;
+  background: var(--card-bg);
 }
 [data-theme="light"] .hero-workout-card.has-active-routine {
-  background: transparent;
+  background: var(--card-bg);
 }
 
 .hero-status-badge {

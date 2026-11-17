@@ -2038,7 +2038,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   {pausedMuscles.length > 0 && (
                     <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
                       {pausedMuscles.map(mg => (
-                        <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'rgba(212,175,55,0.12)',color:'var(--gold)',border:'1px solid rgba(212,175,55,0.3)',fontWeight:600}}>
+                        <span key={mg} style={{fontSize:10,padding:'2px 7px',borderRadius:4,background:'var(--gold-tint)',color:'var(--gold)',border:'1px solid var(--gold-border)',fontWeight:600}}>
                           {mg}
                         </span>
                       ))}
@@ -2139,13 +2139,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                     {/* Mensaje motivacional */}
                     {!done && (
                       <div style={{
-                        marginTop:10,
-                        padding:'4px 0 4px 10px',
-                        borderLeft:'2px solid var(--gold)',
-                        fontSize:12,
-                        color:'var(--gray-400)',
-                        lineHeight:1.45,
-                        fontWeight:500
+                        marginTop: 10,
+                        fontSize: 12,
+                        color: 'var(--gray-400)',
+                        lineHeight: 1.45,
+                        fontWeight: 500
                       }}>
                         {motivation}
                       </div>
@@ -2162,33 +2160,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             )
           })()}
 
-          {/* Botón y lista de actividades extra de hoy */}
-          <div style={{ marginTop: 12 }}>
-            <button
-              type="button"
-              onClick={() => { setEditingExtraWorkout(null); setExtraModalOpen(true) }}
-              className="btn btn-secondary"
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '11px 16px',
-                borderStyle: 'dashed',
-                borderColor: 'var(--gold-border)',
-                color: 'var(--gold)',
-              }}
-            >
-              <Plus size={16} />
-              Registrar actividad extra (correr, vídeo, cardio...)
-            </button>
-
+          {/* Lista de actividades extra de hoy y botón */}
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
             {(() => {
               const todayExtras = getTodayExtraWorkouts()
               if (!todayExtras.length) return null
               return (
-                <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {todayExtras.map(ew => {
                     const kcal = getWorkoutCalories(ew, userWeightKg)
                     const actMeta = getActivityMeta(ew.activity_type)
@@ -2274,6 +2252,26 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 </div>
               )
             })()}
+
+            <button
+              type="button"
+              onClick={() => { setEditingExtraWorkout(null); setExtraModalOpen(true) }}
+              className="btn btn-secondary"
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: '11px 16px',
+                borderStyle: 'dashed',
+                borderColor: 'var(--gold-border)',
+                color: 'var(--gold)',
+              }}
+            >
+              <Plus size={16} />
+              Registrar actividad extra
+            </button>
           </div>
         </div>
 

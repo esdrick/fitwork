@@ -137,6 +137,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const [loadingMuscle, setLoadingMuscle] = useState(false)
   const [analyticsTab, setAnalyticsTab] = useState('volume') // 'volume' | 'progress'
   const [extraModalOpen, setExtraModalOpen] = useState(false)
+  const [showAllHeroEx, setShowAllHeroEx] = useState(false)
 
   const [activeRoutineId, setActiveRoutineId] = useState(() => {
     const stored = localStorage.getItem('activeRoutineId')
@@ -641,50 +642,31 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       <>
                         <h2 style={{
                           fontFamily: 'var(--font-display)',
-                          fontSize: 'clamp(22px, 5vw, 26px)',
+                          fontSize: 'clamp(20px, 5vw, 24px)',
                           fontWeight: 700,
                           letterSpacing: '-0.4px',
                           color: 'var(--white)',
-                          lineHeight: 1.15,
-                          marginBottom: 4,
+                          lineHeight: 1.2,
+                          marginBottom: 6,
                         }}>
                           {displayRoutine.name}
                         </h2>
-                        {displayRoutine.description && (
-                          <p style={{ fontSize: 13, color: 'var(--gray-400)', marginBottom: 14 }}>
-                            {displayRoutine.description}
-                          </p>
-                        )}
 
                         {(() => {
                           const dayExs = displayRoutine.schedule?.[getDayOfWeek(new Date())] || []
-                          const visible = dayExs.slice(0, 5)
+                          const visible = showAllHeroEx ? dayExs : dayExs.slice(0, 4)
                           const remaining = dayExs.length - visible.length
                           const totalPlannedSets = dayExs.reduce((sum, e) => sum + (parseInt(e.sets) || 0), 0)
 
                           return (
-                            <div style={{ marginTop: 12 }}>
-                              <div className="hero-exercise-chips">
-                                {visible.map((ex, idx) => (
-                                  <div key={idx} className="hero-exercise-chip">
-                                    <span>{getExerciseName(ex.exercise_id)}</span>
-                                    <span className="chip-sets">{ex.sets}×{ex.reps}</span>
-                                  </div>
-                                ))}
-                                {remaining > 0 && (
-                                  <div className="hero-exercise-chip" style={{ color: 'var(--gold)', borderColor: 'var(--gold-border)' }}>
-                                    +{remaining} más
-                                  </div>
-                                )}
-                              </div>
-
+                            <div>
                               <div style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: 14,
-                                marginTop: 12,
-                                fontSize: 12,
+                                gap: 10,
+                                fontSize: 12.5,
                                 color: 'var(--gray-400)',
+                                marginBottom: dayExs.length > 0 ? 14 : 0,
                               }}>
                                 <span>{dayExs.length} ejercicios</span>
                                 <span>·</span>
@@ -698,6 +680,76 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                   </>
                                 ) : null}
                               </div>
+
+                              {dayExs.length > 0 && (
+                                <div style={{
+                                  borderTop: '1px solid var(--separator)',
+                                  borderBottom: '1px solid var(--separator)',
+                                }}>
+                                  {visible.map((ex, idx) => (
+                                    <div
+                                      key={idx}
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 12,
+                                        padding: '10px 2px',
+                                        borderBottom: idx < visible.length - 1 || remaining > 0 || (showAllHeroEx && dayExs.length > 4)
+                                          ? '1px solid var(--separator)'
+                                          : 'none',
+                                      }}
+                                    >
+                                      <span style={{
+                                        fontSize: 13.5,
+                                        fontWeight: 500,
+                                        color: 'var(--white)',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                      }}>
+                                        {getExerciseName(ex.exercise_id)}
+                                      </span>
+                                      <span style={{
+                                        fontSize: 12.5,
+                                        fontWeight: 600,
+                                        color: 'var(--gray-400)',
+                                        fontVariantNumeric: 'tabular-nums',
+                                        flexShrink: 0,
+                                      }}>
+                                        {ex.sets}×{ex.reps}
+                                      </span>
+                                    </div>
+                                  ))}
+
+                                  {dayExs.length > 4 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowAllHeroEx(v => !v)}
+                                      style={{
+                                        width: '100%',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        padding: '9px 2px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        gap: 4,
+                                        fontSize: 12.5,
+                                        fontWeight: 600,
+                                        color: 'var(--gold)',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      {showAllHeroEx ? 'Ver menos' : `Ver ${remaining} ejercicios más`}
+                                      <ChevronRight
+                                        className="w-3.5 h-3.5"
+                                        style={{ transform: showAllHeroEx ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.2s' }}
+                                      />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           )
                         })()}
