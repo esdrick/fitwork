@@ -33,7 +33,7 @@ export default function RootLayout({ children }) {
                 });
               }
               var t=localStorage.getItem('theme')||'dark';
-              var c=t==='dark'?'#000000':'#F2F2F7';
+              var c=t==='dark'?'#000000':'#FFFFFF';
               document.documentElement.setAttribute('data-theme',t);
               document.documentElement.style.backgroundColor=c;
               document.documentElement.style.colorScheme=t==='dark'?'dark':'light';

@@ -278,8 +278,7 @@ export default function ExtraWorkoutModal({
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
-        background: 'rgba(0,0,0,0.75)',
-        backdropFilter: 'blur(6px)',
+        background: 'rgba(0, 0, 0, 0.18)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -289,39 +288,38 @@ export default function ExtraWorkoutModal({
     >
       <div
         onClick={e => e.stopPropagation()}
+        className="ios-glass-modal"
         style={{
           width: '100%',
-          maxWidth: 520,
+          maxWidth: 500,
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: 'var(--card-bg)',
-          border: '1px solid var(--card-border)',
-          borderRadius: 18,
-          padding: 20,
-          boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
+          borderRadius: 22,
+          padding: 24,
         }}
       >
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
+              width: 40,
+              height: 40,
+              borderRadius: 12,
               background: 'var(--gold-tint)',
               border: '1px solid var(--gold-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: 'var(--gold)',
+              flexShrink: 0,
             }}>
-              <Flame size={18} />
+              <Flame size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--white)' }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)' }}>
                 {isEditing ? 'Editar actividad extra' : 'Registrar actividad extra'}
               </h3>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--gray-400)' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--gray-400)' }}>
                 Suma a tu día, estadísticas y calorías quemadas
               </p>
             </div>
@@ -329,10 +327,11 @@ export default function ExtraWorkoutModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             style={{
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--card-border)',
-              borderRadius: 8,
+              background: 'var(--fill)',
+              border: 'none',
+              borderRadius: '50%',
               width: 32,
               height: 32,
               display: 'flex',
@@ -340,6 +339,7 @@ export default function ExtraWorkoutModal({
               justifyContent: 'center',
               color: 'var(--gray-400)',
               cursor: 'pointer',
+              flexShrink: 0,
             }}
           >
             <X size={16} />
@@ -348,10 +348,10 @@ export default function ExtraWorkoutModal({
 
         {/* Favoritos guardados */}
         {!isEditing && favorites.length > 0 && (
-          <div style={{ marginBottom: 16 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.8px', color: 'var(--gray-400)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+          <div style={{ marginBottom: 18 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5, textTransform: 'uppercase' }}>
               <Star size={12} style={{ color: 'var(--gold)' }} />
-              TUS FAVORITOS (1 CLIC)
+              Tus favoritos
             </div>
             <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
               {favorites.map(fav => (
@@ -363,7 +363,7 @@ export default function ExtraWorkoutModal({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    padding: '6px 10px',
+                    padding: '7px 12px',
                     borderRadius: 999,
                     background: 'var(--surface-subtle)',
                     border: '1px solid var(--gold-border)',
@@ -399,13 +399,13 @@ export default function ExtraWorkoutModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* Selector de actividad compacto */}
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Selector de actividad */}
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-400)', marginBottom: 6 }}>
-              TIPO DE ACTIVIDAD
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, textTransform: 'uppercase' }}>
+              Tipo de actividad
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
               {ACTIVITY_TYPES.map(act => {
                 const selected = activityType === act.id
                 return (
@@ -418,9 +418,9 @@ export default function ExtraWorkoutModal({
                       flexDirection: 'column',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 4,
-                      padding: '8px 2px',
-                      borderRadius: 10,
+                      gap: 5,
+                      padding: '10px 4px',
+                      borderRadius: 12,
                       background: selected ? 'var(--gold-tint)' : 'var(--surface-subtle)',
                       border: `1px solid ${selected ? 'var(--gold)' : 'var(--card-border)'}`,
                       color: selected ? 'var(--gold)' : 'var(--gray-300)',
@@ -428,8 +428,8 @@ export default function ExtraWorkoutModal({
                       transition: 'all 0.15s ease',
                     }}
                   >
-                    <span style={{ display: 'flex' }}>{getActivityIcon(act.id, 16)}</span>
-                    <span style={{ fontSize: 10, fontWeight: selected ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
+                    <span style={{ display: 'flex' }}>{getActivityIcon(act.id, 17)}</span>
+                    <span style={{ fontSize: 11, fontWeight: selected ? 600 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
                       {act.shortLabel}
                     </span>
                   </button>
@@ -438,26 +438,26 @@ export default function ExtraWorkoutModal({
             </div>
           </div>
 
-          {/* Fila unificada de métricas principales (Mismo alto, simétricas) */}
+          {/* Métricas principales */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: activityMeta.supportsDistance ? '1fr 1fr 1.15fr' : '1.2fr 1fr',
-            gap: 8,
+            gridTemplateColumns: activityMeta.supportsDistance ? '1fr 1fr 1.15fr' : '1.15fr 1fr',
+            gap: 10,
           }}>
             {/* Duración */}
             <div style={{
-              padding: '8px 12px',
-              borderRadius: 12,
+              padding: '10px 14px',
+              borderRadius: 14,
               background: 'var(--surface-subtle)',
               border: '1px solid var(--card-border)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
-              minHeight: 56,
+              minHeight: 62,
             }}>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                <Clock size={11} style={{ color: 'var(--gold)' }} />
-                DURACIÓN
+              <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
+                <Clock size={12} style={{ color: 'var(--gold)' }} />
+                Duración
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                 <input
@@ -472,7 +472,7 @@ export default function ExtraWorkoutModal({
                     background: 'none',
                     border: 'none',
                     color: 'var(--white)',
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: 700,
                     width: '100%',
                     outline: 'none',
@@ -480,25 +480,25 @@ export default function ExtraWorkoutModal({
                     fontFamily: 'inherit',
                   }}
                 />
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-400)' }}>min</span>
+                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>min</span>
               </div>
             </div>
 
             {/* Distancia (si aplica) */}
             {activityMeta.supportsDistance && (
               <div style={{
-                padding: '8px 12px',
-                borderRadius: 12,
+                padding: '10px 14px',
+                borderRadius: 14,
                 background: 'var(--surface-subtle)',
                 border: '1px solid var(--card-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
-                minHeight: 56,
+                minHeight: 62,
               }}>
-                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                  <MapPin size={11} style={{ color: 'var(--gold)' }} />
-                  DISTANCIA
+                <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
+                  <MapPin size={12} style={{ color: 'var(--gold)' }} />
+                  Distancia
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <input
@@ -513,7 +513,7 @@ export default function ExtraWorkoutModal({
                       background: 'none',
                       border: 'none',
                       color: 'var(--white)',
-                      fontSize: 16,
+                      fontSize: 17,
                       fontWeight: 700,
                       width: '100%',
                       outline: 'none',
@@ -521,25 +521,25 @@ export default function ExtraWorkoutModal({
                       fontFamily: 'inherit',
                     }}
                   />
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray-400)' }}>km</span>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>km</span>
                 </div>
               </div>
             )}
 
             {/* Fecha */}
             <div style={{
-              padding: '8px 12px',
-              borderRadius: 12,
+              padding: '10px 14px',
+              borderRadius: 14,
               background: 'var(--surface-subtle)',
               border: '1px solid var(--card-border)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
-              minHeight: 56,
+              minHeight: 62,
             }}>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                <Calendar size={11} style={{ color: 'var(--gold)' }} />
-                FECHA
+              <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
+                <Calendar size={12} style={{ color: 'var(--gold)' }} />
+                Fecha
               </div>
               <input
                 type="date"
@@ -549,13 +549,12 @@ export default function ExtraWorkoutModal({
                   background: 'none',
                   border: 'none',
                   color: 'var(--white)',
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: 600,
                   width: '100%',
                   outline: 'none',
                   padding: 0,
                   fontFamily: 'inherit',
-                  colorScheme: 'dark',
                 }}
               />
             </div>
@@ -567,11 +566,11 @@ export default function ExtraWorkoutModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '6px 12px',
-              borderRadius: 8,
+              padding: '9px 14px',
+              borderRadius: 12,
               background: 'var(--surface-subtle)',
               border: '1px solid var(--card-border)',
-              fontSize: 11,
+              fontSize: 12,
               color: 'var(--gray-300)',
             }}>
               <span>Ritmo: <strong style={{ color: 'var(--gold)' }}>{formatPace(calcResult.paceMinPerKm)}</strong></span>
@@ -579,19 +578,18 @@ export default function ExtraWorkoutModal({
             </div>
           )}
 
-          {/* Intensidad percibida (Segmented control compacto) */}
+          {/* Intensidad percibida (iOS Segmented Control) */}
           <div>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gray-400)', marginBottom: 5 }}>
-              INTENSIDAD
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, textTransform: 'uppercase' }}>
+              Intensidad
             </div>
             <div style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 4,
-              background: 'var(--surface-subtle)',
+              gap: 3,
+              background: 'var(--fill)',
               padding: 3,
-              borderRadius: 10,
-              border: '1px solid var(--card-border)',
+              borderRadius: 11,
             }}>
               {INTENSITY_LEVELS.map(lvl => {
                 const active = intensity === lvl.id
@@ -601,12 +599,12 @@ export default function ExtraWorkoutModal({
                     type="button"
                     onClick={() => setIntensity(lvl.id)}
                     style={{
-                      padding: '6px 2px',
-                      borderRadius: 7,
-                      fontSize: 11,
-                      fontWeight: active ? 700 : 500,
+                      padding: '8px 4px',
+                      borderRadius: 8,
+                      fontSize: 12.5,
+                      fontWeight: active ? 600 : 500,
                       background: active ? 'var(--gold)' : 'transparent',
-                      color: active ? '#000' : 'var(--gray-300)',
+                      color: active ? 'var(--btn-text)' : 'var(--gray-400)',
                       border: 'none',
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
@@ -621,8 +619,8 @@ export default function ExtraWorkoutModal({
 
           {/* Bloque de Calorías Quemadas */}
           <div style={{
-            padding: '10px 14px',
-            borderRadius: 12,
+            padding: '14px 16px',
+            borderRadius: 14,
             background: 'var(--surface-subtle)',
             border: '1px solid var(--card-border)',
             display: 'flex',
@@ -631,12 +629,12 @@ export default function ExtraWorkoutModal({
             gap: 12,
           }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: 'var(--gold)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gold)', textTransform: 'uppercase' }}>
                 <Flame size={12} />
-                CALORÍAS ESTIMADAS
+                Calorías estimadas
               </div>
               {isManualCalories ? (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 2 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6 }}>
                   <input
                     type="number"
                     min="0"
@@ -644,17 +642,17 @@ export default function ExtraWorkoutModal({
                     value={manualCalories}
                     onChange={e => setManualCalories(e.target.value)}
                     className="input"
-                    style={{ width: 90, height: 32, fontSize: 16, fontWeight: 700, color: 'var(--gold)', padding: '2px 8px' }}
+                    style={{ width: 96, height: 36, fontSize: 16, fontWeight: 700, color: 'var(--gold)', padding: '4px 10px' }}
                   />
-                  <span style={{ fontSize: 11, color: 'var(--gray-300)' }}>kcal (manual)</span>
+                  <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>kcal (manual)</span>
                 </div>
               ) : (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--white)', fontFamily: 'var(--font-display)' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+                  <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--white)', fontFamily: 'var(--font-display)', letterSpacing: '-0.4px' }}>
                     ~{calcResult.calories}
                   </span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--gold)' }}>kcal</span>
-                  <span style={{ fontSize: 10, color: 'var(--gray-400)', marginLeft: 4 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--gold)' }}>kcal</span>
+                  <span style={{ fontSize: 11, color: 'var(--gray-400)', marginLeft: 4 }}>
                     ({calcResult.weightUsed} kg · MET {calcResult.met})
                   </span>
                 </div>
@@ -672,18 +670,18 @@ export default function ExtraWorkoutModal({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 4,
-                    background: 'var(--surface-subtle)',
+                    gap: 5,
+                    background: 'var(--card-bg)',
                     border: '1px solid var(--card-border)',
-                    borderRadius: 8,
+                    borderRadius: 10,
                     color: 'var(--gold)',
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: 600,
-                    padding: '5px 8px',
+                    padding: '7px 11px',
                     cursor: 'pointer',
                   }}
                 >
-                  <RotateCcw size={11} /> Auto
+                  <RotateCcw size={12} /> Auto
                 </button>
               ) : (
                 <button
@@ -695,26 +693,26 @@ export default function ExtraWorkoutModal({
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 4,
-                    background: 'var(--surface-subtle)',
+                    gap: 5,
+                    background: 'var(--card-bg)',
                     border: '1px solid var(--card-border)',
-                    borderRadius: 8,
+                    borderRadius: 10,
                     color: 'var(--gray-300)',
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: 600,
-                    padding: '5px 8px',
+                    padding: '7px 11px',
                     cursor: 'pointer',
                   }}
                 >
-                  <Edit3 size={11} /> Manual
+                  <Edit3 size={12} /> Manual
                 </button>
               )}
             </div>
           </div>
 
-          {/* Expander para detalles opcionales (título, vídeo, notas) */}
+          {/* Expander para detalles opcionales */}
           <div style={{
-            borderRadius: 12,
+            borderRadius: 14,
             border: '1px solid var(--card-border)',
             background: 'var(--surface-subtle)',
             overflow: 'hidden',
@@ -724,27 +722,27 @@ export default function ExtraWorkoutModal({
               onClick={() => setShowAdvanced(!showAdvanced)}
               style={{
                 width: '100%',
-                padding: '9px 12px',
+                padding: '13px 14px',
                 background: 'transparent',
                 border: 'none',
-                color: 'var(--gray-300)',
+                color: 'var(--white)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Video size={13} style={{ color: 'var(--gold)' }} />
-                Más detalles (título personalizado, vídeo, notas)
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Video size={15} style={{ color: 'var(--gold)' }} />
+                Más detalles
                 {(videoUrl || notes || title) && (
                   <span style={{
-                    padding: '1px 5px',
+                    padding: '2px 7px',
                     borderRadius: 999,
-                    fontSize: 9,
-                    fontWeight: 700,
+                    fontSize: 10,
+                    fontWeight: 600,
                     background: 'var(--gold-tint)',
                     color: 'var(--gold)',
                     border: '1px solid var(--gold-border)',
@@ -753,21 +751,21 @@ export default function ExtraWorkoutModal({
                   </span>
                 )}
               </span>
-              <ChevronDown size={14} style={{ transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+              <ChevronDown size={16} style={{ color: 'var(--gray-400)', transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
             </button>
 
             {showAdvanced && (
               <div style={{
-                padding: '10px 12px',
-                borderTop: '1px solid var(--card-border)',
+                padding: '14px',
+                borderTop: '1px solid var(--separator)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
+                gap: 14,
               }}>
                 {/* Título opcional */}
                 <div>
-                  <label style={{ display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 3 }}>
-                    TÍTULO PERSONALIZADO (OPCIONAL)
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
+                    Título personalizado (opcional)
                   </label>
                   <input
                     type="text"
@@ -775,14 +773,14 @@ export default function ExtraWorkoutModal({
                     onChange={e => setTitle(e.target.value)}
                     placeholder={`Por defecto: ${activityMeta.defaultTitle}`}
                     className="input"
-                    style={{ width: '100%', height: 34, fontSize: 12 }}
+                    style={{ width: '100%', height: 40, fontSize: 14, padding: '8px 12px' }}
                   />
                 </div>
 
                 {/* Enlace de vídeo opcional */}
                 <div>
-                  <label style={{ display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 3 }}>
-                    ENLACE DE VÍDEO (YOUTUBE)
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
+                    Enlace de vídeo (YouTube)
                   </label>
                   <input
                     type="url"
@@ -790,7 +788,7 @@ export default function ExtraWorkoutModal({
                     onChange={e => setVideoUrl(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=..."
                     className="input"
-                    style={{ width: '100%', height: 34, fontSize: 12 }}
+                    style={{ width: '100%', height: 40, fontSize: 14, padding: '8px 12px' }}
                   />
                   {ytThumb && (
                     <a
@@ -798,12 +796,12 @@ export default function ExtraWorkoutModal({
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{
-                        marginTop: 6,
+                        marginTop: 8,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 8,
-                        padding: 6,
-                        borderRadius: 8,
+                        gap: 10,
+                        padding: 8,
+                        borderRadius: 10,
                         background: 'var(--card-bg)',
                         border: '1px solid var(--card-border)',
                         textDecoration: 'none',
@@ -813,23 +811,23 @@ export default function ExtraWorkoutModal({
                       <img
                         src={ytThumb}
                         alt="Miniatura de YouTube"
-                        style={{ width: 60, height: 34, objectFit: 'cover', borderRadius: 4 }}
+                        style={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 6 }}
                       />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 600 }}>Vídeo vinculado</div>
-                        <div style={{ fontSize: 10, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ fontSize: 12, fontWeight: 600 }}>Vídeo vinculado</div>
+                        <div style={{ fontSize: 11, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {videoUrl}
                         </div>
                       </div>
-                      <ExternalLink size={12} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                      <ExternalLink size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                     </a>
                   )}
                 </div>
 
                 {/* Notas opcionales */}
                 <div>
-                  <label style={{ display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 3 }}>
-                    NOTAS (OPCIONAL)
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
+                    Notas (opcional)
                   </label>
                   <textarea
                     rows={2}
@@ -837,7 +835,7 @@ export default function ExtraWorkoutModal({
                     onChange={e => setNotes(e.target.value)}
                     placeholder="Sensaciones, ruta, etc..."
                     className="input"
-                    style={{ width: '100%', resize: 'none', fontSize: 12, padding: '6px 8px' }}
+                    style={{ width: '100%', resize: 'none', fontSize: 14, padding: '10px 12px' }}
                   />
                 </div>
               </div>
@@ -849,43 +847,44 @@ export default function ExtraWorkoutModal({
             <label style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 7,
-              fontSize: 11,
+              gap: 8,
+              fontSize: 12.5,
               color: 'var(--gray-300)',
               cursor: 'pointer',
               userSelect: 'none',
+              padding: '2px 0',
             }}>
               <input
                 type="checkbox"
                 checked={saveAsFavorite}
                 onChange={e => setSaveAsFavorite(e.target.checked)}
-                style={{ accentColor: 'var(--gold)', width: 14, height: 14 }}
+                style={{ accentColor: 'var(--gold)', width: 16, height: 16 }}
               />
-              <Star size={12} style={{ color: 'var(--gold)' }} />
+              <Star size={14} style={{ color: 'var(--gold)' }} />
               Guardar en favoritos para repetir con 1 clic
             </label>
           )}
 
           {error && (
             <div style={{
-              padding: '6px 10px',
-              borderRadius: 8,
-              background: 'rgba(239,68,68,0.12)',
-              border: '1px solid rgba(239,68,68,0.35)',
-              color: '#f87171',
-              fontSize: 11,
+              padding: '10px 12px',
+              borderRadius: 10,
+              background: 'rgba(255, 59, 48, 0.12)',
+              border: '1px solid rgba(255, 59, 48, 0.3)',
+              color: 'var(--red)',
+              fontSize: 12.5,
             }}>
               {error}
             </div>
           )}
 
           {/* Botones de acción */}
-          <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+          <div style={{ display: 'flex', gap: 10, marginTop: 2 }}>
             <button
               type="button"
               onClick={onClose}
               className="btn btn-secondary"
-              style={{ flex: 1, height: 38, fontSize: 12 }}
+              style={{ flex: 1, height: 44, fontSize: 13.5 }}
             >
               Cancelar
             </button>
@@ -893,9 +892,9 @@ export default function ExtraWorkoutModal({
               type="submit"
               disabled={saving}
               className="btn"
-              style={{ flex: 2, height: 38, fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              style={{ flex: 2, height: 44, fontSize: 13.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
-              <Check size={15} />
+              <Check size={16} />
               {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Registrar actividad'}
             </button>
           </div>

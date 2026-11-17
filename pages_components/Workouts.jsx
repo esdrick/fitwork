@@ -1422,12 +1422,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
       const willAllSetsBeCompleted = cur.every((s, idx) => idx === si ? true : s.completed)
 
       if (willAllSetsBeCompleted) {
-        setManualExpandedEx(p => {
-          if (p[ei] === undefined) return p
-          const next = { ...p }
-          delete next[ei]
-          return next
-        })
         // Find next pending exercise (first check subsequent exercises, then any remaining in the workout)
         let nextEi = activeExercises.findIndex((_, idx) => {
           if (idx <= ei) return false
@@ -1442,6 +1436,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             return !otherSets.every(s => s.completed)
           })
         }
+
+        setManualExpandedEx(p => {
+          const next = { ...p, [ei]: false }
+          if (nextEi !== -1) {
+            next[nextEi] = true
+          }
+          return next
+        })
 
         const nextEx = nextEi !== -1 ? activeExercises[nextEi] : null
         const nextExName = nextEx ? getExerciseName(nextEx.exercise_id) : null
@@ -3807,14 +3809,16 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                   {/* ── Flat 1-Line Progressive Overload Hint ── */}
                   {prog && !allDone && (
                     <div style={{
-                      marginBottom: '10px',
-                      padding: '3px 0 3px 8px',
-                      borderLeft: '2px solid var(--gold)',
+                      marginTop: '4px',
+                      marginBottom: '6px',
+                      padding: '9px 0',
+                      borderTop: '1px solid var(--separator)',
+                      borderBottom: '1px solid var(--separator)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '8px',
-                      fontSize: '11.5px'
+                      fontSize: '12px'
                     }}>
                       <div style={{
                         display: 'flex',
@@ -4725,7 +4729,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             disabled={saving}
             style={{
               flex: 1.4,
-              background: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
+              background: workoutPct === 100 ? 'rgba(52, 199, 89, 0.88)' : 'rgba(var(--gold-rgb), 0.88)',
               borderColor: workoutPct === 100 ? 'var(--green)' : 'var(--gold)',
               color: workoutPct === 100 ? '#ffffff' : 'var(--btn-text)',
               display: 'inline-flex',
@@ -4767,15 +4771,15 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
                 {restInfo?.isBetweenExercises ? (
                   <span className="ios-rest-badge between">
-                    <Sparkles size={11} /> ¡Ejercicio completado!
+                    <Sparkles size={13} /> ¡Ejercicio completado!
                   </span>
                 ) : (
                   <>
                     <span className="ios-rest-badge">
-                      <Timer size={11} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
+                      <Timer size={13} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
                     </span>
                     <span style={{
-                      fontSize: '12px',
+                      fontSize: '13.5px',
                       fontWeight: 600,
                       color: 'var(--text-secondary)',
                       whiteSpace: 'nowrap',
@@ -4799,18 +4803,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 aria-label="Cerrar reloj"
                 title="Cerrar reloj"
               >
-                <X size={13} strokeWidth={2.5} />
+                <X size={15} strokeWidth={2.5} />
               </button>
             </div>
 
             {restInfo?.isBetweenExercises && (restInfo?.nextExerciseName || restInfo?.motivationalQuote) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 {restInfo?.nextExerciseName && (
                   <div style={{
-                    fontSize: '12.5px',
+                    fontSize: '15px',
                     fontWeight: 700,
                     color: 'var(--text-primary)',
-                    lineHeight: 1.25,
+                    lineHeight: 1.3,
                   }}>
                     <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>Siguiente: </span>
                     {restInfo.nextExerciseName}
@@ -4818,10 +4822,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
                 )}
                 {restInfo?.motivationalQuote && (
                   <div style={{
-                    fontSize: '11.5px',
+                    fontSize: '13.5px',
                     fontWeight: 600,
                     color: 'var(--gray-400)',
-                    lineHeight: 1.25,
+                    lineHeight: 1.3,
                   }}>
                     {restInfo.motivationalQuote}
                   </div>
@@ -4831,7 +4835,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
 
             {/* Middle Row: Progress Line + Tabular Digits */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', marginTop: '2px' }}>
-              <div style={{ flex: 1, height: '4px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
+              <div style={{ flex: 1, height: '6px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
                 <div style={{
                   height: '100%',
                   width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
@@ -4842,11 +4846,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               </div>
               <div style={{
                 fontFamily: 'var(--font-body)',
-                fontSize: '22px',
-                fontWeight: 700,
+                fontSize: '34px',
+                fontWeight: 800,
+                lineHeight: 1,
                 color: restSecondsLeft <= 5 ? 'var(--danger, #ef4444)' : 'var(--white)',
                 fontVariantNumeric: 'tabular-nums',
-                letterSpacing: '-0.5px',
+                letterSpacing: '-0.8px',
                 flexShrink: 0
               }}>
                 {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}

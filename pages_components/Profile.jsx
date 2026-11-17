@@ -394,6 +394,11 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
   const { user, updateUser, deleteAccount } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
+  const [modalOpen, setModalOpen] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const [weightHistory, setWeightHistory] = useState([])
+  const [, setWeightLoading] = useState(false)
+
   const loadWeight = () => {
     setWeightLoading(true)
     bodyWeightService.getAll(365)
