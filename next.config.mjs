@@ -9,6 +9,16 @@ const nextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
   serverExternalPackages: ['axios'],
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        ],
+      },
+    ];
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: '4mb',
