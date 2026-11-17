@@ -333,37 +333,6 @@ export default function MainPage() {
   const [previousPage, setPreviousPage] = useState('dashboard')
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
 
-  if (loading) {
-    return <PageSkeleton onRefresh={retryAuth} />
-  }
-
-  if (serverError) {
-    return <ServerWakingScreen onRetry={retryAuth} onLogout={logout} user={user} />
-  }
-
-  if (recoveryMode) {
-    return <ResetPasswordPage />
-  }
-
-  if (!isAuthenticated) {
-    return <Login />
-  }
-
-  if (!user?.onboarding_completed) {
-    return <Onboarding />
-  }
-
-  const navigateTo = (page) => {
-    setPreviousPage(currentPage)
-    setCurrentPage(page)
-    setIsWorkoutActive(false)
-    if (typeof window !== 'undefined') {
-      window.scrollTo(0, 0)
-      if (document.documentElement) document.documentElement.scrollTop = 0
-      if (document.body) document.body.scrollTop = 0
-    }
-  }
-
   // Desactivar restauración automática de scroll del navegador para evitar que recuerde posiciones desfasadas
   useEffect(() => {
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -387,6 +356,37 @@ export default function MainPage() {
       clearTimeout(timer)
     }
   }, [currentPage])
+
+  const navigateTo = (page) => {
+    setPreviousPage(currentPage)
+    setCurrentPage(page)
+    setIsWorkoutActive(false)
+    if (typeof window !== 'undefined') {
+      window.scrollTo(0, 0)
+      if (document.documentElement) document.documentElement.scrollTop = 0
+      if (document.body) document.body.scrollTop = 0
+    }
+  }
+
+  if (loading) {
+    return <PageSkeleton onRefresh={retryAuth} />
+  }
+
+  if (serverError) {
+    return <ServerWakingScreen onRetry={retryAuth} onLogout={logout} user={user} />
+  }
+
+  if (recoveryMode) {
+    return <ResetPasswordPage />
+  }
+
+  if (!isAuthenticated) {
+    return <Login />
+  }
+
+  if (!user?.onboarding_completed) {
+    return <Onboarding />
+  }
 
   let page
   switch (currentPage) {
