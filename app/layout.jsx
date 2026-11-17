@@ -4,6 +4,16 @@ import { Providers } from './providers'
 export const metadata = {
   title: 'FitWork — Tu Entrenador Personal & Nutrición IA',
   description: 'Gestión inteligente de entrenamientos, rutinas, nutrición y coaching IA.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
