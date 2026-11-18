@@ -2241,6 +2241,18 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const motivation = getDayMotivation(workouts.length, isRestDay)
             const pendingList = getPendingSessionsForToday(routine)
 
+            const completedSessionDay = todayWorkout ? (todayWorkout.session_day || (() => {
+              if (!todayWorkout?.exercises?.length || !routine?.schedule) return null
+              const workoutExIds = new Set(todayWorkout.exercises.map(e => parseInt(e.exercise_id || e.exercise?.id)))
+              for (const d of DAYS_OF_WEEK) {
+                const list = routine.schedule[d.value] || []
+                if (list.length > 0 && list.some(e => workoutExIds.has(parseInt(e.exercise_id)))) {
+                  return d.value
+                }
+              }
+              return null
+            })()) : null
+
             // When done, show the routine that was actually completed (may differ from active)
             const completedRoutine = done ? routines.find(r => r.id === todayWorkout.routine_id) : null
             const displayName = done ? (completedRoutine?.name || todayWorkout.routine?.name || 'Entrenamiento') : routine.name
@@ -2255,7 +2267,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{marginBottom:6,display:'flex',gap:6,flexWrap:'wrap'}}>
                       {done
-                        ? <span className="badge done">✓ COMPLETADO HOY</span>
+                        ? <>
+                            <span className="badge done">✓ COMPLETADO HOY</span>
+                            {completedSessionDay && completedSessionDay !== today && (
+                              <span className="badge" style={{background:'rgba(var(--gold-rgb), 0.15)',color:'var(--gold)',border:'1px solid var(--gold-border)'}}>
+                                SESIÓN DE {getDayLabel(completedSessionDay).toUpperCase()}
+                              </span>
+                            )}
+                          </>
                         : <>
                             <span className="badge active">ACTIVA</span>
                             {isRestDay && <span className="badge rest">DESCANSO</span>}
@@ -2267,11 +2286,20 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                           </>
                       }
                     </div>
-                    <div className="routine-name">{displayName}</div>
+                    <div className="routine-name">
+                      {displayName}{done && completedSessionDay && completedSessionDay !== today ? ` · ${getDayLabel(completedSessionDay)}` : ''}
+                    </div>
                     {displayDesc && <div className="routine-desc">{displayDesc}</div>}
                     <div className="routine-meta" style={{marginTop:8}}>
                       {done
-                        ? <><strong>{todayWorkout.exercise_count || 0}</strong> ejercicios completados · {formatDuration(todayWorkout.duration_minutes)}</>
+                        ? <>
+                            <strong>{todayWorkout.exercise_count || 0}</strong> ejercicios completados · {formatDuration(todayWorkout.duration_minutes)}
+                            {completedSessionDay && completedSessionDay !== today && (
+                              <div style={{fontSize:11,color:'var(--gray-400)',marginTop:4}}>
+                                🔄 {getDayLabel(today)} (lo programado para hoy) queda en cola para tu próxima sesión
+                              </div>
+                            )}
+                          </>
                         : cnt > 0
                           ? <><strong>{cnt}</strong> ejercicios programados para hoy</>
                           : pendingList.length > 0
@@ -2605,27 +2633,28 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     return (
       <div>
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 12 }}>
           <button
             type="button"
             onClick={() => setView('list')}
-            className="btn btn-secondary btn-sm"
+            title="Volver a sesiones"
             style={{
+              background: 'none',
+              border: 'none',
+              padding: '4px 6px 4px 0',
+              color: 'var(--gray-400)',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '0.6px',
+              textTransform: 'uppercase',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '6px 13px',
-              fontSize: '12px',
-              fontWeight: 600,
-              borderRadius: '999px',
-              color: 'var(--gray-300)',
-              border: '1px solid var(--card-border)',
-              background: 'var(--surface-subtle)',
+              gap: '4px',
+              cursor: 'pointer',
             }}
-            title="Volver a Entrenamientos"
           >
-            <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
-            <span>Volver a entrenamientos</span>
+            <ChevronLeft size={16} style={{ color: 'var(--gold)' }} />
+            <span>SESIONES</span>
           </button>
         </div>
 
@@ -2909,27 +2938,28 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     return (
       <div>
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 12 }}>
           <button
             type="button"
             onClick={() => setView('list')}
-            className="btn btn-secondary btn-sm"
+            title="Volver a sesiones"
             style={{
+              background: 'none',
+              border: 'none',
+              padding: '4px 6px 4px 0',
+              color: 'var(--gray-400)',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '0.6px',
+              textTransform: 'uppercase',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '6px 13px',
-              fontSize: '12px',
-              fontWeight: 600,
-              borderRadius: '999px',
-              color: 'var(--gray-300)',
-              border: '1px solid var(--card-border)',
-              background: 'var(--surface-subtle)',
+              gap: '4px',
+              cursor: 'pointer',
             }}
-            title="Volver a Entrenamientos"
           >
-            <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
-            <span>Volver a entrenamientos</span>
+            <ChevronLeft size={16} style={{ color: 'var(--gold)' }} />
+            <span>SESIONES</span>
           </button>
         </div>
 
@@ -3368,23 +3398,24 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             <button
               type="button"
               onClick={pauseWorkout}
-              className="btn btn-secondary btn-sm"
+              title="Volver a sesiones"
               style={{
+                background: 'none',
+                border: 'none',
+                padding: '4px 6px 4px 0',
+                color: 'var(--gray-400)',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.6px',
+                textTransform: 'uppercase',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 6,
-                padding: '6px 13px',
-                fontSize: '12px',
-                fontWeight: 600,
-                borderRadius: '999px',
-                color: 'var(--gray-300)',
-                border: '1px solid var(--card-border)',
-                background: 'var(--surface-subtle)',
+                gap: '4px',
+                cursor: 'pointer',
               }}
-              title="Volver a Entrenamientos"
             >
-              <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
-              <span>Volver a entrenamientos</span>
+              <ChevronLeft size={16} style={{ color: 'var(--gold)' }} />
+              <span>SESIONES</span>
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

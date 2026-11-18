@@ -431,8 +431,19 @@ export default function Dashboard({ navigateTo, onLogout }) {
   })()
   const inProgressRoutine = inProgressRoutineId ? routines.find(r => r.id === inProgressRoutineId) : null
   const todayRoutine = getTodayRoutine()
-  const displayRoutine = completedRoutine || inProgressRoutine || todayRoutine
   const todayDisplayState = completedRoutine ? 'completed' : inProgressRoutine ? 'inprogress' : todayRoutine ? 'upcoming' : 'rest'
+
+  const completedSessionDay = todayWorkout ? (todayWorkout.session_day || (() => {
+    if (!todayWorkout?.exercises?.length || !displayRoutine?.schedule) return null
+    const workoutExIds = new Set(todayWorkout.exercises.map(e => parseInt(e.exercise_id || e.exercise?.id)))
+    for (const d of DAYS_OF_WEEK) {
+      const list = displayRoutine.schedule[d.value] || []
+      if (list.length > 0 && list.some(e => workoutExIds.has(parseInt(e.exercise_id)))) {
+        return d.value
+      }
+    }
+    return null
+  })()) : null
 
   // Readiness & Daily state calculations
   const recoveryScore = recovery?.score != null ? Math.round(recovery.score) : null
@@ -468,9 +479,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
   const firstName = (user?.full_name || user?.username || 'Atleta').split(' ')[0]
 
-  // Dynamic AI Micro-Insight for Hero Card
   const getCoachMicroInsight = () => {
     if (todayDisplayState === 'completed') {
+      if (completedSessionDay && completedSessionDay !== getDayOfWeek(new Date())) {
+        return `Completaste la sesión de ${getDayLabel(completedSessionDay)}. Tu sesión de ${getDayLabel(getDayOfWeek(new Date()))} quedó guardada en cola para el próximo entrenamiento.`
+      }
       return 'Sesión completada. Prioriza proteína post-entreno e hidratación para optimizar tu recuperación.'
     }
     if (recoveryScore != null && recoveryScore < 55) {
@@ -604,9 +617,25 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
                       {todayDisplayState === 'completed' ? (
-                        <span className="hero-status-badge completed">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Entrenamiento Completado
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span className="hero-status-badge completed">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Entrenamiento Completado
+                          </span>
+                          {completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
+                            <span style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                              background: 'var(--gold-tint)',
+                              border: '1px solid var(--gold-border)',
+                              color: 'var(--gold)',
+                              letterSpacing: '0.4px'
+                            }}>
+                              SESIÓN DE {getDayLabel(completedSessionDay).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
                       ) : todayDisplayState === 'inprogress' ? (
                         <span className="hero-status-badge inprogress">
                           <Timer className="w-3.5 h-3.5" /> Sesión en Curso
@@ -649,13 +678,22 @@ export default function Dashboard({ navigateTo, onLogout }) {
                           letterSpacing: '-0.4px',
                           color: 'var(--white)',
                           lineHeight: 1.2,
-                          marginBottom: 6,
+                          marginBottom: completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) ? 2 : 6,
                         }}>
                           {displayRoutine.name}
                         </h2>
 
+                        {todayDisplayState === 'completed' && completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
+                          <div style={{ fontSize: 13, color: 'var(--gold)', fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span>Sesión completada hoy: <strong>{getDayLabel(completedSessionDay)}</strong></span>
+                          </div>
+                        )}
+
                         {(() => {
-                          const dayExs = displayRoutine.schedule?.[getDayOfWeek(new Date())] || []
+                          const effectiveRoutineDay = (todayDisplayState === 'completed' && completedSessionDay)
+                            ? completedSessionDay
+                            : getDayOfWeek(new Date())
+                          const dayExs = displayRoutine.schedule?.[effectiveRoutineDay] || []
                           const visible = showAllHeroEx ? dayExs : dayExs.slice(0, 4)
                           const remaining = dayExs.length - visible.length
                           const totalPlannedSets = dayExs.reduce((sum, e) => sum + (parseInt(e.sets) || 0), 0)
@@ -750,6 +788,26 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                       />
                                     </button>
                                   )}
+                                </div>
+                              )}
+
+                              {todayDisplayState === 'completed' && completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
+                                <div style={{
+                                  marginTop: 10,
+                                  padding: '8px 12px',
+                                  borderRadius: 8,
+                                  background: 'rgba(255,255,255,0.03)',
+                                  border: '1px solid var(--separator)',
+                                  fontSize: 12,
+                                  color: 'var(--gray-300)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 8
+                                }}>
+                                  <span style={{ fontSize: 13, color: 'var(--gold)' }}>🔄</span>
+                                  <span>
+                                    Tu sesión de <strong>{getDayLabel(getDayOfWeek(new Date()))}</strong> quedó guardada en cola para tu próximo entrenamiento.
+                                  </span>
                                 </div>
                               )}
                             </div>
