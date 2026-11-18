@@ -572,15 +572,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         }
         playTone(587.33, 0, 0.15)
         playTone(880, 0.18, 0.25)
+        setTimeout(() => {
+          try { ctx.close() } catch {}
+        }, 800)
       }
     } catch (e) {
       console.warn('[AudioContext Alert Error]', e.message)
     }
   }
 
+  const restInfoRef = useRef(restInfo)
+  useEffect(() => {
+    restInfoRef.current = restInfo
+  }, [restInfo])
+
   useEffect(() => {
     let interval = null
-    if (isRestActive && restSecondsLeft > 0) {
+    if (isRestActive) {
       interval = setInterval(() => {
         setRestSecondsLeft(prev => {
           if (prev <= 1) {
@@ -595,9 +603,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
               "¡Momento de darlo todo!"
             ]
             const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
-            const targetSubtitle = restInfo?.isBetweenExercises && restInfo?.nextExerciseName
-              ? `Siguiente: ${restInfo.nextExerciseName}`
-              : (restInfo?.exerciseName ? `${restInfo.exerciseName}${restInfo?.setNumber ? ` · Serie ${restInfo.setNumber}` : ''}` : '¡Tu turno!')
+            const curRestInfo = restInfoRef.current
+            const targetSubtitle = curRestInfo?.isBetweenExercises && curRestInfo?.nextExerciseName
+              ? `Siguiente: ${curRestInfo.nextExerciseName}`
+              : (curRestInfo?.exerciseName ? `${curRestInfo.exerciseName}${curRestInfo?.setNumber ? ` · Serie ${curRestInfo.setNumber}` : ''}` : '¡Tu turno!')
 
             setRestBurstEffect({
               title: randomPhrase,
@@ -614,7 +623,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
     return () => {
       if (interval) clearInterval(interval)
     }
-  }, [isRestActive, restSecondsLeft, restInfo])
+  }, [isRestActive])
 
   useEffect(() => {
     if (!restBurstEffect) return
@@ -3480,8 +3489,6 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
           margin: '-12px -12px 4px -12px',
           padding: '10px 14px 12px',
           background: 'var(--header-bg)',
-          backdropFilter: 'blur(20px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
           borderBottom: '1px solid var(--card-border)',
         }}>
           {/* Top utility row */}

@@ -2,6 +2,17 @@ import { useCallback } from 'react'
 
 // Shared AudioContext for iOS haptic audio pulses & alerts
 let sharedAudioCtx = null
+let suspendTimeout = null
+
+function scheduleSuspend() {
+  if (typeof window === 'undefined') return
+  clearTimeout(suspendTimeout)
+  suspendTimeout = setTimeout(() => {
+    if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+      sharedAudioCtx.suspend().catch(() => {})
+    }
+  }, 2000)
+}
 
 function getAudioContext() {
   if (typeof window === 'undefined') return null
@@ -14,6 +25,7 @@ function getAudioContext() {
   if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
     sharedAudioCtx.resume().catch(() => {})
   }
+  scheduleSuspend()
   return sharedAudioCtx
 }
 
@@ -37,6 +49,7 @@ function playIosHapticClick(type = 'medium') {
     gain.connect(ctx.destination)
     osc.start(ctx.currentTime)
     osc.stop(ctx.currentTime + duration)
+    scheduleSuspend()
   } catch (e) {
     // Ignore audio errors
   }
