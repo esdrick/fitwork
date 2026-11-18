@@ -2605,6 +2605,30 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     return (
       <div>
+        <div style={{ marginBottom: 14 }}>
+          <button
+            type="button"
+            onClick={() => setView('list')}
+            className="btn btn-secondary btn-sm"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 13px',
+              fontSize: '12px',
+              fontWeight: 600,
+              borderRadius: '999px',
+              color: 'var(--gray-300)',
+              border: '1px solid var(--card-border)',
+              background: 'var(--surface-subtle)',
+            }}
+            title="Volver a Entrenamientos"
+          >
+            <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
+            <span>Volver a entrenamientos</span>
+          </button>
+        </div>
+
         {/* Minimal Detail Header (matching routine workout visual hierarchy) */}
         <div className="detail-header">
           <div className="detail-header-top">
@@ -2885,6 +2909,30 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     return (
       <div>
+        <div style={{ marginBottom: 14 }}>
+          <button
+            type="button"
+            onClick={() => setView('list')}
+            className="btn btn-secondary btn-sm"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 13px',
+              fontSize: '12px',
+              fontWeight: 600,
+              borderRadius: '999px',
+              color: 'var(--gray-300)',
+              border: '1px solid var(--card-border)',
+              background: 'var(--surface-subtle)',
+            }}
+            title="Volver a Entrenamientos"
+          >
+            <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
+            <span>Volver a entrenamientos</span>
+          </button>
+        </div>
+
         <div className="detail-header">
           <div className="detail-header-top">
             <div style={{ minWidth: 0, flex: 1 }}>
@@ -3306,8 +3354,8 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         {/* ── Clean Flat Session Header (Conquer style) ── */}
         <div style={{
           position: 'sticky',
-          top: 0,
-          zIndex: 100,
+          top: '57px',
+          zIndex: 90,
           margin: '-12px -12px 4px -12px',
           padding: '10px 14px 12px',
           background: 'var(--header-bg)',
@@ -3320,25 +3368,23 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             <button
               type="button"
               onClick={pauseWorkout}
-              title="Volver a lista de entrenamientos"
+              className="btn btn-secondary btn-sm"
               style={{
-                background: 'rgba(255, 255, 255, 0.07)',
-                border: '1px solid var(--card-border)',
-                borderRadius: '10px',
-                padding: '6px 12px',
-                color: 'var(--white)',
-                fontSize: '12px',
-                fontWeight: 600,
-                letterSpacing: '0.3px',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                minHeight: '36px',
+                gap: 6,
+                padding: '6px 13px',
+                fontSize: '12px',
+                fontWeight: 600,
+                borderRadius: '999px',
+                color: 'var(--gray-300)',
+                border: '1px solid var(--card-border)',
+                background: 'var(--surface-subtle)',
               }}
+              title="Volver a Entrenamientos"
             >
-              <ArrowLeft size={15} style={{ color: 'var(--gold)' }} />
-              <span>Volver</span>
+              <ArrowLeft size={14} style={{ color: 'var(--gold)' }} />
+              <span>Volver a entrenamientos</span>
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -5186,47 +5232,36 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
   // ── MAIN RENDER ───────────────────────────────────────────────────────────
   return (
     <div className="app-container">
-      {view !== 'active' && (
-        <header className="app-header">
-          <div className="app-header-brand">
-            {view !== 'list' && (
-              <button
-                className="icon-btn"
-                onClick={() => {
-                  if (view === 'active') {
-                    pauseWorkout()
-                    return
-                  }
-                  if (typeof previousPage !== 'undefined' && previousPage === 'dashboard' && view === 'detail') {
-                    navigateTo('dashboard')
-                    return
-                  }
-                  setView('list')
-                }}
-                title={view === 'active' ? 'Pausar y volver' : 'Volver a lista'}
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            )}
-            <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-              <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-              <span className="app-logo-text">FITWORK</span>
-            </button>
-          </div>
-          <div className="app-header-actions">
-            <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-            <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-              <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-              <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-            </button>
-            <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
-              <LogOut className="w-5 h-5" />
-            </button>
-          </div>
-        </header>
-      )}
+      <header className="app-header">
+        <div className="app-header-brand">
+          <button
+            type="button"
+            onClick={() => {
+              if (view === 'active') {
+                pauseWorkout()
+              }
+              navigateTo('dashboard')
+            }}
+            className="app-logo-btn"
+            title="Ir al inicio"
+          >
+            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+            <span className="app-logo-text">FITWORK</span>
+          </button>
+        </div>
+        <div className="app-header-actions">
+          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </button>
+          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
+          </button>
+          <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
+      </header>
 
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container">
