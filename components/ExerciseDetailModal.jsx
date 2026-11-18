@@ -257,15 +257,23 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                 </div>
               )
             ) : (
-              /* CASO C: Placeholder con búsqueda rápida */
-              <div className="exercise-media-placeholder">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold)' }}>
-                  <Video size={24} />
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '20px', letterSpacing: '1px' }}>
+              /* CASO C: Placeholder minimalista centrado */
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  padding: '14px 0 6px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--gold)' }}>
+                  <Video size={22} />
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '19px', letterSpacing: '1px' }}>
                     TÉCNICA VISUAL
                   </span>
                 </div>
-                <p style={{ fontSize: '13px', color: 'var(--gray-400)', textAlign: 'center', maxWidth: '320px', margin: '8px 0 16px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-400)', textAlign: 'center', maxWidth: '320px', margin: '8px auto 16px', lineHeight: 1.45 }}>
                   Aprende la ejecución correcta y mira los mejores clips paso a paso en YouTube.
                 </p>
                 <a
@@ -273,7 +281,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn"
-                  style={{ fontSize: '13px', height: '42px', padding: '0 20px', borderRadius: '9999px' }}
+                  style={{ fontSize: '13px', height: '40px', padding: '0 20px', borderRadius: '9999px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
                   <Play size={14} fill="#000000" />
                   Ver en YouTube

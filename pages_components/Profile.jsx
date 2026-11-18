@@ -466,11 +466,6 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
       </header>
 
       <main className="main-container">
-        <button className="back-btn" onClick={() => navigateTo('dashboard')}>
-          <ArrowLeft className="w-4 h-4" />
-          Volver
-        </button>
-
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
           <div>
             <p className="dash-eyebrow">CUENTA</p>

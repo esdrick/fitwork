@@ -146,7 +146,7 @@ export default function ExtraWorkoutModal({
     return calculateCaloriesBurned({
       activityType,
       durationMinutes: parseFloat(durationMinutes) || 0,
-      distanceKm: parseFloat(distanceKm) || 0,
+      distanceKm: parseFloat(String(distanceKm).replace(',', '.')) || 0,
       intensity,
       weightKg,
     })
@@ -192,7 +192,8 @@ export default function ExtraWorkoutModal({
       return
     }
 
-    const dist = distanceKm !== '' ? parseFloat(distanceKm) : null
+    const normalizedDistStr = String(distanceKm).trim().replace(',', '.')
+    const dist = normalizedDistStr !== '' ? parseFloat(normalizedDistStr) : null
     if (dist !== null && (isNaN(dist) || dist < 0)) {
       setError('La distancia debe ser un número positivo')
       return
@@ -274,11 +275,12 @@ export default function ExtraWorkoutModal({
 
   return (
     <div
+      className="modal-overlay"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
-        background: 'rgba(0, 0, 0, 0.18)',
+        background: 'rgba(0, 0, 0, 0.45)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -399,7 +401,7 @@ export default function ExtraWorkoutModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* Selector de actividad */}
           <div>
             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, textTransform: 'uppercase' }}>
@@ -502,12 +504,15 @@ export default function ExtraWorkoutModal({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
                   <input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="500"
+                    type="text"
+                    inputMode="decimal"
                     value={distanceKm}
-                    onChange={e => setDistanceKm(e.target.value)}
+                    onChange={e => {
+                      const val = e.target.value
+                      if (/^[0-9]*[.,]?[0-9]*$/.test(val)) {
+                        setDistanceKm(val)
+                      }
+                    }}
                     placeholder="0"
                     style={{
                       background: 'none',

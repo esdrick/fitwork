@@ -23,6 +23,27 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
     if (!el) return
 
     const onTouchStart = (e) => {
+      // Ignore if a modal/sheet is open anywhere
+      if (
+        document.body.classList.contains('modal-open') ||
+        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"]')
+      ) {
+        isPulling.current = false
+        return
+      }
+
+      // Ignore if touch target is inside any modal, dialog, sheet, or input element
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest(
+          '.modal, .modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"], .bottom-sheet, .drawer, input, textarea, select'
+        )
+      ) {
+        isPulling.current = false
+        return
+      }
+
       if (typeof window !== 'undefined' && window.scrollY > 0) return
       startY.current = e.touches[0].clientY
       isPulling.current = true
@@ -30,6 +51,17 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
 
     const onTouchMove = (e) => {
       if (!isPulling.current || startY.current === null) return
+
+      if (
+        document.body.classList.contains('modal-open') ||
+        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"]')
+      ) {
+        isPulling.current = false
+        pullDistRef.current = 0
+        setPullDistance(0)
+        return
+      }
+
       if (typeof window !== 'undefined' && window.scrollY > 0) {
         isPulling.current = false
         pullDistRef.current = 0
