@@ -35,6 +35,7 @@ import {
   Sun,
   Moon,
   Plus,
+  RotateCcw,
 } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
@@ -46,6 +47,10 @@ import {
   getWorkoutCalories,
   getWorkoutDisplayTitle,
 } from '@/lib/calories'
+import {
+  getWeeklyRoutineQueue,
+  getWorkoutSessionDay,
+} from '@/lib/routineQueue'
 
 function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--gold)', children }) {
   const safeVal = Math.max(0, Math.min(100, Number(value) || 0))
@@ -425,6 +430,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const todayBurnedCalories = todayWorkoutsAll.reduce((sum, w) => sum + getWorkoutCalories(w, userWeightKg), 0)
   const todayActiveMinutes = todayWorkoutsAll.reduce((sum, w) => sum + (Number(w.duration_minutes) || 0), 0)
 
+  const activeRoutine = activeRoutineId ? routines.find(r => r.id === parseInt(activeRoutineId)) : null
   const completedRoutine = todayWorkout ? routines.find(r => r.id === todayWorkout.routine_id) : null
   const inProgressRoutineId = (() => {
     try { const raw = localStorage.getItem('workoutInProgress'); return raw ? JSON.parse(raw).routineId : null } catch { return null }
@@ -432,18 +438,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const inProgressRoutine = inProgressRoutineId ? routines.find(r => r.id === inProgressRoutineId) : null
   const todayRoutine = getTodayRoutine()
   const todayDisplayState = completedRoutine ? 'completed' : inProgressRoutine ? 'inprogress' : todayRoutine ? 'upcoming' : 'rest'
+  const displayRoutine = completedRoutine || inProgressRoutine || todayRoutine || activeRoutine
 
-  const completedSessionDay = todayWorkout ? (todayWorkout.session_day || (() => {
-    if (!todayWorkout?.exercises?.length || !displayRoutine?.schedule) return null
-    const workoutExIds = new Set(todayWorkout.exercises.map(e => parseInt(e.exercise_id || e.exercise?.id)))
-    for (const d of DAYS_OF_WEEK) {
-      const list = displayRoutine.schedule[d.value] || []
-      if (list.length > 0 && list.some(e => workoutExIds.has(parseInt(e.exercise_id)))) {
-        return d.value
-      }
-    }
-    return null
-  })()) : null
+  const routineQueueStatus = getWeeklyRoutineQueue(activeRoutine || displayRoutine, workouts)
+  const completedSessionDay = todayWorkout ? getWorkoutSessionDay(todayWorkout, displayRoutine || activeRoutine) : null
+  const nextQueuedSession = routineQueueStatus.nextQueuedSession
+  const todayDisplacedSession = routineQueueStatus.todayDisplacedSession
 
   // Readiness & Daily state calculations
   const recoveryScore = recovery?.score != null ? Math.round(recovery.score) : null
@@ -791,23 +791,63 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                 </div>
                               )}
 
-                              {todayDisplayState === 'completed' && completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
+                              {todayDisplayState === 'completed' && nextQueuedSession && (
                                 <div style={{
-                                  marginTop: 10,
-                                  padding: '8px 12px',
-                                  borderRadius: 8,
-                                  background: 'rgba(255,255,255,0.03)',
-                                  border: '1px solid var(--separator)',
-                                  fontSize: 12,
-                                  color: 'var(--gray-300)',
+                                  marginTop: 14,
+                                  padding: '12px 14px',
+                                  borderRadius: 12,
+                                  background: 'linear-gradient(135deg, rgba(var(--gold-rgb), 0.08) 0%, rgba(20,20,20,0.6) 100%)',
+                                  border: '1px solid var(--gold-border)',
                                   display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 8
+                                  flexDirection: 'column',
+                                  gap: 8,
                                 }}>
-                                  <span style={{ fontSize: 13, color: 'var(--gold)' }}>🔄</span>
-                                  <span>
-                                    Tu sesión de <strong>{getDayLabel(getDayOfWeek(new Date()))}</strong> quedó guardada en cola para tu próximo entrenamiento.
-                                  </span>
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                      <span style={{
+                                        fontSize: 9.5,
+                                        fontWeight: 700,
+                                        padding: '2px 7px',
+                                        borderRadius: 4,
+                                        background: 'var(--gold-tint)',
+                                        color: 'var(--gold)',
+                                        border: '1px solid var(--gold-border)',
+                                        letterSpacing: '0.4px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 4,
+                                      }}>
+                                        <RotateCcw className="w-2.5 h-2.5" />
+                                        EN COLA
+                                      </span>
+                                      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--white)' }}>
+                                        {nextQueuedSession.label}
+                                      </span>
+                                    </div>
+                                    <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>
+                                      {nextQueuedSession.exerciseCount} ejerc.
+                                    </span>
+                                  </div>
+
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                    {nextQueuedSession.plannedExercises.map((pe, idx) => (
+                                      <span key={idx} style={{
+                                        fontSize: 11,
+                                        padding: '3px 7px',
+                                        borderRadius: 6,
+                                        background: 'var(--surface-subtle)',
+                                        border: '1px solid var(--card-border)',
+                                        color: 'var(--gray-300)'
+                                      }}>
+                                        {getExerciseName(pe.exercise_id)} <span style={{ color: 'var(--gray-400)', fontSize: 10 }}>({pe.sets}×{pe.reps})</span>
+                                      </span>
+                                    ))}
+                                  </div>
+
+                                  <div style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <Sparkles className="w-3 h-3" style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                                    <span>Disponible para tu próxima sesión</span>
+                                  </div>
                                 </div>
                               )}
                             </div>

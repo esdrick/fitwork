@@ -62,6 +62,10 @@ import {
   formatPace,
   decodeNotesMeta,
 } from '@/lib/calories'
+import {
+  getWeeklyRoutineQueue,
+  getWorkoutSessionDay,
+} from '@/lib/routineQueue'
 
 const MOTIVATIONAL_REST_QUOTES = [
   '¡Muy bien! A por el siguiente ejercicio 💪',
@@ -912,43 +916,15 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
   const getPendingSessionsForToday = useCallback((routine) => {
     if (!routine) return []
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const weekStart = new Date()
-    const day = weekStart.getDay()
-    weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1) + weekOffset * 7)
-    weekStart.setHours(0, 0, 0, 0)
-
-    const completedDays = new Set()
-    workouts.forEach(w => {
-      if (!isExtraWorkout(w)) {
-        const wDate = new Date(w.date)
-        if (wDate >= weekStart && wDate <= new Date()) {
-          if (w.session_day) completedDays.add(w.session_day)
-          else completedDays.add(getDayOfWeek(wDate))
-        }
-      }
-    })
-
-    const pending = []
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(weekStart)
-      d.setDate(d.getDate() + i)
-      if (d >= today) break
-      const dayName = getDayOfWeek(d)
-      const dayEx = routine.schedule?.[dayName] || []
-      if (dayEx.length > 0 && !completedDays.has(dayName)) {
-        pending.push({
-          date: d,
-          dayName,
-          label: getDayLabel(dayName),
-          exercises: dayEx,
-          count: dayEx.length,
-          muscleGroups: getMuscleGroups(dayEx)
-        })
-      }
-    }
-    return pending
+    const queue = getWeeklyRoutineQueue(routine, workouts, weekOffset)
+    return queue.queuedSessions.map(qs => ({
+      date: qs.date,
+      dayName: qs.dayName,
+      label: qs.label,
+      exercises: qs.plannedExercises,
+      count: qs.exerciseCount,
+      muscleGroups: getMuscleGroups(qs.plannedExercises)
+    }))
   }, [workouts, exercises, weekOffset])
 
   const handleStartWorkoutClick = (routine) => {
@@ -2057,34 +2033,15 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
     if (!activeRoutineId) return []
     const routine = routines.find(r => r.id === parseInt(activeRoutineId))
     if (!routine) return []
-    const weekStart = new Date()
-    const day = weekStart.getDay()
-    weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1) + weekOffset * 7)
-    weekStart.setHours(0, 0, 0, 0)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const missed = []
-
-    const completedSessionDays = new Set()
-    workouts.forEach(w => {
-      if (!isExtraWorkout(w)) {
-        if (w.session_day) completedSessionDays.add(w.session_day)
-        else completedSessionDays.add(getDayOfWeek(new Date(w.date)))
-      }
-    })
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(weekStart)
-      d.setDate(d.getDate() + i)
-      if (d >= today) continue
-      const dayName = getDayOfWeek(d)
-      const dayEx = routine.schedule?.[dayName] || []
-      if (!dayEx.length) continue
-      if (completedSessionDays.has(dayName)) continue
-      const hasWorkout = workouts.some(w => new Date(w.date).toDateString() === d.toDateString() && !isExtraWorkout(w))
-      if (!hasWorkout) missed.push({ date: d, dayName, count: dayEx.length, routine })
-    }
-    return missed
+    const queue = getWeeklyRoutineQueue(routine, workouts, weekOffset)
+    return queue.queuedSessions
+      .filter(qs => qs.isPast)
+      .map(qs => ({
+        date: qs.date,
+        dayName: qs.dayName,
+        count: qs.exerciseCount,
+        routine
+      }))
   }
 
   const getDayMotivation = (weekCount, isRestDay) => {
@@ -2241,17 +2198,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const motivation = getDayMotivation(workouts.length, isRestDay)
             const pendingList = getPendingSessionsForToday(routine)
 
-            const completedSessionDay = todayWorkout ? (todayWorkout.session_day || (() => {
-              if (!todayWorkout?.exercises?.length || !routine?.schedule) return null
-              const workoutExIds = new Set(todayWorkout.exercises.map(e => parseInt(e.exercise_id || e.exercise?.id)))
-              for (const d of DAYS_OF_WEEK) {
-                const list = routine.schedule[d.value] || []
-                if (list.length > 0 && list.some(e => workoutExIds.has(parseInt(e.exercise_id)))) {
-                  return d.value
-                }
-              }
-              return null
-            })()) : null
+            const queueStatus = getWeeklyRoutineQueue(routine, workouts, weekOffset)
+            const completedSessionDay = todayWorkout ? getWorkoutSessionDay(todayWorkout, routine) : null
+            const nextQueuedSession = queueStatus.nextQueuedSession
+            const todayDisplacedSession = queueStatus.todayDisplacedSession
 
             // When done, show the routine that was actually completed (may differ from active)
             const completedRoutine = done ? routines.find(r => r.id === todayWorkout.routine_id) : null
@@ -2259,10 +2209,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const displayDesc = done ? (completedRoutine?.description || '') : routine.description
 
             return (
-              <div
-                className={`routine-card${done ? ' completed' : ''}`}
-                onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
-              >
+              <>
+                <div
+                  className={`routine-card${done ? ' completed' : ''}`}
+                  onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
+                >
                 <div className="routine-top">
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{marginBottom:6,display:'flex',gap:6,flexWrap:'wrap'}}>
@@ -2295,8 +2246,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         ? <>
                             <strong>{todayWorkout.exercise_count || 0}</strong> ejercicios completados · {formatDuration(todayWorkout.duration_minutes)}
                             {completedSessionDay && completedSessionDay !== today && (
-                              <div style={{fontSize:11,color:'var(--gray-400)',marginTop:4}}>
-                                🔄 {getDayLabel(today)} (lo programado para hoy) queda en cola para tu próxima sesión
+                              <div style={{fontSize:11,color:'var(--gray-400)',marginTop:4,display:'inline-flex',alignItems:'center',gap:4}}>
+                                <RotateCcw size={10} style={{color:'var(--gold)'}} />
+                                <span>{getDayLabel(today)} en cola para tu próxima sesión</span>
                               </div>
                             )}
                           </>
@@ -2338,7 +2290,77 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   </button>
                 </div>
               </div>
-            )
+
+              {done && nextQueuedSession && (
+                <div style={{
+                  marginTop: 12,
+                  padding: '14px 16px',
+                  borderRadius: 14,
+                  background: 'linear-gradient(135deg, rgba(var(--gold-rgb), 0.08) 0%, rgba(20,20,20,0.6) 100%)',
+                  border: '1px solid var(--gold-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                        background: 'var(--gold-tint)',
+                        color: 'var(--gold)',
+                        border: '1px solid var(--gold-border)',
+                        letterSpacing: '0.4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4
+                      }}>
+                        <RotateCcw size={10} />
+                        EN COLA
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
+                        {nextQueuedSession.label}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500 }}>
+                      {nextQueuedSession.exerciseCount} ejerc.
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {nextQueuedSession.plannedExercises.map((pe, idx) => (
+                      <span key={idx} style={{
+                        fontSize: 11.5,
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        background: 'var(--surface-subtle)',
+                        border: '1px solid var(--card-border)',
+                        color: 'var(--gray-200)'
+                      }}>
+                        {getExerciseName(pe.exercise_id)} <span style={{ color: 'var(--gray-400)', fontSize: 10 }}>({pe.sets}×{pe.reps})</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <div style={{
+                    fontSize: 11.5,
+                    color: 'var(--gray-400)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    borderTop: '1px solid rgba(255,255,255,0.06)',
+                    paddingTop: 8,
+                    marginTop: 2
+                  }}>
+                    <Sparkles size={12} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span>Disponible para tu próxima sesión</span>
+                  </div>
+                </div>
+              )}
+            </>
+          )
           })()}
 
           {/* Lista de actividades extra de hoy y botón */}
@@ -2464,9 +2486,13 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
           </div>
           {(() => {
             const missedDays = getMissedDays()
+            const activeRoutine = routines.find(r => r.id === parseInt(activeRoutineId))
+            const queueStatus = activeRoutine ? getWeeklyRoutineQueue(activeRoutine, workouts, weekOffset) : null
+            const displacedToday = queueStatus?.todayDisplacedSession
+            const hasAnyContent = workouts.length > 0 || missedDays.length > 0 || !!displacedToday
             return (
               <>
-                {!workouts.length && !missedDays.length ? (
+                {!hasAnyContent ? (
                   <div className="empty"><p>Sin entrenamientos esta semana</p></div>
                 ) : (
                   <div>
@@ -2579,6 +2605,44 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                             </div>
                           )
                         })}
+                      </>
+                    )}
+                    {displacedToday && (
+                      <>
+                        <div style={{padding:'12px 16px 4px',fontSize:'10px',color:'var(--gold)',letterSpacing:'1.5px',fontWeight:700}}>
+                          SESIÓN EN COLA
+                        </div>
+                        <div className="workout-row" style={{ alignItems:'flex-start', paddingTop:10, paddingBottom:10, borderLeft: '3px solid var(--gold)', background: 'rgba(var(--gold-rgb), 0.04)' }}>
+                          <div className="workout-icon" style={{ color: 'var(--gold)', marginTop:2 }}>
+                            <RotateCcw size={18} />
+                          </div>
+                          <div className="workout-info">
+                            <div className="exercise-row-name" style={{ color: 'var(--white)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span>{displacedToday.label}</span>
+                              <span style={{ fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 4, background: 'var(--gold-tint)', color: 'var(--gold)', border: '1px solid var(--gold-border)', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                <RotateCcw size={9} />
+                                EN COLA
+                              </span>
+                            </div>
+                            <div className="workout-meta">
+                              {displacedToday.exerciseCount} ejerc. · Para tu próximo entreno
+                            </div>
+                            {getMuscleGroups(displacedToday.plannedExercises).length > 0 && (
+                              <div style={{display:'flex',flexWrap:'wrap',gap:3,marginTop:4}}>
+                                {getMuscleGroups(displacedToday.plannedExercises).map(mg => (
+                                  <span key={mg} style={{fontSize:9,padding:'1px 5px',borderRadius:3,background:'var(--gray-800)',color:'var(--gold)',border:'1px solid var(--gold-border)',fontWeight:600}}>
+                                    {mg}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'center', marginRight: 8 }}>
+                            <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500 }}>
+                              Para mañana
+                            </span>
+                          </div>
+                        </div>
                       </>
                     )}
                   </div>
@@ -5407,8 +5471,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   >
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4, background: 'var(--gold)', color: '#000', letterSpacing: '0.5px' }}>
-                          🔄 EN COLA
+                        <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'var(--gold-tint)', color: 'var(--gold)', border: '1px solid var(--gold-border)', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <RotateCcw size={9} />
+                          EN COLA
                         </span>
                         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
                           {ps.label}
@@ -5418,7 +5483,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         {ps.muscleGroups?.length > 0 ? ps.muscleGroups.join(', ') : `${ps.count} ejercicios`}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 3 }}>
-                        {ps.count} ejercicios · Se registrará con fecha de hoy
+                        {ps.count} ejercicios · Se registrará hoy
                       </div>
                     </div>
                     <button
@@ -5453,8 +5518,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   >
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                        <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'var(--gray-700)', color: 'var(--gray-300)', letterSpacing: '0.5px' }}>
-                          📅 HOY
+                        <span style={{ fontSize: 9, fontWeight: 600, padding: '2px 6px', borderRadius: 4, background: 'var(--surface-subtle)', color: 'var(--gray-300)', border: '1px solid var(--card-border)', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <Calendar size={9} />
+                          HOY
                         </span>
                         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
                           {getDayLabel(sessionSelectorModal.todayDayName)}
@@ -5464,7 +5530,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         {getMuscleGroups(sessionSelectorModal.todayEx)?.length > 0 ? getMuscleGroups(sessionSelectorModal.todayEx).join(', ') : `${sessionSelectorModal.todayEx.length} ejercicios`}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--gray-400)', marginTop: 3 }}>
-                        {sessionSelectorModal.todayEx.length} ejercicios · Seguir calendario
+                        {sessionSelectorModal.todayEx.length} ejercicios · Sesión programada
                       </div>
                     </div>
                     <button
