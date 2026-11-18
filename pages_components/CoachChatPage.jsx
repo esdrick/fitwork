@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '@/services/coach'
+import { cacheRemove } from '@/services/dataCache'
 import {
   ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
@@ -636,6 +637,10 @@ export default function CoachChatPage({ navigateTo }) {
             window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
           }
         }
+        if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
+          cacheRemove('routines_raw')
+          cacheRemove('exercises')
+        }
         const effectiveId = conversation_id || activeConvId || Date.now()
         updateConversationStateAndCache(effectiveId, finalMessages, text)
         coachService.getConversations().then(setConversations).catch(() => {})
@@ -661,6 +666,10 @@ export default function CoachChatPage({ navigateTo }) {
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
         }
+      }
+      if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
+        cacheRemove('routines_raw')
+        cacheRemove('exercises')
       }
       const effectiveId = conversation_id || activeConvId || Date.now()
       updateConversationStateAndCache(effectiveId, finalMessages, text)

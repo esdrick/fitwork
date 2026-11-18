@@ -26,6 +26,7 @@ env/
 # Next.js
 .next/
 out/
+*.tsbuildinfo
 
 # Node / Frontend
 node_modules/

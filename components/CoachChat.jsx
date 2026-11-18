@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { coachService } from '@/services/coach'
+import { cacheRemove } from '@/services/dataCache'
 import { MessageCircle, X, Send, Loader2, Bot, User, Sparkles, CheckCircle, ArrowRight, Dumbbell, Zap, TrendingUp, Plus, Flame } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -428,6 +429,10 @@ export default function CoachChat({ navigateTo }) {
             window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
           }
         }
+        if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
+          cacheRemove('routines_raw')
+          cacheRemove('exercises')
+        }
         if (conversation_id) {
           setActiveConvId(conversation_id)
           localStorage.setItem('fitcoach_active_conv_id', conversation_id)
@@ -455,6 +460,10 @@ export default function CoachChat({ navigateTo }) {
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
         }
+      }
+      if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
+        cacheRemove('routines_raw')
+        cacheRemove('exercises')
       }
       if (conversation_id) {
         setActiveConvId(conversation_id)
