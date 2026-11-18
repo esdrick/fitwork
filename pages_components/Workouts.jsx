@@ -2086,7 +2086,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         {todayProgress && (() => {
           const pausedRoutine = routines.find(r => String(r.id) === String(todayProgress.routineId))
           if (!pausedRoutine) return null
-          const pausedDay = getDayOfWeek(new Date())
+          const pausedDay = todayProgress.sessionDay || getDayOfWeek(new Date())
           const pausedExList = pausedRoutine.schedule?.[pausedDay] || []
           const pausedMuscles = getMuscleGroups(pausedExList)
           const setsMap = todayProgress.exerciseSets || {}
@@ -2380,6 +2380,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
             {/* Sesión en cola: colocada debajo de actividades extra y arriba del botón de agregar actividad extra */}
             {(() => {
+              if (todayProgress) return null
               const activeRoutine = activeRoutineId ? routines.find(r => r.id === parseInt(activeRoutineId)) : null
               const todayWorkout = getTodayWorkout()
               if (!activeRoutine || !todayWorkout) return null
@@ -2509,7 +2510,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const activeRoutine = routines.find(r => r.id === parseInt(activeRoutineId))
             const queueStatus = activeRoutine ? getWeeklyRoutineQueue(activeRoutine, workouts, weekOffset) : null
             const displacedToday = queueStatus?.todayDisplacedSession
-            const hasAnyContent = workouts.length > 0 || missedDays.length > 0 || !!displacedToday
+            const hasAnyContent = workouts.length > 0 || missedDays.length > 0 || (!!displacedToday && !todayProgress)
             return (
               <>
                 {!hasAnyContent ? (
@@ -2627,7 +2628,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         })}
                       </>
                     )}
-                    {displacedToday && (
+                    {displacedToday && !todayProgress && (
                       <>
                         <div style={{padding:'12px 16px 4px',fontSize:'10px',color:'var(--gold)',letterSpacing:'1.5px',fontWeight:700}}>
                           SESIÓN EN COLA
