@@ -292,7 +292,7 @@ const SwipeableSetRow = ({ canDelete, onDelete, children }) => {
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }) {
+export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, previousPage }) {
   const { user } = useAuth()
   const [workouts, setWorkouts] = useState(() => cacheGet('workouts_w0') || [])
   const [routines, setRoutines] = useState(() => {
@@ -1100,8 +1100,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
   }
 
   const pauseWorkout = () => {
-    if (selectedRoutine && Object.keys(exerciseSets).length > 0) {
-      persistProgress(exerciseSets)
+    try {
+      if (selectedRoutine && Object.keys(exerciseSets || {}).length > 0) {
+        persistProgress(exerciseSets)
+      }
+    } catch (err) {
+      console.error('Error al guardar progreso de entrenamiento:', err)
     }
     setView('list')
     setActiveWorkout(null)
@@ -3316,24 +3320,25 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
             <button
               type="button"
               onClick={pauseWorkout}
-              title="Pausar y volver"
+              title="Volver a lista de entrenamientos"
               style={{
-                background: 'none',
-                border: 'none',
-                padding: '2px 0',
-                color: 'var(--gray-400)',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.6px',
-                textTransform: 'uppercase',
+                background: 'rgba(255, 255, 255, 0.07)',
+                border: '1px solid var(--card-border)',
+                borderRadius: '10px',
+                padding: '6px 12px',
+                color: 'var(--white)',
+                fontSize: '12px',
+                fontWeight: 600,
+                letterSpacing: '0.3px',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '3px',
+                gap: '6px',
                 cursor: 'pointer',
+                minHeight: '36px',
               }}
             >
-              <ChevronLeft size={14} />
-              <span>Sesiones</span>
+              <ArrowLeft size={15} style={{ color: 'var(--gold)' }} />
+              <span>Volver</span>
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -5188,13 +5193,17 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange }
               <button
                 className="icon-btn"
                 onClick={() => {
-                  if (previousPage === 'dashboard' && view === 'detail') {
+                  if (view === 'active') {
+                    pauseWorkout()
+                    return
+                  }
+                  if (typeof previousPage !== 'undefined' && previousPage === 'dashboard' && view === 'detail') {
                     navigateTo('dashboard')
                     return
                   }
                   setView('list')
                 }}
-                title="Volver a lista"
+                title={view === 'active' ? 'Pausar y volver' : 'Volver a lista'}
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>

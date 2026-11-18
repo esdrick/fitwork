@@ -391,7 +391,7 @@ export default function MainPage() {
   let page
   switch (currentPage) {
     case 'workouts':
-      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} />
+      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} previousPage={previousPage} />
       break
     case 'routines':
       page = <Routines navigateTo={navigateTo} onLogout={logout} />
