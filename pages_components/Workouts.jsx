@@ -2209,11 +2209,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const displayDesc = done ? (completedRoutine?.description || '') : routine.description
 
             return (
-              <>
-                <div
-                  className={`routine-card${done ? ' completed' : ''}`}
-                  onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
-                >
+              <div
+                className={`routine-card${done ? ' completed' : ''}`}
+                onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
+              >
                 <div className="routine-top">
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{marginBottom:6,display:'flex',gap:6,flexWrap:'wrap'}}>
@@ -2290,77 +2289,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   </button>
                 </div>
               </div>
-
-              {done && nextQueuedSession && (
-                <div style={{
-                  marginTop: 12,
-                  padding: '14px 16px',
-                  borderRadius: 14,
-                  background: 'linear-gradient(135deg, rgba(var(--gold-rgb), 0.08) 0%, rgba(20,20,20,0.6) 100%)',
-                  border: '1px solid var(--gold-border)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        padding: '2px 7px',
-                        borderRadius: 4,
-                        background: 'var(--gold-tint)',
-                        color: 'var(--gold)',
-                        border: '1px solid var(--gold-border)',
-                        letterSpacing: '0.4px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4
-                      }}>
-                        <RotateCcw size={10} />
-                        EN COLA
-                      </span>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--white)' }}>
-                        {nextQueuedSession.label}
-                      </span>
-                    </div>
-                    <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500 }}>
-                      {nextQueuedSession.exerciseCount} ejerc.
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {nextQueuedSession.plannedExercises.map((pe, idx) => (
-                      <span key={idx} style={{
-                        fontSize: 11.5,
-                        padding: '4px 8px',
-                        borderRadius: 6,
-                        background: 'var(--surface-subtle)',
-                        border: '1px solid var(--card-border)',
-                        color: 'var(--gray-200)'
-                      }}>
-                        {getExerciseName(pe.exercise_id)} <span style={{ color: 'var(--gray-400)', fontSize: 10 }}>({pe.sets}×{pe.reps})</span>
-                      </span>
-                    ))}
-                  </div>
-
-                  <div style={{
-                    fontSize: 11.5,
-                    color: 'var(--gray-400)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    borderTop: '1px solid rgba(255,255,255,0.06)',
-                    paddingTop: 8,
-                    marginTop: 2
-                  }}>
-                    <Sparkles size={12} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                    <span>Disponible para tu próxima sesión</span>
-                  </div>
-                </div>
-              )}
-            </>
-          )
+            )
           })()}
 
           {/* Lista de actividades extra de hoy y botón */}
@@ -2445,6 +2374,96 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                       </div>
                     )
                   })}
+                </div>
+              )
+            })()}
+
+            {/* Sesión en cola: colocada debajo de actividades extra y arriba del botón de agregar actividad extra */}
+            {(() => {
+              const activeRoutine = activeRoutineId ? routines.find(r => r.id === parseInt(activeRoutineId)) : null
+              const todayWorkout = getTodayWorkout()
+              if (!activeRoutine || !todayWorkout) return null
+              const queueStatus = getWeeklyRoutineQueue(activeRoutine, workouts, weekOffset)
+              const nextQueuedSession = queueStatus?.nextQueuedSession
+              if (!nextQueuedSession) return null
+
+              const exs = nextQueuedSession.plannedExercises || []
+              const preview = exs.slice(0, 3)
+              const remaining = exs.length - preview.length
+
+              return (
+                <div style={{
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--card-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                        background: 'var(--gold-tint)',
+                        color: 'var(--gold)',
+                        border: '1px solid var(--gold-border)',
+                        letterSpacing: '0.4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4
+                      }}>
+                        <RotateCcw size={10} />
+                        EN COLA
+                      </span>
+                      <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--white)' }}>
+                        {nextQueuedSession.label}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{
+                        padding: '5px 12px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        background: 'var(--gold)',
+                        color: '#000',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        flexShrink: 0
+                      }}
+                      onClick={() => startWorkout(activeRoutine, new Date(), nextQueuedSession.dayName)}
+                    >
+                      <Play size={11} fill="currentColor" />
+                      Realizar ahora
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                    {preview.map((pe, idx) => (
+                      <span key={idx} style={{
+                        fontSize: 11,
+                        padding: '3px 7px',
+                        borderRadius: 6,
+                        background: 'var(--gray-800)',
+                        border: '1px solid var(--gray-700)',
+                        color: 'var(--gray-300)'
+                      }}>
+                        {getExerciseName(pe.exercise_id)}
+                      </span>
+                    ))}
+                    {remaining > 0 && (
+                      <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 600, padding: '2px 4px' }}>
+                        +{remaining} más ({exs.length} total)
+                      </span>
+                    )}
+                  </div>
                 </div>
               )
             })()}
@@ -2612,7 +2631,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         <div style={{padding:'12px 16px 4px',fontSize:'10px',color:'var(--gold)',letterSpacing:'1.5px',fontWeight:700}}>
                           SESIÓN EN COLA
                         </div>
-                        <div className="workout-row" style={{ alignItems:'flex-start', paddingTop:10, paddingBottom:10, borderLeft: '3px solid var(--gold)', background: 'rgba(var(--gold-rgb), 0.04)' }}>
+                        <div className="workout-row" style={{ alignItems:'flex-start', paddingTop:10, paddingBottom:10 }}>
                           <div className="workout-icon" style={{ color: 'var(--gold)', marginTop:2 }}>
                             <RotateCcw size={18} />
                           </div>
@@ -2637,10 +2656,16 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                               </div>
                             )}
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'center', marginRight: 8 }}>
-                            <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500 }}>
-                              Para mañana
-                            </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, marginRight: 8 }}>
+                            <button
+                              type="button"
+                              className="btn"
+                              style={{ padding: '5px 12px', fontSize: 11, background: 'var(--gold)', color: '#000', fontWeight: 700 }}
+                              onClick={() => startWorkout(activeRoutine, new Date(), displacedToday.dayName)}
+                              title="Iniciar o registrar esta sesión hoy"
+                            >
+                              Registrar
+                            </button>
                           </div>
                         </div>
                       </>

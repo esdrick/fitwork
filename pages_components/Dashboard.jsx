@@ -678,16 +678,10 @@ export default function Dashboard({ navigateTo, onLogout }) {
                           letterSpacing: '-0.4px',
                           color: 'var(--white)',
                           lineHeight: 1.2,
-                          marginBottom: completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) ? 2 : 6,
+                          marginBottom: 6,
                         }}>
                           {displayRoutine.name}
                         </h2>
-
-                        {todayDisplayState === 'completed' && completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
-                          <div style={{ fontSize: 13, color: 'var(--gold)', fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span>Sesión completada hoy: <strong>{getDayLabel(completedSessionDay)}</strong></span>
-                          </div>
-                        )}
 
                         {(() => {
                           const effectiveRoutineDay = (todayDisplayState === 'completed' && completedSessionDay)
@@ -829,20 +823,32 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                     </span>
                                   </div>
 
-                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                                    {nextQueuedSession.plannedExercises.map((pe, idx) => (
-                                      <span key={idx} style={{
-                                        fontSize: 11,
-                                        padding: '3px 7px',
-                                        borderRadius: 6,
-                                        background: 'var(--surface-subtle)',
-                                        border: '1px solid var(--card-border)',
-                                        color: 'var(--gray-300)'
-                                      }}>
-                                        {getExerciseName(pe.exercise_id)} <span style={{ color: 'var(--gray-400)', fontSize: 10 }}>({pe.sets}×{pe.reps})</span>
-                                      </span>
-                                    ))}
-                                  </div>
+                                  {(() => {
+                                    const exList = nextQueuedSession.plannedExercises || []
+                                    const preview = exList.slice(0, 3)
+                                    const remainingCount = exList.length - preview.length
+                                    return (
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
+                                        {preview.map((pe, idx) => (
+                                          <span key={idx} style={{
+                                            fontSize: 11,
+                                            padding: '3px 7px',
+                                            borderRadius: 6,
+                                            background: 'var(--surface-subtle)',
+                                            border: '1px solid var(--card-border)',
+                                            color: 'var(--gray-300)'
+                                          }}>
+                                            {getExerciseName(pe.exercise_id)}
+                                          </span>
+                                        ))}
+                                        {remainingCount > 0 && (
+                                          <span style={{ fontSize: 10.5, color: 'var(--gray-400)', fontWeight: 600, padding: '2px 4px' }}>
+                                            +{remainingCount} más
+                                          </span>
+                                        )}
+                                      </div>
+                                    )
+                                  })()}
 
                                   <div style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                                     <Sparkles className="w-3 h-3" style={{ color: 'var(--gold)', flexShrink: 0 }} />
