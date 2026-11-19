@@ -2239,7 +2239,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                             {isRestDay && <span className="badge rest">DESCANSO</span>}
                             {pendingList.length > 0 && (
                               <span className="badge" style={{background:'rgba(var(--gold-rgb), 0.15)',color:'var(--gold)',border:'1px solid var(--gold-border)'}}>
-                                🔄 {pendingList.length} PENDIENTE{pendingList.length > 1 ? 'S' : ''}
+                                {pendingList.length} PENDIENTE{pendingList.length > 1 ? 'S' : ''}
                               </span>
                             )}
                           </>
@@ -2571,29 +2571,21 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                           const missedDateKey = missed.date.toDateString()
                           const missedProgress = savedProgressMap[missedDateKey]
                           const hasSavedForDay = !!missedProgress
-                          const missedMuscles = getMuscleGroups(missed.routine.schedule?.[missed.dayName] || [])
                           return (
-                            <div key={i} className="workout-row" style={{opacity: hasSavedForDay ? 1 : 0.75, alignItems:'flex-start', paddingTop:10, paddingBottom:10}}>
-                              <div className="workout-icon" style={{color: hasSavedForDay ? 'var(--gold)' : 'var(--gray-600)', marginTop:2}}>
+                            <div key={i} className="workout-row" style={{opacity: hasSavedForDay ? 1 : 0.75}}>
+                              <div className="workout-icon" style={{color: hasSavedForDay ? 'var(--gold)' : 'var(--gray-600)'}}>
                                 {hasSavedForDay ? <Play /> : <Calendar />}
                               </div>
-                              <div className="workout-info">
-                                <div className="exercise-row-name" style={{color: hasSavedForDay ? 'var(--gray-200)' : 'var(--gray-400)'}}>
-                                  {getDayLabel(missed.dayName)}
+                              <div className="workout-info" style={{minWidth: 0, paddingRight: 10}}>
+                                <div className="exercise-row-name" style={{color: hasSavedForDay ? 'var(--gray-200)' : 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
+                                  {missed.routine?.name || getDayLabel(missed.dayName)}
                                   {hasSavedForDay && <span style={{fontSize:10,color:'var(--gold)',marginLeft:6,fontWeight:700}}>EN PROCESO</span>}
                                 </div>
-                                <div className="workout-meta">{formatDate(missed.date.toISOString())} · {missed.count} ejerc. programados</div>
-                                {missedMuscles.length > 0 && (
-                                  <div style={{display:'flex',flexWrap:'wrap',gap:3,marginTop:4}}>
-                                    {missedMuscles.map(mg => (
-                                      <span key={mg} style={{fontSize:9,padding:'1px 5px',borderRadius:3,background:'var(--gray-800)',color:'var(--gray-500)',border:'1px solid var(--gray-700)',fontWeight:600}}>
-                                        {mg}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
+                                <div className="workout-meta" style={{whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'}}>
+                                  {formatDate(missed.date.toISOString())} · {missed.count} ejerc.
+                                </div>
                               </div>
-                              <div style={{display:'flex',gap:6,flexShrink:0,marginRight:8,flexWrap:'wrap',justifyContent:'flex-end'}}>
+                              <div style={{display:'flex',gap:6,flexShrink:0}}>
                                 {hasSavedForDay ? (
                                   <>
                                     <button
@@ -2612,24 +2604,14 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                                     </button>
                                   </>
                                 ) : (
-                                  <>
-                                    <button
-                                      className="btn"
-                                      style={{padding:'5px 12px',fontSize:11,fontWeight:600}}
-                                      onClick={() => startWorkout(missed.routine, new Date(), missed.dayName)}
-                                      title="Ejecutar esta sesión hoy con fecha y hora actual"
-                                    >
-                                      Hacer hoy
-                                    </button>
-                                    <button
-                                      className="btn btn-secondary"
-                                      style={{padding:'5px 9px',fontSize:11}}
-                                      onClick={() => startWorkout(missed.routine, missed.date, missed.dayName)}
-                                      title="Registrar con la fecha pasada (retroactivo)"
-                                    >
-                                      Pasado
-                                    </button>
-                                  </>
+                                  <button
+                                    className="btn"
+                                    style={{padding:'5px 12px',fontSize:11,fontWeight:600}}
+                                    onClick={() => startWorkout(missed.routine, new Date(), missed.dayName)}
+                                    title="Registrar esta sesión"
+                                  >
+                                    Registrar
+                                  </button>
                                 )}
                               </div>
                             </div>
@@ -3484,10 +3466,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         {/* ── Clean Flat Session Header (Conquer style) ── */}
         <div style={{
           position: 'sticky',
-          top: '57px',
-          zIndex: 90,
-          margin: '-12px -12px 4px -12px',
-          padding: '10px 14px 12px',
+          top: 0,
+          zIndex: 100,
+          margin: '0 -16px 4px -16px',
+          padding: 'calc(10px + env(safe-area-inset-top, 0px)) 16px 12px',
           background: 'var(--header-bg)',
           borderBottom: '1px solid var(--card-border)',
         }}>
@@ -5361,39 +5343,36 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
   // ── MAIN RENDER ───────────────────────────────────────────────────────────
   return (
     <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button
-            type="button"
-            onClick={() => {
-              if (view === 'active') {
-                pauseWorkout()
-              }
-              navigateTo('dashboard')
-            }}
-            className="app-logo-btn"
-            title="Ir al inicio"
-          >
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
-          </button>
-        </div>
-        <div className="app-header-actions">
-          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
+      {view !== 'active' && (
+        <header className="app-header">
+          <div className="app-header-brand">
+            <button
+              type="button"
+              onClick={() => navigateTo('dashboard')}
+              className="app-logo-btn"
+              title="Ir al inicio"
+            >
+              <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
+              <span className="app-logo-text">FITWORK</span>
+            </button>
+          </div>
+          <div className="app-header-actions">
+            <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
+            <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
+              <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+              <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
+            </button>
+            <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+      )}
 
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
-      <main className="main-container">
+      <main className="main-container" style={view === 'active' ? { paddingTop: 0 } : undefined}>
         {view === 'list' && (
           <div style={{ marginBottom: '18px' }}>
             <p className="dash-eyebrow">TRAINING HUB</p>
