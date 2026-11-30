@@ -154,15 +154,14 @@ export default function Exercises({ navigateTo, onLogout }) {
         {/* Page header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
-            <p className="dash-eyebrow">BIBLIOTECA</p>
-            <h1 className="page-title" style={{ marginBottom: '2px' }}>Mis Ejercicios</h1>
+            <h1 className="page-title" style={{ marginBottom: '4px' }}>Mis Ejercicios</h1>
             <p className="page-subtitle">{exercises.length} ejercicios disponibles</p>
           </div>
           <button
             type="button"
             onClick={openCreateModal}
             className="btn btn-sm"
-            style={{ borderRadius: '999px', padding: '8px 14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            style={{ borderRadius: '999px' }}
           >
             <Plus className="w-4 h-4" />
             Nuevo

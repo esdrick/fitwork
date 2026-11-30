@@ -19,6 +19,10 @@ export const metadata = {
     statusBarStyle: 'default',
     title: 'FitWork',
   },
+  other: {
+    'apple-mobile-web-app-capable': 'yes',
+    'mobile-web-app-capable': 'yes',
+  },
 }
 
 export const viewport = {

@@ -318,7 +318,7 @@ export default function ExtraWorkoutModal({
               <Flame size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)' }}>
+              <h3 style={{ margin: 0, color: 'var(--white)' }}>
                 {isEditing ? 'Editar actividad extra' : 'Registrar actividad extra'}
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--gray-400)' }}>

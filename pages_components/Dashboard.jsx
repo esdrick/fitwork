@@ -40,6 +40,7 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import ExtraWorkoutModal, { getActivityIcon } from '@/components/ExtraWorkoutModal'
 import {
   DEFAULT_WEIGHT_KG,
@@ -506,6 +507,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
             <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
             <span className="app-logo-text">FITWORK</span>
           </button>
+          <HeaderSyncIndicator active={isRefreshing} />
         </div>
 
         <div className="app-header-actions">
@@ -542,19 +544,6 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
       <PullToRefresh onRefresh={() => loadData({ silent: false })}>
         <main className="main-container">
-          {isRefreshing && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '11px',
-              color: 'var(--gray-400)',
-              marginBottom: '10px',
-            }}>
-              <Loader2 className="w-3 h-3 animate-spin" style={{ color: 'var(--gold)' }} />
-              Sincronizando...
-            </div>
-          )}
 
           {loading ? (
             <div className="loading">
@@ -573,40 +562,20 @@ export default function Dashboard({ navigateTo, onLogout }) {
               {/* 1. Minimalist Greeting & Secondary Quick Pills */}
               <div className="dash-top-bar">
                 <div>
-                  <p className="dash-eyebrow">{todayFormatted}</p>
-                  <h1 className="dash-greeting">Hola, {firstName}</h1>
-                </div>
-
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '6px 12px',
-                  borderRadius: 999,
-                  background: workoutsThisWeek > 0 ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                  border: `1px solid ${workoutsThisWeek > 0 ? 'var(--gold-border)' : 'var(--card-border)'}`,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: workoutsThisWeek > 0 ? 'var(--gold)' : 'var(--gray-400)',
-                }}>
-                  <Flame className="w-3.5 h-3.5" />
-                  <span>{workoutsThisWeek} esta sem.</span>
+                  <h1 className="page-title" style={{ marginBottom: '4px' }}>Hola, {firstName}</h1>
+                  <p className="page-subtitle" style={{ textTransform: 'capitalize' }}>{todayFormatted}</p>
                 </div>
               </div>
 
-              {/* Compact Secondary Access Pills (for screens not in mobile bottom nav) */}
+              {/* Compact Secondary Access Pills (only screens not in mobile bottom nav) */}
               <div className="dash-quick-pills">
                 <button onClick={() => navigateTo('wellness')} className="quick-pill">
-                  <Heart className="w-3.5 h-3.5" />
+                  <Heart className="w-4 h-4" />
                   <span>Bienestar</span>
                 </button>
                 <button onClick={() => navigateTo('exercises')} className="quick-pill">
-                  <Dumbbell className="w-3.5 h-3.5" />
+                  <Dumbbell className="w-4 h-4" />
                   <span>Ejercicios</span>
-                </button>
-                <button onClick={() => navigateTo('coach')} className="quick-pill gold-pill">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>FitCoach</span>
                 </button>
               </div>
 
@@ -619,34 +588,33 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       {todayDisplayState === 'completed' ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           <span className="hero-status-badge completed">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Entrenamiento Completado
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Entrenamiento completado
                           </span>
                           {completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
                             <span style={{
-                              fontSize: 10,
-                              fontWeight: 700,
-                              padding: '2px 7px',
-                              borderRadius: 6,
+                              fontSize: 12,
+                              fontWeight: 500,
+                              padding: '3px 8px',
+                              borderRadius: 999,
                               background: 'var(--gold-tint)',
                               border: '1px solid var(--gold-border)',
                               color: 'var(--gold)',
-                              letterSpacing: '0.4px'
                             }}>
-                              SESIÓN DE {getDayLabel(completedSessionDay).toUpperCase()}
+                              Sesión de {getDayLabel(completedSessionDay)}
                             </span>
                           )}
                         </div>
                       ) : todayDisplayState === 'inprogress' ? (
                         <span className="hero-status-badge inprogress">
-                          <Timer className="w-3.5 h-3.5" /> Sesión en Curso
+                          <Timer className="w-3.5 h-3.5" /> Sesión en curso
                         </span>
                       ) : todayDisplayState === 'upcoming' ? (
                         <span className="hero-status-badge upcoming">
-                          <Zap className="w-3.5 h-3.5" /> Tu Sesión de Hoy
+                          <Zap className="w-3.5 h-3.5" /> Tu sesión de hoy
                         </span>
                       ) : (
                         <span className="hero-status-badge rest">
-                          <Calendar className="w-3.5 h-3.5" /> Día de Descanso / Libre
+                          <Calendar className="w-3.5 h-3.5" /> Día de descanso
                         </span>
                       )}
 
@@ -657,14 +625,16 @@ export default function Dashboard({ navigateTo, onLogout }) {
                             background: 'none',
                             border: 'none',
                             color: 'var(--gray-400)',
-                            fontSize: 12,
+                            fontSize: 14,
+                            fontWeight: 500,
+                            minHeight: 44,
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 2,
                           }}
                         >
-                          Cambiar <ChevronRight className="w-3.5 h-3.5" />
+                          Cambiar <ChevronRight className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -672,12 +642,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     {displayRoutine ? (
                       <>
                         <h2 style={{
-                          fontFamily: 'var(--font-display)',
-                          fontSize: 'clamp(20px, 5vw, 24px)',
-                          fontWeight: 700,
-                          letterSpacing: '-0.4px',
                           color: 'var(--white)',
-                          lineHeight: 1.2,
                           marginBottom: 6,
                         }}>
                           {displayRoutine.name}
@@ -698,7 +663,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 10,
-                                fontSize: 12.5,
+                                fontSize: 14,
                                 color: 'var(--gray-400)',
                                 marginBottom: dayExs.length > 0 ? 14 : 0,
                               }}>
@@ -708,7 +673,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                 {todayWorkout?.duration_minutes ? (
                                   <>
                                     <span>·</span>
-                                    <span style={{ color: 'var(--green)', fontWeight: 600 }}>
+                                    <span style={{ color: 'var(--green)', fontWeight: 500 }}>
                                       {formatDuration(todayWorkout.duration_minutes)}
                                     </span>
                                   </>
@@ -728,15 +693,15 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                         alignItems: 'center',
                                         justifyContent: 'space-between',
                                         gap: 12,
-                                        padding: '10px 2px',
+                                        padding: '11px 2px',
                                         borderBottom: idx < visible.length - 1 || remaining > 0 || (showAllHeroEx && dayExs.length > 4)
                                           ? '1px solid var(--separator)'
                                           : 'none',
                                       }}
                                     >
                                       <span style={{
-                                        fontSize: 13.5,
-                                        fontWeight: 500,
+                                        fontSize: 'var(--fs-card)',
+                                        fontWeight: 400,
                                         color: 'var(--white)',
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
@@ -745,8 +710,8 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                         {getExerciseName(ex.exercise_id)}
                                       </span>
                                       <span style={{
-                                        fontSize: 12.5,
-                                        fontWeight: 600,
+                                        fontSize: 14,
+                                        fontWeight: 500,
                                         color: 'var(--gray-400)',
                                         fontVariantNumeric: 'tabular-nums',
                                         flexShrink: 0,
@@ -762,22 +727,23 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                       onClick={() => setShowAllHeroEx(v => !v)}
                                       style={{
                                         width: '100%',
+                                        minHeight: 44,
                                         background: 'transparent',
                                         border: 'none',
-                                        padding: '9px 2px',
+                                        padding: '10px 2px',
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         gap: 4,
-                                        fontSize: 12.5,
-                                        fontWeight: 600,
+                                        fontSize: 14,
+                                        fontWeight: 500,
                                         color: 'var(--gold)',
                                         cursor: 'pointer',
                                       }}
                                     >
                                       {showAllHeroEx ? 'Ver menos' : `Ver ${remaining} ejercicios más`}
                                       <ChevronRight
-                                        className="w-3.5 h-3.5"
+                                        className="w-4 h-4"
                                         style={{ transform: showAllHeroEx ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.2s' }}
                                       />
                                     </button>
@@ -862,17 +828,10 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       </>
                     ) : (
                       <div style={{ padding: '8px 0' }}>
-                        <h2 style={{
-                          fontFamily: 'var(--font-display)',
-                          fontSize: 22,
-                          fontWeight: 700,
-                          letterSpacing: '-0.3px',
-                          color: 'var(--white)',
-                          marginBottom: 4,
-                        }}>
+                        <h2 style={{ color: 'var(--white)', marginBottom: 6 }}>
                           Sin rutina programada hoy
                         </h2>
-                        <p style={{ fontSize: 13, color: 'var(--gray-400)' }}>
+                        <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)' }}>
                           Puedes iniciar un entrenamiento libre o configurar tu planificación semanal.
                         </p>
                       </div>
@@ -969,17 +928,10 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 {/* Tarjeta "Estado de Hoy" + Ritmo Semanal Integrado */}
                 <div className="today-state-card">
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                      <span style={{
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.3px',
-                        color: 'var(--gray-400)',
-                      }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                      <h3 className="card-title" style={{ margin: 0 }}>
                         Estado de hoy
-                      </span>
-                      <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>Toque para detallar</span>
+                      </h3>
                     </div>
 
                     <div className="state-rings-grid">
@@ -1042,23 +994,23 @@ export default function Dashboard({ navigateTo, onLogout }) {
                       <div
                         onClick={() => navigateTo('workouts')}
                         style={{
-                          marginTop: 12,
-                          padding: '8px 12px',
-                          borderRadius: 10,
+                          marginTop: 14,
+                          padding: '10px 14px',
+                          borderRadius: 12,
                           background: 'var(--gold-tint)',
                           border: '1px solid var(--gold-border)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          fontSize: 12,
+                          fontSize: 14,
                           cursor: 'pointer',
                         }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--white)', fontWeight: 600 }}>
-                          <Flame className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--white)', fontWeight: 500 }}>
+                          <Flame className="w-4 h-4" style={{ color: 'var(--gold)' }} />
                           Quemado hoy
                         </span>
-                        <span style={{ color: 'var(--gold)', fontWeight: 700 }}>
+                        <span style={{ color: 'var(--gold)', fontWeight: 500 }}>
                           {todayBurnedCalories} kcal · {todayActiveMinutes} min
                         </span>
                       </div>
@@ -1066,12 +1018,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   </div>
 
                   {/* Ritmo Semanal Compacto Integrado */}
-                  <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                        Tu Semana
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 11, color: 'var(--gray-400)' }}>
+                  <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                      <h3 className="card-title" style={{ margin: 0 }}>
+                        Tu semana
+                      </h3>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: 'var(--gray-400)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
                         </span>
@@ -1093,6 +1045,17 @@ export default function Dashboard({ navigateTo, onLogout }) {
                         </div>
                       ))}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('weekly_summary', { weekOffset: 0 })}
+                      className="card-cta"
+                      style={{ marginTop: 12 }}
+                    >
+                      <BarChart3 className="w-4 h-4" />
+                      <span>Ver resumen semanal</span>
+                      <ChevronRight className="w-4 h-4" style={{ marginLeft: 'auto', color: 'var(--gray-500)' }} />
+                    </button>
                   </div>
                 </div>
               </div>

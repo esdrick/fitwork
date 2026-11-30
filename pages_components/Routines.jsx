@@ -8,6 +8,7 @@ import { workoutService } from '@/services/workouts'
 import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, ChevronRight, ChevronLeft, Save, LogOut, User, Target, Dumbbell as DumbbellIcon, Clock, XCircle, Star, Sun, Moon, Video, Globe, Lock, Copy, Users, Search, Info } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 
@@ -295,7 +296,7 @@ export default function Routines({ navigateTo, onLogout }) {
                 </span>
               )}
             </div>
-            <h3 style={{fontFamily:'var(--font-display)',fontSize:'17px',fontWeight:700,color:'var(--white)',letterSpacing:'-0.3px',lineHeight:1.3}}>{routine.name}</h3>
+            <h3 style={{color:'var(--white)'}}>{routine.name}</h3>
           </div>
           {!isCommunity && (
             <div style={{display:'flex',gap:'6px',flexShrink:0}} onClick={e => e.stopPropagation()}>
@@ -307,7 +308,7 @@ export default function Routines({ navigateTo, onLogout }) {
 
         {/* Descripción */}
         {routine.description && (
-          <p style={{fontSize:'13px',color:'var(--gray-400)',lineHeight:1.6,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{routine.description}</p>
+          <p style={{fontSize:'var(--fs-card)',color:'var(--gray-400)',lineHeight:1.45,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{routine.description}</p>
         )}
 
         {/* Dots de días */}
@@ -404,59 +405,27 @@ export default function Routines({ navigateTo, onLogout }) {
   const renderListView = () => (
     <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
       {/* Tabs (Pill Segmented Control) */}
-      <div style={{
-        display: 'flex', gap: '6px', marginBottom: '8px', padding: '4px',
-        background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
-        borderRadius: 999, overflowX: 'auto', WebkitOverflowScrolling: 'touch'
-      }}>
+      <div className="pill-segmented" style={{ marginBottom: '4px' }}>
         <button
           type="button"
           onClick={() => setListTab('mine')}
-          style={{
-            flex: 1, padding: '9px 16px', fontSize: '12px', fontWeight: listTab === 'mine' ? 700 : 600,
-            borderRadius: 999, border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
-            background: listTab === 'mine' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'mine' ? 'var(--btn-text)' : 'var(--gray-300)',
-            transition: 'all 0.2s ease'
-          }}
+          className={`pill-segmented-btn ${listTab === 'mine' ? 'active' : ''}`}
         >
-          <User className="w-4 h-4" />
-          <span>Mis Rutinas</span>
+          <User size={15} style={{ flexShrink: 0 }} />
+          <span>Mis rutinas</span>
           {routines.length > 0 && (
-            <span style={{
-              fontSize: '11px', padding: '1px 8px', borderRadius: 999,
-              background: listTab === 'mine' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
-              color: listTab === 'mine' ? 'var(--btn-text)' : 'var(--gray-400)',
-              fontWeight: 700
-            }}>
-              {routines.length}
-            </span>
+            <span className="pill-segmented-count">{routines.length}</span>
           )}
         </button>
         <button
           type="button"
           onClick={() => setListTab('community')}
-          style={{
-            flex: 1, padding: '9px 16px', fontSize: '12px', fontWeight: listTab === 'community' ? 700 : 600,
-            borderRadius: 999, border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap',
-            background: listTab === 'community' ? 'var(--gold)' : 'transparent',
-            color: listTab === 'community' ? 'var(--btn-text)' : 'var(--gray-300)',
-            transition: 'all 0.2s ease'
-          }}
+          className={`pill-segmented-btn ${listTab === 'community' ? 'active' : ''}`}
         >
-          <Users className="w-4 h-4" />
+          <Users size={15} style={{ flexShrink: 0 }} />
           <span>Comunidad</span>
           {publicRoutines.length > 0 && (
-            <span style={{
-              fontSize: '11px', padding: '1px 8px', borderRadius: 999,
-              background: listTab === 'community' ? 'rgba(0,0,0,0.2)' : 'var(--surface)',
-              color: listTab === 'community' ? 'var(--btn-text)' : 'var(--gray-400)',
-              fontWeight: 700
-            }}>
-              {publicRoutines.length}
-            </span>
+            <span className="pill-segmented-count">{publicRoutines.length}</span>
           )}
         </button>
       </div>
@@ -602,21 +571,12 @@ export default function Routines({ navigateTo, onLogout }) {
               </div>
 
               {/* Título de la rutina (sin duplicar botón atrás) */}
-              <h1 style={{
-                fontFamily:'var(--font-display)',
-                fontSize:'clamp(20px, 4vw, 26px)',
-                fontWeight:700,
-                color:'var(--white)',
-                letterSpacing:'-0.4px',
-                lineHeight:1.25,
-                margin:0,
-                wordBreak:'break-word'
-              }}>
+              <h1 className="page-title" style={{ margin: 0, wordBreak: 'break-word' }}>
                 {routine.name}
               </h1>
 
               {routine.description && (
-                <p style={{fontSize:'13px',color:'var(--gray-400)',marginTop:'6px',marginBottom:0,lineHeight:1.5}}>
+                <p style={{fontSize:'var(--fs-card)',color:'var(--gray-400)',marginTop:'6px',marginBottom:0,lineHeight:1.45}}>
                   {routine.description}
                 </p>
               )}
@@ -893,57 +853,56 @@ export default function Routines({ navigateTo, onLogout }) {
   const renderCreateView = () => (
     <div style={{maxWidth:'850px',margin:'0 auto'}}>
       {/* Header */}
-      <div style={{marginBottom:'14px'}}>
-        <h2 className="page-title" style={{fontSize:'clamp(19px, 4vw, 23px)',marginBottom:0}}>
-          {formData.id ? 'Editar Rutina' : 'Nueva Rutina'}
-        </h2>
+      <div style={{marginBottom:'16px'}}>
+        <h1 className="page-title" style={{marginBottom:0}}>
+          {formData.id ? 'Editar rutina' : 'Nueva rutina'}
+        </h1>
       </div>
 
       {error && <div className="error" style={{marginBottom:'12px'}}><span>{error}</span><button onClick={() => setError('')} className="error-close"><X className="w-4 h-4" /></button></div>}
 
       {/* Información básica */}
-      <div className="card" style={{padding:'14px 16px',marginBottom:'12px'}}>
-        <div className="card-title" style={{fontSize:'13px',marginBottom:'10px'}}>Información básica</div>
-        <div className="grid-1 grid-md-2" style={{gap:'10px'}}>
+      <div className="card" style={{padding:'16px 18px',marginBottom:'16px'}}>
+        <div className="card-title" style={{marginBottom:'12px'}}>Información básica</div>
+        <div className="grid-1 grid-md-2" style={{gap:'12px'}}>
           <div>
-            <label className="label" style={{fontSize:'10.5px',marginBottom:'4px'}}>Nombre de la rutina *</label>
+            <label className="label">Nombre de la rutina *</label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({...formData, name: e.target.value})}
               className="input"
-              style={{height:'38px',padding:'8px 12px',fontSize:'14px'}}
               placeholder="Ej: Full Body Strength"
             />
           </div>
           <div>
-            <label className="label" style={{fontSize:'10.5px',marginBottom:'4px'}}>Descripción</label>
+            <label className="label">Descripción</label>
             <input
               type="text"
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
               className="input"
-              style={{height:'38px',padding:'8px 12px',fontSize:'14px'}}
               placeholder="Ej: Rutina de fuerza 4 días"
             />
           </div>
         </div>
         {/* Toggle comunidad */}
-        <div style={{marginTop:'10px',paddingTop:'10px',borderTop:'1px solid var(--gray-800)'}}>
+        <div style={{marginTop:'12px',paddingTop:'12px',borderTop:'1px solid var(--gray-800)'}}>
           <button
             type="button"
             onClick={() => setFormData({...formData, is_public: !formData.is_public})}
             style={{
               width:'100%',
-              padding:'8px 12px',
+              minHeight:'44px',
+              padding:'10px 12px',
               borderRadius:'var(--radius-sm)',
               border:'1px solid',
               cursor:'pointer',
               display:'flex',
               alignItems:'center',
               gap:'10px',
-              fontSize:'12.5px',
-              fontWeight:600,
+              fontSize:'14px',
+              fontWeight:500,
               textAlign:'left',
               background: formData.is_public ? 'rgba(74,222,128,0.08)' : 'var(--gray-900)',
               borderColor: formData.is_public ? 'rgba(74,222,128,0.4)' : 'var(--gray-700)',
@@ -953,7 +912,7 @@ export default function Routines({ navigateTo, onLogout }) {
             <Users className="w-4 h-4" style={{flexShrink:0}} />
             <div style={{flex:1}}>
               <div>Comunidad</div>
-              <div style={{fontSize:'11px',fontWeight:400,marginTop:'1px',color: formData.is_public ? 'rgba(74,222,128,0.7)' : 'var(--gray-600)'}}>
+              <div style={{fontSize:'12px',fontWeight:400,marginTop:'1px',color: formData.is_public ? 'rgba(74,222,128,0.75)' : 'var(--gray-500)'}}>
                 {formData.is_public ? 'Visible para todos los usuarios' : 'Solo visible para ti'}
               </div>
             </div>
@@ -965,10 +924,10 @@ export default function Routines({ navigateTo, onLogout }) {
       </div>
 
       {/* Ejercicios por día */}
-      <div className="card" style={{padding:'14px 16px'}}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'10px'}}>
-          <div className="card-title" style={{fontSize:'13px',marginBottom:0}}>Ejercicios por día</div>
-          <span style={{fontSize:'11.5px',color:'var(--gray-500)',fontWeight:500}}>Total: {getTotalExercises(formData.schedule)}</span>
+      <div className="card" style={{padding:'16px 18px'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px'}}>
+          <div className="card-title" style={{marginBottom:0}}>Ejercicios por día</div>
+          <span style={{fontSize:'13px',color:'var(--gray-500)',fontWeight:400}}>Total: {getTotalExercises(formData.schedule)}</span>
         </div>
 
         {/* Tabs días con scroll horizontal suave en pantallas chicas */}
@@ -1290,6 +1249,7 @@ export default function Routines({ navigateTo, onLogout }) {
             <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
             <span className="app-logo-text">FITWORK</span>
           </button>
+          <HeaderSyncIndicator />
         </div>
         <div className="app-header-actions">
           <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
@@ -1304,16 +1264,16 @@ export default function Routines({ navigateTo, onLogout }) {
         {view === 'list' && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <div>
-              <p className="dash-eyebrow">PLANES DE ENTRENAMIENTO</p>
-              <h1 className="dash-greeting" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 26px)' }}>Rutinas</h1>
+              <h1 className="page-title" style={{ marginBottom: '4px' }}>Rutinas</h1>
+              <p className="page-subtitle">Planes de entrenamiento</p>
             </div>
             <button
               type="button"
               onClick={goToCreate}
               className="btn btn-sm"
-              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              style={{ borderRadius: '999px' }}
             >
-              <Plus className="w-4 h-4" /> Nueva Rutina
+              <Plus className="w-4 h-4" /> Nueva rutina
             </button>
           </div>
         )}
@@ -1458,7 +1418,7 @@ export default function Routines({ navigateTo, onLogout }) {
         <div className="modal-overlay" onClick={() => setShowQuickCreate(null)}>
           <div className="modal" style={{maxWidth:340}} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 className="modal-title">NUEVO EJERCICIO</h2>
+              <h2 className="modal-title">Nuevo ejercicio</h2>
               <button type="button" onClick={() => setShowQuickCreate(null)} className="icon-btn"><X size={16}/></button>
             </div>
             <div style={{display:'flex',flexDirection:'column',gap:12}}>
@@ -1491,7 +1451,7 @@ export default function Routines({ navigateTo, onLogout }) {
                   onChange={e => setQuickForm(p => ({...p, description: e.target.value}))}
                 />
               </div>
-              {quickError && <p style={{fontSize:12,color:'var(--error)',margin:0}}>{quickError}</p>}
+              {quickError && <p style={{fontSize:13,color:'var(--error)',margin:0}}>{quickError}</p>}
               <button
                 className="btn"
                 style={{width:'100%',marginTop:4}}
@@ -1512,7 +1472,7 @@ export default function Routines({ navigateTo, onLogout }) {
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">Replicar {getDayLabel(currentDay)}</h2>
-                <p style={{fontSize:'12px',color:'var(--gray-500)',marginTop:'4px'}}>Los ejercicios del día destino serán reemplazados</p>
+                <p style={{fontSize:'14px',color:'var(--gray-400)',marginTop:'4px'}}>Los ejercicios del día destino serán reemplazados</p>
               </div>
               <button onClick={() => setReplicateDayModal(false)} className="icon-btn"><X className="w-5 h-5" /></button>
             </div>
@@ -1525,8 +1485,9 @@ export default function Routines({ navigateTo, onLogout }) {
                     onClick={() => replicateDayTo(day.value)}
                     style={{
                       display:'flex',alignItems:'center',justifyContent:'space-between',
+                      minHeight:'44px',
                       padding:'12px 16px',borderRadius:'var(--radius-sm)',border:'1px solid var(--gray-700)',
-                      background:'var(--gray-800)',cursor:'pointer',color:'var(--gray-200)',fontSize:'13px',fontWeight:500,
+                      background:'var(--gray-800)',cursor:'pointer',color:'var(--gray-200)',fontSize:'14px',fontWeight:500,
                       transition:'border-color 0.15s',
                     }}
                     onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--gold)'}
@@ -1534,8 +1495,8 @@ export default function Routines({ navigateTo, onLogout }) {
                   >
                     <span>{day.label}</span>
                     {count > 0
-                      ? <span style={{fontSize:'11px',color:'var(--gray-500)'}}>{count} ejercicio{count !== 1 ? 's' : ''} (se reemplazarán)</span>
-                      : <span style={{fontSize:'11px',color:'var(--gray-600)'}}>Vacío</span>
+                      ? <span style={{fontSize:'12px',color:'var(--gray-400)'}}>{count} ejercicio{count !== 1 ? 's' : ''} (se reemplazarán)</span>
+                      : <span style={{fontSize:'12px',color:'var(--gray-500)'}}>Vacío</span>
                     }
                   </button>
                 )
@@ -1549,14 +1510,14 @@ export default function Routines({ navigateTo, onLogout }) {
         <div className="modal-overlay" onClick={() => setPendingRoutineSwitch(null)}>
           <div className="modal" style={{maxWidth:360}} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2 className="modal-title">CAMBIAR RUTINA</h2>
+              <h2 className="modal-title">Cambiar rutina</h2>
               <button className="icon-btn" onClick={() => setPendingRoutineSwitch(null)}><X className="w-5 h-5" /></button>
             </div>
-            <p style={{fontSize:13,color:'var(--gray-300)',marginBottom:8}}>
-              Vas a activar <strong style={{color:'var(--white)'}}>{routines.find(r => r.id === pendingRoutineSwitch)?.name}</strong> como rutina de esta semana.
+            <p style={{fontSize:14,color:'var(--gray-300)',marginBottom:8}}>
+              Vas a activar <strong style={{color:'var(--white)',fontWeight:500}}>{routines.find(r => r.id === pendingRoutineSwitch)?.name}</strong> como rutina de esta semana.
             </p>
-            <p style={{fontSize:13,color:'var(--gray-400)',marginBottom:20,lineHeight:1.6}}>
-              Si ya completaste un entrenamiento hoy, ese registro <strong style={{color:'var(--white)'}}>se mantendrá en el historial</strong> tal como está, vinculado a la rutina anterior. Este cambio solo afecta a los próximos entrenamientos.
+            <p style={{fontSize:14,color:'var(--gray-400)',marginBottom:20,lineHeight:1.5}}>
+              Si ya completaste un entrenamiento hoy, ese registro <strong style={{color:'var(--white)',fontWeight:500}}>se mantendrá en el historial</strong> tal como está, vinculado a la rutina anterior. Este cambio solo afecta a los próximos entrenamientos.
             </p>
             <div style={{display:'flex',gap:10}}>
               <button className="btn btn-secondary" style={{flex:1}} onClick={() => setPendingRoutineSwitch(null)}>Cancelar</button>

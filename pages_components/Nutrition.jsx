@@ -23,6 +23,7 @@ import {
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { workoutService } from '@/services/workouts'
 
@@ -558,6 +559,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
             <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
             <span className="app-logo-text">FITWORK</span>
           </button>
+          <HeaderSyncIndicator />
         </div>
         <div className="app-header-actions">
           <button onClick={() => setShowWeightModal(true)} className="icon-btn" title="Registrar peso">
@@ -579,95 +581,82 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       <PullToRefresh onRefresh={loadData}>
       <main className="main-container">
         {/* Page header minimalista */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
           <div>
-            <p className="dash-eyebrow">CONTROL DE MACROS & DIETA</p>
-            <h1 className="dash-greeting" style={{ margin: 0, fontSize: 'clamp(22px, 4vw, 26px)' }}>Nutrición</h1>
+            <h1 className="page-title" style={{ marginBottom: '4px' }}>Nutrición</h1>
+            <p className="page-subtitle">Control de macros y dieta</p>
           </div>
           {activeMainTab === 'diary' ? (
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
               className="btn btn-sm"
-              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              style={{ borderRadius: '999px' }}
             >
-              <Plus className="w-4 h-4" /> Registrar Comida
+              <Plus className="w-4 h-4" /> Registrar comida
             </button>
           ) : (
             <button
               type="button"
               onClick={() => navigateTo('coach')}
               className="btn btn-sm"
-              style={{ borderRadius: '999px', padding: '8px 16px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              style={{ borderRadius: '999px' }}
             >
-              <Sparkles className="w-4 h-4" /> Pedir Plan IA
+              <Sparkles className="w-4 h-4" /> Pedir plan IA
             </button>
           )}
         </div>
 
         {/* Main Tab Switcher (Pill Segmented Control) */}
-        <div style={{
-          display: 'flex', gap: '6px', marginBottom: '16px', padding: '4px',
-          background: 'var(--surface-subtle)', border: '1px solid var(--border-subtle)',
-          borderRadius: '999px'
-        }}>
+        <div className="pill-segmented">
           <button
             type="button"
             onClick={() => setActiveMainTab('diary')}
-            style={{
-              flex: 1, padding: '9px 14px', fontSize: '12.5px', fontWeight: activeMainTab === 'diary' ? 700 : 500,
-              borderRadius: '999px', border: 'none',
-              cursor: 'pointer', transition: 'all 0.18s ease',
-              background: activeMainTab === 'diary' ? 'var(--gold)' : 'transparent',
-              color: activeMainTab === 'diary' ? 'var(--btn-text)' : 'var(--gray-300)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
-            }}
+            className={`pill-segmented-btn ${activeMainTab === 'diary' ? 'active' : ''}`}
           >
-            <Utensils size={14} /> Diario & Macros
+            <Utensils size={15} style={{ flexShrink: 0 }} />
+            <span>Diario y macros</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveMainTab('plans')}
-            style={{
-              flex: 1, padding: '9px 14px', fontSize: '12.5px', fontWeight: activeMainTab === 'plans' ? 700 : 500,
-              borderRadius: '999px', border: 'none',
-              cursor: 'pointer', transition: 'all 0.18s ease',
-              background: activeMainTab === 'plans' ? 'var(--gold)' : 'transparent',
-              color: activeMainTab === 'plans' ? 'var(--btn-text)' : 'var(--gray-300)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px'
-            }}
+            className={`pill-segmented-btn ${activeMainTab === 'plans' ? 'active' : ''}`}
           >
-            <Sparkles size={14} /> Planes de Dieta IA ({plans.length})
+            <Sparkles size={15} style={{ flexShrink: 0 }} />
+            <span>Planes IA</span>
+            {plans.length > 0 && (
+              <span className="pill-segmented-count">{plans.length}</span>
+            )}
           </button>
         </div>
 
         {activeMainTab === 'plans' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {planSuccessMsg && (
               <div style={{
-                padding: '10px 14px',
+                padding: '12px 14px',
                 background: 'rgba(52, 199, 89, 0.12)',
                 border: '1px solid rgba(52, 199, 89, 0.3)',
                 borderRadius: 'var(--radius-sm)',
                 color: 'var(--green)',
-                fontSize: '12.5px',
-                fontWeight: 600,
+                fontSize: '14px',
+                fontWeight: 500,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px'
               }}>
-                <CheckCircle2 size={15} /> {planSuccessMsg}
+                <CheckCircle2 size={16} /> {planSuccessMsg}
               </div>
             )}
 
             {plans.length === 0 ? (
               <div className="dash-section no-border" style={{ textAlign: 'center', padding: '36px 20px' }}>
                 <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
-                <h3 style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--white)', marginBottom: '6px' }}>
+                <h3 style={{ color: 'var(--white)', marginBottom: '8px' }}>
                   No tienes planes de alimentación guardados
                 </h3>
-                <p style={{ fontSize: '12.5px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.4 }}>
-                  Pídele a FitCoach en el chat una dieta personalizada (ej: <i>"Plan de 2200 kcal para hipertrofia"</i>) y se guardará automáticamente aquí.
+                <p style={{ fontSize: '14px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.45 }}>
+                  Pídele a FitCoach en el chat una dieta personalizada (ej: «Plan de 2200 kcal para hipertrofia») y se guardará automáticamente aquí.
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <button
@@ -1233,8 +1222,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
             {/* Comidas del día */}
             <div className="dash-section">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '18px', fontWeight: 700, letterSpacing: '-0.3px', color: 'var(--white)', margin: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                <h2 style={{ color: 'var(--white)', margin: 0 }}>
                   Comidas del día
                 </h2>
                 <button onClick={() => setShowAddModal(true)} className="btn btn-sm" style={{ borderRadius: '999px' }}>
@@ -1245,17 +1234,17 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
               <div className="dash-split-grid">
                 {mealsByType.map((type) => (
-                  <div key={type.id} style={{ padding: '14px 0', borderBottom: '1px solid var(--card-border)' }}>
-                    <div className="card-title" style={{ fontSize: '14px', marginBottom: '10px' }}>
+                  <div key={type.id} style={{ padding: '16px 0', borderBottom: '1px solid var(--card-border)' }}>
+                    <div className="card-title" style={{ marginBottom: '10px' }}>
                       <span style={{ fontSize: '18px' }}>{type.icon}</span>
-                      {type.name.toUpperCase()}
-                      <span style={{ marginLeft: 'auto', fontSize: '11.5px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', letterSpacing: 0, fontWeight: 500 }}>
+                      {type.name}
+                      <span style={{ marginLeft: 'auto', fontSize: '13px', color: 'var(--gray-400)', fontFamily: 'var(--font)', letterSpacing: 0, fontWeight: 400 }}>
                         {type.meals.length} {type.meals.length === 1 ? 'comida' : 'comidas'}
                       </span>
                     </div>
 
                     {type.meals.length === 0 ? (
-                      <p style={{ color: 'var(--gray-500)', fontSize: '12.5px', padding: '4px 0' }}>
+                      <p style={{ color: 'var(--gray-500)', fontSize: '14px', padding: '4px 0' }}>
                         Sin comidas registradas
                       </p>
                     ) : (
@@ -1450,7 +1439,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         <div className="modal-overlay">
           <div className="modal" style={{ maxWidth: '560px' }}>
             <div className="modal-header">
-              <h2 className="modal-title">AGREGAR COMIDA</h2>
+              <h2 className="modal-title">Agregar comida</h2>
               <button
                 onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
                 className="icon-btn"
@@ -1479,21 +1468,21 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               {/* Alimentos seleccionados */}
               {selectedFoods.length > 0 && (
                 <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
-                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
+                  <p style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500, marginBottom: '12px' }}>
                     Alimentos seleccionados
                   </p>
                   {selectedFoods.map((food, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
                       <div>
-                        <p style={{ fontSize: '14px', color: 'var(--white)' }}>{food.food.name}</p>
-                        <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
+                        <p style={{ fontSize: '15px', color: 'var(--white)' }}>{food.food.name}</p>
+                        <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
                       </div>
                       <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
                         <X className="w-4 h-4" />
                       </button>
                     </div>
                   ))}
-                  <p style={{ fontSize: '13px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
+                  <p style={{ fontSize: '14px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
                     Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
                   </p>
                 </div>
@@ -1502,7 +1491,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               {/* Botón agregar alimento */}
               <button
                 onClick={() => setShowFoodSelector(true)}
-                style={{ width: '100%', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
+                style={{ width: '100%', minHeight: '44px', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
                 onMouseEnter={e => { e.target.style.borderColor = 'var(--gold)'; e.target.style.color = 'var(--gold)' }}
                 onMouseLeave={e => { e.target.style.borderColor = 'var(--gray-600)'; e.target.style.color = 'var(--gray-400)' }}
               >
@@ -1538,7 +1527,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         <div className="modal-overlay" style={{ zIndex: 1300 }}>
           <div className="modal" style={{ maxWidth: '520px' }}>
             <div className="modal-header">
-              <h2 className="modal-title">SELECCIONAR ALIMENTO</h2>
+              <h2 className="modal-title">Seleccionar alimento</h2>
               <button onClick={() => setShowFoodSelector(false)} className="icon-btn">
                 <X className="w-5 h-5" />
               </button>
@@ -1559,7 +1548,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 <Loader2 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
               )}
             </div>
-            <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Database className="w-3 h-3" /> Base local
               {usdaAvailable
                 ? <><span style={{ margin: '0 4px' }}>+</span><Globe className="w-3 h-3" /> USDA (600k+ alimentos)</>
@@ -1601,8 +1590,8 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
                   {usdaResults.length > 0 && (
                     <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)' }}>
-                      <p style={{ fontSize: '12px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        <Globe className="w-3 h-3" /> Resultados USDA — clic para importar
+                      <p style={{ fontSize: '13px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontWeight: 500 }}>
+                        <Globe className="w-3.5 h-3.5" /> Resultados USDA — toca para importar
                       </p>
                       {usdaResults.map((food) => (
                         <USDAFoodItem key={food.fdc_id} food={food} onImport={importUSDAFood} onSelect={addFoodToSelection} />
@@ -1621,7 +1610,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         <div className="modal-overlay">
           <div className="modal" style={{ maxWidth: '380px' }}>
             <div className="modal-header">
-              <h2 className="modal-title">REGISTRAR PESO</h2>
+              <h2 className="modal-title">Registrar peso</h2>
               <button onClick={() => setShowWeightModal(false)} className="icon-btn">
                 <X className="w-5 h-5" />
               </button>

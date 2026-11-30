@@ -47,6 +47,7 @@ import {
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { ConfettiCanvas, WorkoutSummaryModal } from '@/components/CelebrationEffects'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 import ExtraWorkoutModal, { getActivityIcon } from '@/components/ExtraWorkoutModal'
@@ -66,6 +67,7 @@ import {
   getWeeklyRoutineQueue,
   getWorkoutSessionDay,
 } from '@/lib/routineQueue'
+import { getOffsetWeekRange, formatWeekSpanLabel } from '@/lib/weeklySummary'
 
 const MOTIVATIONAL_REST_QUOTES = [
   '¡Muy bien! A por el siguiente ejercicio 💪',
@@ -783,13 +785,22 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
   }
   const getDayOfWeek = date => ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][date.getDay()]
   const getDayLabel = v => DAYS_OF_WEEK.find(d => d.value === v)?.label || v
+  const getCurrentWeekWorkouts = useCallback(() => {
+    if (weekOffset === 0) return workouts
+    const { startDate, endDate } = getWeekRange(new Date())
+    return (allWorkoutsHistory || []).filter(w => {
+      if (!w?.date) return false
+      const d = new Date(w.date)
+      return d >= startDate && d <= endDate
+    })
+  }, [weekOffset, workouts, allWorkoutsHistory])
   const getTodayWorkout = () => {
     const today = new Date()
-    return workouts.find(w => new Date(w.date).toDateString() === today.toDateString() && !isExtraWorkout(w))
+    return getCurrentWeekWorkouts().find(w => new Date(w.date).toDateString() === today.toDateString() && !isExtraWorkout(w))
   }
   const getTodayExtraWorkouts = () => {
     const today = new Date()
-    return workouts.filter(w => new Date(w.date).toDateString() === today.toDateString() && isExtraWorkout(w))
+    return getCurrentWeekWorkouts().filter(w => new Date(w.date).toDateString() === today.toDateString() && isExtraWorkout(w))
   }
 
   // Get the most recent load / reps for an exercise from workout history
@@ -925,7 +936,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
   const getPendingSessionsForToday = useCallback((routine) => {
     if (!routine) return []
-    const queue = getWeeklyRoutineQueue(routine, workouts, weekOffset)
+    const queue = getWeeklyRoutineQueue(routine, getCurrentWeekWorkouts(), 0)
     return queue.queuedSessions.map(qs => ({
       date: qs.date,
       dayName: qs.dayName,
@@ -934,7 +945,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
       count: qs.exerciseCount,
       muscleGroups: getMuscleGroups(qs.plannedExercises)
     }))
-  }, [workouts, exercises, weekOffset])
+  }, [getCurrentWeekWorkouts, exercises])
 
   const handleStartWorkoutClick = (routine) => {
     if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
@@ -2039,6 +2050,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
   }
 
   const getMissedDays = () => {
+    if (weekOffset < 0) return []
     if (!activeRoutineId) return []
     const routine = routines.find(r => r.id === parseInt(activeRoutineId))
     if (!routine) return []
@@ -2162,7 +2174,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         {/* Stats Flat Strip */}
         <div className="training-kpi-strip">
           {[
-            { icon: <Dumbbell size={13} />, label: 'Entrenos', value: stats.totalWorkouts, unit: 'esta semana' },
+            { icon: <Dumbbell size={13} />, label: 'Entrenos', value: stats.totalWorkouts, unit: weekOffset === 0 ? 'esta semana' : weekOffset === -1 ? 'sem. pasada' : 'esa semana' },
             { icon: <Flame size={13} />, label: 'Series', value: stats.totalSets, unit: 'completadas' },
             { icon: <Clock size={13} />, label: 'Tiempo', value: formatDuration(stats.totalDuration), unit: 'activo' },
           ].map((s, i) => (
@@ -2180,23 +2192,24 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
         {/* Iniciar */}
         <div className="dash-section">
           <div className="dash-card-head" style={{ marginBottom: '14px' }}>
-            <div className="card-title" style={{ marginBottom: 0 }}><Play size={15} />INICIAR ENTRENAMIENTO</div>
-            <button className="btn btn-secondary btn-sm" onClick={() => navigateTo('routines')} style={{ padding: '5px 11px', fontSize: '11.5px', borderRadius: '999px' }}>
-              <ChevronLeft size={12} style={{ transform: 'rotate(180deg)' }} />
+            <div className="card-title" style={{ marginBottom: 0 }}><Play size={16} />Iniciar entrenamiento</div>
+            <button className="btn btn-secondary btn-sm" onClick={() => navigateTo('routines')} style={{ borderRadius: '999px' }}>
+              <ChevronLeft size={14} style={{ transform: 'rotate(180deg)' }} />
               Gestionar
             </button>
           </div>
           {routines.length === 0 ? (
-            <div className="empty"><p>Sin rutinas creadas</p><button className="btn" onClick={() => navigateTo('routines')}>CREAR RUTINA</button></div>
+            <div className="empty"><p>Sin rutinas creadas</p><button className="btn" onClick={() => navigateTo('routines')}>Crear rutina</button></div>
           ) : !activeRoutineId ? (
             <div className="empty">
               <p>Sin rutina activa</p>
               <p className="empty-sub">Ve a Rutinas y activa una para esta semana</p>
-              <button className="btn" style={{marginTop:16}} onClick={() => navigateTo('routines')}>SELECCIONAR RUTINA</button>
+              <button className="btn" style={{marginTop:16}} onClick={() => navigateTo('routines')}>Seleccionar rutina</button>
             </div>
           ) : (() => {
             const routine = routines.find(r => r.id === parseInt(activeRoutineId))
             if (!routine) return <div className="empty"><p>Rutina activa no encontrada</p></div>
+            const currentWeekWorkouts = getCurrentWeekWorkouts()
             const today = getDayOfWeek(new Date())
             const todayExList = routine.schedule?.[today] || []
             const cnt = todayExList.length
@@ -2204,10 +2217,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
             const done = !!todayWorkout
             const isRestDay = cnt === 0
             const muscleGroups = getMuscleGroups(todayExList)
-            const motivation = getDayMotivation(workouts.length, isRestDay)
+            const motivation = getDayMotivation(currentWeekWorkouts.length, isRestDay)
             const pendingList = getPendingSessionsForToday(routine)
 
-            const queueStatus = getWeeklyRoutineQueue(routine, workouts, weekOffset)
+            const queueStatus = getWeeklyRoutineQueue(routine, currentWeekWorkouts, 0)
             const completedSessionDay = todayWorkout ? getWorkoutSessionDay(todayWorkout, routine) : null
             const nextQueuedSession = queueStatus.nextQueuedSession
             const todayDisplacedSession = queueStatus.todayDisplacedSession
@@ -2393,7 +2406,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
               const activeRoutine = activeRoutineId ? routines.find(r => r.id === parseInt(activeRoutineId)) : null
               const todayWorkout = getTodayWorkout()
               if (!activeRoutine || !todayWorkout) return null
-              const queueStatus = getWeeklyRoutineQueue(activeRoutine, workouts, weekOffset)
+              const queueStatus = getWeeklyRoutineQueue(activeRoutine, getCurrentWeekWorkouts(), 0)
               const nextQueuedSession = queueStatus?.nextQueuedSession
               if (!nextQueuedSession) return null
 
@@ -2506,24 +2519,33 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
         {/* Historial */}
         <div className="dash-section no-border">
-          <div className="dash-card-head" style={{ marginBottom: '10px' }}>
-            <div className="card-title" style={{ marginBottom: 0, fontSize: '14px' }}><Calendar size={15} />HISTORIAL SEMANAL</div>
+          <div className="dash-card-head" style={{ marginBottom: '12px' }}>
+            <div className="card-title" style={{ marginBottom: 0 }}><Calendar size={16} />Historial semanal</div>
             <div className="week-nav">
-              <button onClick={() => setWeekOffset(p => p - 1)}><ChevronLeft size={14} /></button>
-              <span>{weekOffset === 0 ? 'ESTA SEMANA' : `${Math.abs(weekOffset)}w ${weekOffset < 0 ? 'ATRÁS' : 'ADELANTE'}`}</span>
-              <button onClick={() => setWeekOffset(p => p + 1)}><ChevronRight size={14} /></button>
+              <button type="button" onClick={() => setWeekOffset(p => p - 1)} title="Semana anterior"><ChevronLeft size={16} /></button>
+              <span>{weekOffset === 0 ? 'Esta semana' : weekOffset === -1 ? 'Sem. pasada' : `Hace ${Math.abs(weekOffset)} sem.`}</span>
+              <button
+                type="button"
+                onClick={() => setWeekOffset(p => Math.min(0, p + 1))}
+                disabled={weekOffset >= 0}
+                style={weekOffset >= 0 ? { opacity: 0.35, cursor: 'default' } : undefined}
+                title="Semana siguiente"
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           </div>
+
           {(() => {
             const missedDays = getMissedDays()
             const activeRoutine = routines.find(r => r.id === parseInt(activeRoutineId))
-            const queueStatus = activeRoutine ? getWeeklyRoutineQueue(activeRoutine, workouts, weekOffset) : null
+            const queueStatus = activeRoutine && weekOffset === 0 ? getWeeklyRoutineQueue(activeRoutine, workouts, 0) : null
             const displacedToday = queueStatus?.todayDisplacedSession
             const hasAnyContent = workouts.length > 0 || missedDays.length > 0 || (!!displacedToday && !todayProgress)
             return (
               <>
                 {!hasAnyContent ? (
-                  <div className="empty"><p>Sin entrenamientos esta semana</p></div>
+                  <div className="empty"><p>{weekOffset === 0 ? 'Sin entrenamientos esta semana' : 'Sin entrenamientos registrados esa semana'}</p></div>
                 ) : (
                   <div>
                     {workouts.map(w => {
@@ -2666,6 +2688,25 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                   </div>
                 )}
               </>
+            )
+          })()}
+
+          {(() => {
+            const { startDate, endDate } = getOffsetWeekRange(weekOffset)
+            const spanLabel = formatWeekSpanLabel(startDate, endDate).replace('Semana del ', '')
+            return (
+              <button
+                type="button"
+                onClick={() => navigateTo('weekly_summary', { weekOffset })}
+                className="card-cta"
+                style={{ marginTop: 14 }}
+              >
+                <Trophy size={15} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  Ver resumen semanal · <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}>{spanLabel}</span>
+                </span>
+                <ChevronRight size={16} style={{ marginLeft: 'auto', color: 'var(--gray-500)' }} />
+              </button>
             )
           })()}
         </div>
@@ -3234,10 +3275,10 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                     <Clock size={18} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: 'var(--white)' }}>
-                      Ajustar Duración
+                    <h3 style={{ margin: 0, color: 'var(--white)' }}>
+                      Ajustar duración
                     </h3>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
                       Corrige los minutos de este entrenamiento
                     </div>
                   </div>
@@ -5078,7 +5119,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
           <div className="modal-overlay" onClick={() => setShowRpeGuide(false)}>
             <div className="modal" style={{maxWidth:320}} onClick={e => e.stopPropagation()}>
               <div className="modal-header">
-                <h2 className="modal-title">ESCALA RPE</h2>
+                <h2 className="modal-title">Escala RPE</h2>
                 <button type="button" onClick={() => setShowRpeGuide(false)} className="icon-btn"><X size={16}/></button>
               </div>
               <p style={{fontSize:13,color:'var(--gray-400)',marginBottom:16}}>
@@ -5355,6 +5396,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
               <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
               <span className="app-logo-text">FITWORK</span>
             </button>
+            <HeaderSyncIndicator />
           </div>
           <div className="app-header-actions">
             <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
@@ -5374,9 +5416,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
       <main className="main-container" style={view === 'active' ? { paddingTop: 0 } : undefined}>
         {view === 'list' && (
-          <div style={{ marginBottom: '18px' }}>
-            <p className="dash-eyebrow">TRAINING HUB</p>
-            <h1 className="dash-greeting">Entrenamientos</h1>
+          <div style={{ marginBottom: '20px' }}>
+            <h1 className="page-title" style={{ marginBottom: '4px' }}>Entrenamientos</h1>
+            <p className="page-subtitle">Sesiones activas e historial semanal</p>
           </div>
         )}
 

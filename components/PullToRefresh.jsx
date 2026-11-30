@@ -103,53 +103,50 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
   }, [disabled])
 
   const progress = Math.min(pullDistance / THRESHOLD, 1)
-  const visible = !disabled && (pullDistance > 10 || refreshing)
-  const label = refreshing ? 'ACTUALIZANDO...' : progress >= 1 ? 'SUELTA PARA ACTUALIZAR' : 'JALANDO...'
+  const visible = !disabled && pullDistance > 10
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(
+      new CustomEvent('fitwork-sync-status', { detail: { syncing: refreshing } })
+    )
+  }, [refreshing])
 
   return (
     <div ref={containerRef}>
       {visible && (
         <div
           aria-live="polite"
-          aria-label={refreshing ? 'Actualizando' : 'Suelta para actualizar'}
+          aria-label="Suelta para actualizar"
           style={{
             position: 'fixed',
-            top: 'calc(68px + env(safe-area-inset-top, 0px))',
+            top: `calc(64px + env(safe-area-inset-top, 0px) + ${Math.round(progress * 12)}px)`,
             left: '50%',
             transform: 'translateX(-50%)',
             zIndex: 200,
+            width: '34px',
+            height: '34px',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            background: 'var(--gray-800)',
-            border: '1px solid var(--gray-700)',
-            borderRadius: '24px',
-            padding: '7px 14px 7px 10px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.6)',
-            opacity: refreshing ? 1 : progress,
-            transition: 'opacity 0.1s',
+            justifyContent: 'center',
+            background: 'var(--gray-900)',
+            border: '1px solid var(--card-border)',
+            borderRadius: '50%',
+            boxShadow: '0 4px 16px rgba(0,0,0,0.28)',
+            opacity: progress,
+            transition: 'opacity 0.12s ease',
             pointerEvents: 'none',
-            whiteSpace: 'nowrap',
           }}
         >
           <Loader2
             style={{
-              color: 'var(--gold)',
+              color: 'var(--gray-300)',
               width: 16,
               height: 16,
               flexShrink: 0,
-              animation: refreshing ? 'spin 0.8s linear infinite' : 'none',
-              transform: refreshing ? 'none' : `rotate(${progress * 270}deg)`,
+              transform: `rotate(${progress * 270}deg)`,
             }}
           />
-          <span style={{
-            fontSize: '11px',
-            color: 'var(--gray-300)',
-            fontFamily: 'var(--font-display)',
-            letterSpacing: '0.8px',
-          }}>
-            {label}
-          </span>
         </div>
       )}
       {children}

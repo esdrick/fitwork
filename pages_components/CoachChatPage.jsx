@@ -393,7 +393,7 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
   )
 }
 
-export default function CoachChatPage({ navigateTo }) {
+export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', initialPrompt = '', onClearInitialPrompt }) {
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -406,17 +406,21 @@ export default function CoachChatPage({ navigateTo }) {
 
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
+  const sentInitialPromptRef = useRef(false)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading, insightLoading])
 
   useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
+    if (!initialPrompt) {
+      inputRef.current?.focus()
+    }
+  }, [initialPrompt])
 
   // Cargar historial de conversaciones y conversación activa inicial (Híbrido API + LocalStorage)
   useEffect(() => {
+    const hasIncomingPrompt = Boolean(initialPrompt && initialPrompt.trim())
     const loadConversations = async () => {
       // 1. Cargar desde LocalStorage para respuesta inmediata
       let localConvs = []
@@ -430,7 +434,7 @@ export default function CoachChatPage({ navigateTo }) {
         }
       } catch {}
 
-      const savedId = localStorage.getItem('fitcoach_active_conv_id')
+      const savedId = hasIncomingPrompt ? null : localStorage.getItem('fitcoach_active_conv_id')
       if (savedId) {
         try {
           const rawActiveMsgs = localStorage.getItem(`fitcoach_conv_${savedId}`)
@@ -469,6 +473,44 @@ export default function CoachChatPage({ navigateTo }) {
     }
     loadConversations()
   }, [])
+
+  // Auto-enviar consulta contextual (p. ej. desde Resumen Semanal)
+  useEffect(() => {
+    const promptText = (initialPrompt || '').trim()
+    if (!promptText || sentInitialPromptRef.current) return
+    sentInitialPromptRef.current = true
+    onClearInitialPrompt?.()
+
+    localStorage.removeItem('fitcoach_active_conv_id')
+    setActiveConvId(null)
+    const userMsg = { role: 'user', content: promptText }
+    const newMessages = [WELCOME_MESSAGE, userMsg]
+    setMessages(newMessages)
+    setLoading(true)
+
+    coachService
+      .chat(promptText, [], null)
+      .then(({ response, actions, conversation_id }) => {
+        const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
+        setMessages(finalMessages)
+        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
+          }
+        }
+        if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
+          cacheRemove('routines_raw')
+          cacheRemove('exercises')
+        }
+        const effectiveId = conversation_id || Date.now()
+        updateConversationStateAndCache(effectiveId, finalMessages, 'Resumen semanal')
+        coachService.getConversations().then(setConversations).catch(() => {})
+      })
+      .catch(() => {
+        setMessages((prev) => [...prev, { role: 'assistant', content: '❌ Error de conexión con el servidor. Intenta de nuevo.', isError: true }])
+      })
+      .finally(() => setLoading(false))
+  }, [initialPrompt])
 
   // Soporte para visualViewport en iOS / Móvil
   useEffect(() => {
@@ -743,7 +785,7 @@ export default function CoachChatPage({ navigateTo }) {
           zIndex: 10,
         }}>
           <button
-            onClick={() => navigateTo('dashboard')}
+            onClick={() => navigateTo(previousPage || 'dashboard')}
             style={{
               background: 'var(--gray-800)',
               border: 'none', color: 'var(--white)',

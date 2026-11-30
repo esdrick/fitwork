@@ -187,7 +187,7 @@ function EditModal({ user, latestWeight, onClose, onSave, onDelete }) {
       <div className="modal" style={{ maxWidth: '440px' }}>
         {/* Header */}
         <div className="modal-header">
-          <span className="modal-title">EDITAR CUENTA</span>
+          <span className="modal-title">Editar cuenta</span>
           <button onClick={() => onClose(false)} className="action-icon">
             <X className="w-5 h-5" />
           </button>
@@ -466,13 +466,12 @@ export default function Profile({ navigateTo, onLogout, previousPage }) {
       </header>
 
       <main className="main-container">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
           <div>
-            <p className="dash-eyebrow">CUENTA</p>
-            <h1 className="page-title" style={{ marginBottom: '2px' }}>Mi Perfil</h1>
+            <h1 className="page-title" style={{ marginBottom: '4px' }}>Mi Perfil</h1>
             <p className="page-subtitle">Información de tu cuenta</p>
           </div>
-          <button onClick={() => setModalOpen(true)} className="btn btn-secondary btn-sm" style={{ borderRadius: '999px', padding: '7px 14px' }}>
+          <button onClick={() => setModalOpen(true)} className="btn btn-secondary btn-sm" style={{ borderRadius: '999px' }}>
             <Edit2 className="w-4 h-4" />
             Editar
           </button>

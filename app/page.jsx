@@ -13,6 +13,7 @@ import Profile from '@/pages_components/Profile'
 import Wellness from '@/pages_components/Wellness'
 import MuscleProgress from '@/pages_components/MuscleProgress'
 import CoachChatPage from '@/pages_components/CoachChatPage'
+import WeeklySummary from '@/pages_components/WeeklySummary'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
 import { Dumbbell, Home, Calendar, Apple, Sparkles, Database, RefreshCw, LogOut, ShieldAlert } from 'lucide-react'
@@ -235,8 +236,8 @@ function ResetPasswordPage() {
       <div className="card" style={{ width: '100%', maxWidth: '420px' }}>
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <Dumbbell style={{ width: '32px', height: '32px', color: 'var(--gold)', marginBottom: '12px' }} />
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '4px', color: 'var(--white)' }}>NUEVA CONTRASEÑA</div>
-          <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginTop: '6px' }}>Elige una contraseña segura</p>
+          <h2 style={{ color: 'var(--white)', marginBottom: '6px' }}>Nueva contraseña</h2>
+          <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)' }}>Elige una contraseña segura</p>
         </div>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
@@ -332,6 +333,9 @@ export default function MainPage() {
   const [currentPage, setCurrentPage] = useState('dashboard')
   const [previousPage, setPreviousPage] = useState('dashboard')
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
+  const [summaryWeekOffset, setSummaryWeekOffset] = useState(0)
+  const [summaryOriginPage, setSummaryOriginPage] = useState('dashboard')
+  const [coachInitialPrompt, setCoachInitialPrompt] = useState('')
 
   // Desactivar restauración automática de scroll del navegador para evitar que recuerde posiciones desfasadas
   useEffect(() => {
@@ -357,7 +361,18 @@ export default function MainPage() {
     }
   }, [currentPage])
 
-  const navigateTo = (page) => {
+  const navigateTo = (page, options = {}) => {
+    if (page === 'weekly_summary') {
+      if (options?.weekOffset !== undefined) {
+        setSummaryWeekOffset(Math.min(0, Number(options.weekOffset) || 0))
+      }
+      if (currentPage !== 'weekly_summary' && currentPage !== 'coach') {
+        setSummaryOriginPage(currentPage)
+      }
+    }
+    if (options?.coachPrompt) {
+      setCoachInitialPrompt(options.coachPrompt)
+    }
     setPreviousPage(currentPage)
     setCurrentPage(page)
     setIsWorkoutActive(false)
@@ -411,11 +426,33 @@ export default function MainPage() {
     case 'muscle_map':
       page = <MuscleProgress navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
       break
+    case 'weekly_summary':
+      page = (
+        <WeeklySummary
+          navigateTo={navigateTo}
+          onLogout={logout}
+          previousPage={summaryOriginPage}
+          initialWeekOffset={summaryWeekOffset}
+          onWeekOffsetChange={setSummaryWeekOffset}
+          onAskCoach={(prompt, wkOffset) => {
+            setSummaryWeekOffset(Math.min(0, Number(wkOffset) || 0))
+            navigateTo('coach', { coachPrompt: prompt })
+          }}
+        />
+      )
+      break
     case 'profile':
       page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
       break
     case 'coach':
-      page = <CoachChatPage navigateTo={navigateTo} previousPage={previousPage} />
+      page = (
+        <CoachChatPage
+          navigateTo={navigateTo}
+          previousPage={previousPage}
+          initialPrompt={coachInitialPrompt}
+          onClearInitialPrompt={() => setCoachInitialPrompt('')}
+        />
+      )
       break
     case 'dashboard':
     default:
@@ -425,7 +462,12 @@ export default function MainPage() {
   return (
     <>
       {page}
-      {currentPage !== 'coach' && !isWorkoutActive && <BottomNavBar currentTab={currentPage} navigateTo={navigateTo} />}
+      {currentPage !== 'coach' && !isWorkoutActive && (
+        <BottomNavBar
+          currentTab={currentPage === 'weekly_summary' ? summaryOriginPage : currentPage}
+          navigateTo={navigateTo}
+        />
+      )}
       <OfflineBanner />
     </>
   )

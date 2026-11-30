@@ -239,7 +239,7 @@ export function ExerciseCompletionToast({
           </div>
 
           {/* Title & Exercise Name */}
-          <h3 style={{ fontSize: '17px', fontWeight: 800, color: 'var(--white)', marginBottom: '4px', lineHeight: 1.3 }}>
+          <h3 style={{ color: 'var(--white)', marginBottom: '4px' }}>
             {completedExerciseName}
           </h3>
 

@@ -488,9 +488,8 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
       <PullToRefresh onRefresh={loadData}>
         <main className="main-container">
           {/* Título de la página */}
-          <div style={{ marginBottom: '16px' }}>
-            <p className="dash-eyebrow">ANATOMÍA Y CARGA</p>
-            <h1 className="page-title" style={{ fontSize: 'clamp(22px, 4vw, 26px)', margin: '0 0 2px' }}>
+          <div style={{ marginBottom: '20px' }}>
+            <h1 className="page-title" style={{ margin: '0 0 4px' }}>
               Mapa Muscular
             </h1>
             <p className="page-subtitle">Activación, volumen y récords por grupo muscular</p>

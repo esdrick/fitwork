@@ -130,8 +130,8 @@ export default function Onboarding() {
         }}>
           <Dumbbell style={{ width: '24px', height: '24px', color: 'var(--gold)' }} />
         </div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '20px', letterSpacing: '4px', color: 'var(--white)' }}>
-          FITWORK
+        <div style={{ fontFamily: 'var(--font)', fontSize: '20px', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--white)' }}>
+          FitWork
         </div>
       </div>
 
@@ -141,10 +141,10 @@ export default function Onboarding() {
         {/* ── PASO 0: PERFIL ── */}
         {step === 0 && (
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '2px', color: 'var(--white)', marginBottom: '6px' }}>
-              BIENVENIDO
+            <h2 style={{ color: 'var(--white)', marginBottom: '6px' }}>
+              Bienvenido
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.45 }}>
               Vamos a configurar tu perfil en 3 pasos. Puedes saltarte lo que quieras y cambiarlo después.
             </p>
 
@@ -216,10 +216,10 @@ export default function Onboarding() {
         {/* ── PASO 1: CUERPO ── */}
         {step === 1 && (
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '2px', color: 'var(--white)', marginBottom: '6px' }}>
-              TU CUERPO
+            <h2 style={{ color: 'var(--white)', marginBottom: '6px' }}>
+              Tu cuerpo
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.45 }}>
               Estos datos ayudan a calcular tus métricas y seguir tu progreso.
             </p>
 
@@ -258,7 +258,7 @@ export default function Onboarding() {
                   value={cuerpo.weight_kg}
                   onChange={e => setCuerpo(p => ({ ...p, weight_kg: e.target.value }))}
                 />
-                <p style={{ fontSize: '11px', color: 'var(--gray-600)', marginTop: '3px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-500)', marginTop: '4px' }}>
                   Se usará como punto de partida en tu historial de peso
                 </p>
               </div>
@@ -268,7 +268,7 @@ export default function Onboarding() {
               <button onClick={() => setStep(2)} className="btn" style={{ flex: 1 }}>
                 Siguiente <ChevronRight className="w-4 h-4" />
               </button>
-              <button onClick={() => setStep(2)} className="btn-secondary" style={{ fontSize: '12px', padding: '0 14px' }}>
+              <button onClick={() => setStep(2)} className="btn-secondary" style={{ padding: '0 16px' }}>
                 Saltar
               </button>
             </div>
@@ -278,10 +278,10 @@ export default function Onboarding() {
         {/* ── PASO 2: METAS ── */}
         {step === 2 && (
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '22px', letterSpacing: '2px', color: 'var(--white)', marginBottom: '6px' }}>
-              TUS METAS
+            <h2 style={{ color: 'var(--white)', marginBottom: '6px' }}>
+              Tus metas
             </h2>
-            <p style={{ fontSize: '13px', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)', marginBottom: '28px', lineHeight: 1.45 }}>
               Objetivos diarios de nutrición. Los valores por defecto son un buen punto de partida.
             </p>
 
