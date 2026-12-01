@@ -162,7 +162,6 @@ export default function WeeklySummary({
 
   const { startDate, endDate } = useMemo(() => getOffsetWeekRange(weekOffset), [weekOffset])
   const weekSpanLabel = useMemo(() => formatWeekSpanLabel(startDate, endDate), [startDate, endDate])
-  const shortSpanLabel = useMemo(() => weekSpanLabel.replace('Semana del ', ''), [weekSpanLabel])
 
   const weekWorkouts = useMemo(() => {
     return (allWorkouts || []).filter((w) => {
@@ -262,74 +261,104 @@ export default function WeeklySummary({
 
       <PullToRefresh onRefresh={() => loadData(true)}>
         <main className="main-container" style={{ paddingBottom: 105 }}>
-          {/* Cabecera compacta + selector plano de semana (.week-nav nativo) */}
+          {/* Cabecera limpia */}
           <div
             style={{
               display: 'flex',
-              alignItems: 'center',
+              alignItems: 'baseline',
               justifyContent: 'space-between',
               gap: 12,
-              paddingBottom: 14,
-              borderBottom: '1px solid var(--card-border)',
-              flexWrap: 'wrap',
+              marginBottom: 14,
             }}
           >
-            <div style={{ minWidth: 0 }}>
+            <div>
               <h1 className="page-title" style={{ margin: 0 }}>
                 Resumen semanal
               </h1>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 3, fontSize: 13, color: 'var(--gray-400)' }}>
-                <span>{weekSpanLabel}</span>
-                <span>·</span>
-                <span style={{ color: weekOffset === 0 ? 'var(--green)' : 'var(--gray-500)' }}>
-                  {weekOffset === 0 ? 'En curso' : 'Cerrada'}
+              <p className="page-subtitle" style={{ margin: '3px 0 0' }}>
+                Balance de adherencia, carga e impacto físico
+              </p>
+            </div>
+            {weekOffset < 0 && (
+              <button
+                type="button"
+                onClick={() => changeWeek(0)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '4px 0',
+                  color: 'var(--gold)',
+                  fontSize: 13,
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                Ir a hoy
+              </button>
+            )}
+          </div>
+
+          {/* Barra de fechas de ancho completo debajo del título */}
+          <div
+            className="week-nav"
+            style={{
+              width: '100%',
+              justifyContent: 'space-between',
+              padding: '10px 0 14px',
+              borderTop: '1px solid var(--card-border)',
+              borderBottom: '1px solid var(--card-border)',
+              marginBottom: 4,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => changeWeek(weekOffset - 1)}
+              aria-label="Semana anterior"
+              title="Semana anterior"
+            >
+              <ChevronLeft size={17} />
+            </button>
+
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 8px' }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--white)', lineHeight: 1.25 }}>
+                {weekSpanLabel}
+              </div>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  fontSize: 12,
+                  color: weekOffset === 0 ? 'var(--green)' : 'var(--gray-500)',
+                  marginTop: 2,
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    background: weekOffset === 0 ? 'var(--green)' : 'var(--gray-500)',
+                  }}
+                />
+                <span>
+                  {weekOffset === 0 ? 'En curso' : `Cerrada · ${summary.weekTitle.toLowerCase()}`}
                 </span>
-                {weekOffset < 0 && (
-                  <>
-                    <span>·</span>
-                    <button
-                      type="button"
-                      onClick={() => changeWeek(0)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: 0,
-                        color: 'var(--gold)',
-                        fontSize: 13,
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Hoy
-                    </button>
-                  </>
-                )}
               </div>
             </div>
 
-            <div className="week-nav">
-              <button
-                type="button"
-                onClick={() => changeWeek(weekOffset - 1)}
-                aria-label="Semana anterior"
-                title="Semana anterior"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <span style={{ minWidth: 92, textAlign: 'center', color: 'var(--white)', fontWeight: 500 }}>
-                {shortSpanLabel}
-              </span>
-              <button
-                type="button"
-                onClick={() => changeWeek(weekOffset + 1)}
-                disabled={weekOffset >= 0}
-                aria-label="Semana siguiente"
-                title={weekOffset >= 0 ? 'No se puede filtrar semanas futuras' : 'Semana siguiente'}
-                style={weekOffset >= 0 ? { opacity: 0.3, cursor: 'default', pointerEvents: 'none' } : undefined}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => changeWeek(weekOffset + 1)}
+              disabled={weekOffset >= 0}
+              aria-label="Semana siguiente"
+              title={weekOffset >= 0 ? 'No se puede filtrar semanas futuras' : 'Semana siguiente'}
+              style={weekOffset >= 0 ? { opacity: 0.3, cursor: 'default', pointerEvents: 'none' } : undefined}
+            >
+              <ChevronRight size={17} />
+            </button>
           </div>
 
           {loading ? (

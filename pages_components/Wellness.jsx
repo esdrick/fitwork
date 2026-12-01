@@ -664,7 +664,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
             )}
 
-            {/* TARJETA DE PREPARACIÓN + AUTORREGULACIÓN */}
+            {/* SECCIÓN PLANA: PREPARACIÓN + AUTORREGULACIÓN */}
             {recovery && (() => {
               const score = Math.round(recovery.index || 0)
               const autoReg = score >= 75
@@ -673,7 +673,6 @@ export default function Wellness({ navigateTo, onLogout }) {
                     headline: 'Día ideal para subir +2.5 kg o buscar +1 repetición (RPE 8–9)',
                     detail: 'Tu descanso y balance muscular están en zona óptima. Aprovecha esta ventana para tus levantamientos principales.',
                     accent: 'var(--green)',
-                    bg: 'rgba(46, 204, 113, 0.08)',
                     border: 'rgba(46, 204, 113, 0.28)'
                   }
                 : score >= 50
@@ -682,7 +681,6 @@ export default function Wellness({ navigateTo, onLogout }) {
                     headline: 'Mantén tus pesos actuales y deja 2 repeticiones en recámara (RPE 7–8)',
                     detail: 'Recuperación moderada. Cumple el volumen programado hoy cuidando la técnica sin forzar el fallo.',
                     accent: 'var(--gold)',
-                    bg: 'rgba(var(--gold-rgb), 0.08)',
                     border: 'var(--gold-border)'
                   }
                 : {
@@ -690,12 +688,11 @@ export default function Wellness({ navigateTo, onLogout }) {
                     headline: 'Reduce 1 serie por ejercicio o baja 10% la carga hoy (RPE 6–7)',
                     detail: 'Se detecta fatiga acumulada o déficit de sueño. Una sesión suave hoy protegerá tus articulaciones y acelerará tu recuperación.',
                     accent: 'var(--red)',
-                    bg: 'rgba(231, 76, 60, 0.08)',
                     border: 'rgba(231, 76, 60, 0.3)'
                   }
 
               return (
-                <div className="card">
+                <div className="dash-section no-border">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
                     <div className="card-title" style={{ margin: 0 }}>
                       <Activity size={18} style={{ color: recoveryColor, flexShrink: 0 }} />
@@ -713,8 +710,8 @@ export default function Wellness({ navigateTo, onLogout }) {
                     </span>
                   </div>
 
-                  {/* Score Ring + Headline limpio sin amontonarse */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+                  {/* Score Ring + Headline limpio */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 18 }}>
                     <div style={{ position: 'relative', width: 76, height: 76, flexShrink: 0 }}>
                       <ScoreRing value={recovery.index} size={76} color={recoveryColor} />
                       <div style={{
@@ -736,38 +733,39 @@ export default function Wellness({ navigateTo, onLogout }) {
                     </div>
                   </div>
 
-                  {/* Grid 2x2 de métricas a ancho completo (nunca se monta en móvil) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
-                    <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-sm)', padding: '12px' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>Descanso (7d)</div>
-                      <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--white)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{recovery.rest_days_last_7} días libres</div>
+                  {/* Tira plana de métricas con líneas divisorias (estilo Twitter/iOS, sin cajas) */}
+                  <div className="bento-kpi-grid" style={{ borderTop: '1px solid var(--card-border)', marginBottom: 20 }}>
+                    <div className="bento-kpi-tile">
+                      <div className="bento-kpi-top"><span>Descanso (7d)</span></div>
+                      <div className="bento-kpi-val" style={{ fontSize: 18 }}>{recovery.rest_days_last_7} días libres</div>
                     </div>
-                    <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-sm)', padding: '12px' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>Sueño medio</div>
-                      <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--gold)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{recovery.avg_sleep_hours ? `${recovery.avg_sleep_hours}h` : '—'}</div>
+                    <div className="bento-kpi-tile">
+                      <div className="bento-kpi-top"><span>Sueño medio</span></div>
+                      <div className="bento-kpi-val" style={{ fontSize: 18, color: 'var(--gold)' }}>{recovery.avg_sleep_hours ? `${recovery.avg_sleep_hours}h` : '—'}</div>
                     </div>
-                    <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-sm)', padding: '12px' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>Ánimo medio</div>
-                      <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--white)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{recovery.avg_mood ? `${recovery.avg_mood}/5` : '—'}</div>
+                    <div className="bento-kpi-tile">
+                      <div className="bento-kpi-top"><span>Ánimo medio</span></div>
+                      <div className="bento-kpi-val" style={{ fontSize: 18 }}>{recovery.avg_mood ? `${recovery.avg_mood}/5` : '—'}</div>
                     </div>
-                    <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--card-border)', borderRadius: 'var(--radius-sm)', padding: '12px' }}>
-                      <div style={{ fontSize: 12, color: 'var(--gray-400)' }}>Volumen (7d)</div>
-                      <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--white)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{recovery.weekly_volume_kg?.toLocaleString('es-ES') || 0} kg</div>
+                    <div className="bento-kpi-tile">
+                      <div className="bento-kpi-top"><span>Volumen (7d)</span></div>
+                      <div className="bento-kpi-val" style={{ fontSize: 18 }}>{recovery.weekly_volume_kg?.toLocaleString('es-ES') || 0} kg</div>
                     </div>
                   </div>
 
-                  {/* Recomendación detallada + Botones táctiles limpios */}
-                  <div style={{
-                    padding: '14px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: autoReg.bg,
-                    border: `1px solid ${autoReg.border}`,
-                    marginBottom: recovery.breakdown ? 18 : 0
-                  }}>
-                    <p style={{ fontSize: 14, color: 'var(--gray-300)', lineHeight: 1.45, marginBottom: 14 }}>
+                  {/* Nota de autorregulación limpia con acento lateral + Botones táctiles */}
+                  <div style={{ marginBottom: recovery.breakdown ? 22 : 0 }}>
+                    <p style={{
+                      fontSize: 14,
+                      color: 'var(--gray-300)',
+                      lineHeight: 1.45,
+                      paddingLeft: 12,
+                      borderLeft: `2px solid ${autoReg.accent}`,
+                      marginBottom: 16,
+                    }}>
                       {autoReg.detail}
                     </p>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                       <button
                         type="button"
                         onClick={() => navigateTo('workouts')}
@@ -790,7 +788,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </div>
 
                   {recovery.breakdown && (
-                    <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 16 }}>
+                    <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 18 }}>
                       <div style={{ fontSize: 13, color: 'var(--gray-400)', fontWeight: 500, marginBottom: 12 }}>
                         Desglose de factores
                       </div>
@@ -808,52 +806,50 @@ export default function Wellness({ navigateTo, onLogout }) {
           </div>
         )}
 
-        {/* ─── TAB 2: ANÁLISIS & RECOMENDACIONES SEMANALES ───────────────────── */}
+        {/* ─── TAB 2: ANÁLISIS & RECOMENDACIONES SEMANALES (PLANO, SIN CARDS) ─── */}
         {activeTab === 'insights' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Scorecard de Resumen Semanal */}
-            <div className="card" style={{ padding: '16px 14px' }}>
-              <div className="training-kpi-strip" style={{ borderBottom: 'none' }}>
-                <div className="training-kpi-item" style={{ textAlign: 'center', padding: '4px 6px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
-                    Sueño medio
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--gold)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
-                    {weeklyStats.avgSleep}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>h</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: parseFloat(weeklyStats.avgSleep) >= 7 ? 'var(--green)' : 'var(--gold)', fontWeight: 500, marginTop: 2 }}>
-                    {parseFloat(weeklyStats.avgSleep) >= 7 ? 'Óptimo' : '< 7h'}
-                  </div>
+          <div>
+            {/* Tira plana de Resumen Semanal */}
+            <div className="training-kpi-strip" style={{ borderTop: '1px solid var(--card-border)' }}>
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
+                  Sueño medio
                 </div>
-
-                <div className="training-kpi-item" style={{ textAlign: 'center', padding: '4px 6px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
-                    Ánimo medio
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
-                    {weeklyStats.avgMood}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>/5</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: parseFloat(weeklyStats.avgMood) >= 3.8 ? 'var(--green)' : 'var(--gray-400)', fontWeight: 500, marginTop: 2 }}>
-                    {parseFloat(weeklyStats.avgMood) >= 4 ? 'Alto' : parseFloat(weeklyStats.avgMood) >= 3 ? 'Estable' : 'Bajo'}
-                  </div>
+                <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--gold)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+                  {weeklyStats.avgSleep}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>h</span>
                 </div>
+                <div style={{ fontSize: 12, color: parseFloat(weeklyStats.avgSleep) >= 7 ? 'var(--green)' : 'var(--gold)', fontWeight: 500, marginTop: 2 }}>
+                  {parseFloat(weeklyStats.avgSleep) >= 7 ? 'Óptimo' : '< 7h'}
+                </div>
+              </div>
 
-                <div className="training-kpi-item" style={{ textAlign: 'center', padding: '4px 6px' }}>
-                  <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
-                    Registros
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
-                    {weeklyStats.loggedDaysCount}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>/7</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 500, marginTop: 2 }}>
-                    {weeklyStats.loggedDaysCount >= 5 ? 'Constante' : 'Diario'}
-                  </div>
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
+                  Ánimo medio
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+                  {weeklyStats.avgMood}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>/5</span>
+                </div>
+                <div style={{ fontSize: 12, color: parseFloat(weeklyStats.avgMood) >= 3.8 ? 'var(--green)' : 'var(--gray-400)', fontWeight: 500, marginTop: 2 }}>
+                  {parseFloat(weeklyStats.avgMood) >= 4 ? 'Alto' : parseFloat(weeklyStats.avgMood) >= 3 ? 'Estable' : 'Bajo'}
+                </div>
+              </div>
+
+              <div className="training-kpi-item" style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: 12, fontWeight: 400, color: 'var(--gray-400)' }}>
+                  Registros
+                </div>
+                <div style={{ fontSize: 22, fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
+                  {weeklyStats.loggedDaysCount}<span style={{ fontSize: 13, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 2 }}>/7</span>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 500, marginTop: 2 }}>
+                  {weeklyStats.loggedDaysCount >= 5 ? 'Constante' : 'Diario'}
                 </div>
               </div>
             </div>
 
             {/* Distribución de Estado de Ánimo */}
-            <div className="card">
+            <div className="dash-section">
               <div className="card-title" style={{ marginBottom: 16 }}>
                 <Heart size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                 <span>Distribución de ánimo (7 días)</span>
@@ -876,9 +872,9 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
             </div>
 
-            {/* Recomendaciones Inteligentes Basadas en Datos */}
-            <div className="card">
-              <div className="card-title" style={{ marginBottom: 16 }}>
+            {/* Recomendaciones Semanales (filas limpias con divisores, sin cajas) */}
+            <div className="dash-section no-border">
+              <div className="card-title" style={{ marginBottom: 12 }}>
                 <Sparkles size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                 <span>Recomendaciones semanales</span>
               </div>
@@ -887,14 +883,14 @@ export default function Wellness({ navigateTo, onLogout }) {
                 const insights = getWeeklyInsights(todayLog, recovery, fullHistory)
                 if (!insights.length) {
                   return (
-                    <p style={{ padding: '12px 4px', textAlign: 'center', color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.45 }}>
+                    <p style={{ padding: '12px 0', color: 'var(--gray-400)', fontSize: 14, lineHeight: 1.45 }}>
                       Continúa registrando tus horas de sueño y estado de ánimo durante 3–4 días para generar recomendaciones personalizadas.
                     </p>
                   )
                 }
 
                 return (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {insights.map((item, i) => {
                       const Icon = item.icon || Lightbulb
                       const color = item.type === 'success' ? 'var(--green)' : item.type === 'warning' ? 'var(--red)' : 'var(--gold)'
@@ -903,18 +899,15 @@ export default function Wellness({ navigateTo, onLogout }) {
                           display: 'flex',
                           alignItems: 'flex-start',
                           gap: 12,
-                          padding: '14px',
-                          background: 'var(--surface-subtle)',
-                          border: '1px solid var(--card-border)',
-                          borderRadius: 'var(--radius-sm)',
-                          borderLeft: `3px solid ${color}`
+                          padding: '16px 0',
+                          borderBottom: i < insights.length - 1 ? '1px solid var(--card-border)' : 'none',
                         }}>
                           <Icon size={18} style={{ color, flexShrink: 0, marginTop: 2 }} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontSize: 15, fontWeight: 500, color: 'var(--white)', marginBottom: 4 }}>
                               {item.title}
                             </div>
-                            <p style={{ fontSize: 14, color: 'var(--gray-300)', lineHeight: 1.45, margin: 0 }}>
+                            <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
                               {item.message}
                             </p>
                           </div>
@@ -928,12 +921,11 @@ export default function Wellness({ navigateTo, onLogout }) {
           </div>
         )}
 
-        {/* ─── TAB 3: HISTORIAL MOOD & SUEÑO DÍA A DÍA ────────────────────────── */}
+        {/* ─── TAB 3: HISTORIAL MOOD & SUEÑO DÍA A DÍA (PLANO, SIN CARDS) ─────── */}
         {activeTab === 'history' && (() => {
           const chartSlice = fullHistory.slice(-30)
           const logsMap = Object.fromEntries(fullHistory.map(d => [d.date, d]))
 
-          // Racha actual (días seguidos con registro desde hoy o ayer)
           let streak = 0
           const rev = fullHistory.slice().reverse()
           for (let i = 0; i < rev.length; i++) {
@@ -962,7 +954,6 @@ export default function Wellness({ navigateTo, onLogout }) {
                 ? { label: 'Estable', color: 'var(--gold)', bg: 'var(--gold-tint)', msg: `Vas manteniendo una base constante (${avgMood.toFixed(1)}/5 de ánimo medio). Cuida tus horas de sueño.` }
                 : { label: 'Baja · Cuídate', color: 'var(--red)', bg: 'rgba(239, 68, 68, 0.12)', msg: `Tu ánimo medio (${avgMood.toFixed(1)}/5) indica fatiga o estrés. Prioriza descanso y días suaves.` }
 
-          // Calendario mensual
           const year = calendarMonth.getFullYear()
           const month = calendarMonth.getMonth()
           const monthName = calendarMonth.toLocaleDateString('es', { month: 'long', year: 'numeric' })
@@ -987,9 +978,9 @@ export default function Wellness({ navigateTo, onLogout }) {
           const pagedLogs = detailedList.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {/* Resumen de Racha + Selector de Rango Integrado */}
-              <div className="card">
+            <div>
+              {/* Resumen de Racha + Selector de Rango */}
+              <div className="dash-section" style={{ paddingTop: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <Flame size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
@@ -1014,20 +1005,20 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </div>
                 </div>
 
-                <div className="training-kpi-strip" style={{ marginBottom: 14 }}>
-                  <div className="training-kpi-item" style={{ textAlign: 'center', padding: '10px 6px' }}>
+                <div className="training-kpi-strip" style={{ borderTop: '1px solid var(--card-border)', marginBottom: 14 }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
                       {streak}d
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>Racha activa</div>
                   </div>
-                  <div className="training-kpi-item" style={{ textAlign: 'center', padding: '10px 6px' }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
                       {avgMood !== null ? `${moodEmoji[Math.round(avgMood)] || ''} ${avgMood.toFixed(1)}` : '—'}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>Ánimo medio</div>
                   </div>
-                  <div className="training-kpi-item" style={{ textAlign: 'center', padding: '10px 6px' }}>
+                  <div className="training-kpi-item" style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
                       {avgSleep !== null ? `${avgSleep.toFixed(1)}h` : '—'}
                     </div>
@@ -1055,7 +1046,7 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
 
               {/* Gráfica de Barras de Sueño y Mood */}
-              <div className="card">
+              <div className="dash-section">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 16 }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <BarChart3 size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
@@ -1110,13 +1101,13 @@ export default function Wellness({ navigateTo, onLogout }) {
               </div>
 
               {/* Calendario de Estado de Ánimo */}
-              <div className="card">
+              <div className="dash-section">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <Calendar size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
                     <span style={{ textTransform: 'capitalize' }}>{monthName}</span>
                   </div>
-                  <div className="week-nav" style={{ marginRight: '-2px' }}>
+                  <div className="week-nav">
                     <button
                       type="button"
                       onClick={() => setCalendarMonth(new Date(year, month - 1, 1))}
@@ -1247,9 +1238,9 @@ export default function Wellness({ navigateTo, onLogout }) {
                 </div>
               </div>
 
-              {/* Listado Cronológico Paginado */}
-              <div className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+              {/* Listado Cronológico Paginado (filas limpias con divisores, sin cards) */}
+              <div className="dash-section no-border">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <span>Registros detallados ({detailedList.length})</span>
                   </div>
@@ -1265,7 +1256,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                     <div
                       key={day.date}
                       style={{
-                        padding: '12px 0',
+                        padding: '14px 0',
                         borderBottom: idx < pagedLogs.length - 1 ? '1px solid var(--card-border)' : 'none',
                         display: 'flex',
                         alignItems: 'center',
@@ -1306,7 +1297,7 @@ export default function Wellness({ navigateTo, onLogout }) {
                 </div>
 
                 {totalPages > 1 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--card-border)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginTop: 16 }}>
                     <button
                       type="button"
                       className="btn btn-sm btn-secondary"
