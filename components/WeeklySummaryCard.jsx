@@ -19,6 +19,7 @@ import {
   RefreshCw,
   CheckCircle2,
   Target,
+  AlertTriangle,
 } from 'lucide-react'
 import { formatDuration } from '@/services/workouts'
 import { getActivityIcon } from '@/components/ExtraWorkoutModal'
@@ -523,7 +524,7 @@ export default function WeeklySummaryCard({
             >
               <span>
                 {isCurrentWeek
-                  ? `${missedDays.length} ${missedDays.length === 1 ? 'sesión atrasada' : 'sesiones atrasadas'} (${adherence.missedExercisesCount} ejerc.)`
+                  ? `${missedDays.length} ${missedDays.length === 1 ? 'sesión en cola / atrasada' : 'sesiones en cola / atrasadas'} (${adherence.missedExercisesCount} ejerc.)`
                   : `${missedDays.length} ${missedDays.length === 1 ? 'sesión no realizada' : 'sesiones no realizadas'} (${adherence.missedExercisesCount} ejerc. faltantes)`}
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--gold)' }}>
@@ -539,6 +540,9 @@ export default function WeeklySummaryCard({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                       <span style={{ color: 'var(--white)', fontWeight: 500 }}>
                         {md.label}
+                        {md.isDisplacedToday && (
+                          <span style={{ color: 'var(--gold)', fontWeight: 500, fontSize: 11.5 }}> · en cola</span>
+                        )}
                         {md.muscleGroups.length > 0 && (
                           <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}> · {md.muscleGroups.join(', ')}</span>
                         )}
@@ -567,13 +571,13 @@ export default function WeeklySummaryCard({
         )}
       </div>
 
-      {/* 4. Análisis real de desempeño (IA) */}
+      {/* 4. Informe profesional de desempeño (IA) */}
       {(aiLoading || aiAnalysis) && (
         <div className="dash-section" style={{ padding: '18px 0' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
             <div className="card-title" style={{ margin: 0 }}>
               <Sparkles size={15} style={{ color: 'var(--gold)' }} />
-              Análisis real de desempeño
+              Informe de rendimiento
             </div>
             {aiLoading && (
               <span style={{ fontSize: 11.5, color: 'var(--gold)' }}>Analizando datos...</span>
@@ -593,9 +597,9 @@ export default function WeeklySummaryCard({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--white)', marginBottom: 3 }}>
                     <Dumbbell size={13} style={{ color: 'var(--green)' }} />
-                    Fuerza y cargas
+                    Fuerza, volumen y balance
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.55 }}>
                     {aiAnalysis.strengthAnalysis}
                   </p>
                 </div>
@@ -608,9 +612,26 @@ export default function WeeklySummaryCard({
                     <Flame size={13} style={{ color: 'var(--gold)' }} />
                     Cardio y actividades extra
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.55 }}>
                     {aiAnalysis.cardioAnalysis}
                   </p>
+                </div>
+              )}
+
+              {/* Alertas y puntos de mejora */}
+              {Array.isArray(aiAnalysis.risksAndGaps) && aiAnalysis.risksAndGaps.length > 0 && (
+                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                    Alertas y puntos a corregir
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {aiAnalysis.risksAndGaps.map((risk, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--gray-300)', lineHeight: 1.45 }}>
+                        <AlertTriangle size={13} style={{ color: '#F59E0B', flexShrink: 0, marginTop: 2 }} />
+                        <span>{risk}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -618,7 +639,7 @@ export default function WeeklySummaryCard({
               {Array.isArray(aiAnalysis.highlights) && aiAnalysis.highlights.length > 0 && (
                 <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
                   <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                    Puntos clave
+                    Logros y métricas destacadas
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {aiAnalysis.highlights.map((item, idx) => (
@@ -631,11 +652,11 @@ export default function WeeklySummaryCard({
                 </div>
               )}
 
-              {/* Recomendaciones accionables */}
+              {/* Plan de acción */}
               {Array.isArray(aiAnalysis.recommendations) && aiAnalysis.recommendations.length > 0 && (
                 <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
                   <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                    Recomendaciones concretas
+                    Plan de acción
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                     {aiAnalysis.recommendations.map((rec, idx) => (
