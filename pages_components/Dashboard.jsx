@@ -756,8 +756,8 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                   marginTop: 14,
                                   padding: '12px 14px',
                                   borderRadius: 12,
-                                  background: 'linear-gradient(135deg, rgba(var(--gold-rgb), 0.08) 0%, rgba(20,20,20,0.6) 100%)',
-                                  border: '1px solid var(--gold-border)',
+                                  background: 'var(--surface-subtle)',
+                                  border: '1px solid var(--card-border)',
                                   display: 'flex',
                                   flexDirection: 'column',
                                   gap: 8,
@@ -765,14 +765,13 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                       <span style={{
-                                        fontSize: 9.5,
-                                        fontWeight: 700,
+                                        fontSize: 10,
+                                        fontWeight: 600,
                                         padding: '2px 7px',
-                                        borderRadius: 4,
+                                        borderRadius: 999,
                                         background: 'var(--gold-tint)',
                                         color: 'var(--gold)',
-                                        border: '1px solid var(--gold-border)',
-                                        letterSpacing: '0.4px',
+                                        letterSpacing: '0.3px',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: 4,
@@ -780,11 +779,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                         <RotateCcw className="w-2.5 h-2.5" />
                                         EN COLA
                                       </span>
-                                      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--white)' }}>
+                                      <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--white)' }}>
                                         {nextQueuedSession.label}
                                       </span>
                                     </div>
-                                    <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>
+                                    <span style={{ fontSize: 11.5, color: 'var(--gray-400)' }}>
                                       {nextQueuedSession.exerciseCount} ejerc.
                                     </span>
                                   </div>
@@ -797,18 +796,18 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
                                         {preview.map((pe, idx) => (
                                           <span key={idx} style={{
-                                            fontSize: 11,
-                                            padding: '3px 7px',
-                                            borderRadius: 6,
-                                            background: 'var(--surface-subtle)',
+                                            fontSize: 11.5,
+                                            padding: '3px 8px',
+                                            borderRadius: 999,
+                                            background: 'var(--card-bg)',
                                             border: '1px solid var(--card-border)',
-                                            color: 'var(--gray-300)'
+                                            color: 'var(--gray-300)',
                                           }}>
                                             {getExerciseName(pe.exercise_id)}
                                           </span>
                                         ))}
                                         {remainingCount > 0 && (
-                                          <span style={{ fontSize: 10.5, color: 'var(--gray-400)', fontWeight: 600, padding: '2px 4px' }}>
+                                          <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500, padding: '2px 4px' }}>
                                             +{remainingCount} más
                                           </span>
                                         )}
@@ -816,7 +815,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                     )
                                   })()}
 
-                                  <div style={{ fontSize: 11, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                  <div style={{ fontSize: 11.5, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 6, borderTop: '1px solid var(--card-border)' }}>
                                     <Sparkles className="w-3 h-3" style={{ color: 'var(--gold)', flexShrink: 0 }} />
                                     <span>Disponible para tu próxima sesión</span>
                                   </div>
