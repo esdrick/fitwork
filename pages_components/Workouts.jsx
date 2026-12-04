@@ -2421,8 +2421,7 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                     borderColor: 'var(--gold)',
                     padding: '16px',
                     position: 'relative',
-                    margin: 0,
-                    marginBottom: 12
+                    margin: 0
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -2442,15 +2441,12 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
                         style={{
                           color: 'var(--gold)',
                           marginBottom: 4,
-                          fontSize: 13,
-                          fontWeight: 700,
-                          letterSpacing: '0.5px',
-                          textTransform: 'uppercase'
+                          fontSize: 14
                         }}
                       >
                         Sesión en cola
                       </div>
-                      <div className="routine-name" style={{ fontSize: 16, marginBottom: 6, fontWeight: 700 }}>
+                      <div className="routine-name" style={{ fontSize: 16, marginBottom: 6 }}>
                         {activeRoutine.name}
                       </div>
                       <div

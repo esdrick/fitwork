@@ -815,10 +815,6 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                     )
                                   })()}
 
-                                  <div style={{ fontSize: 11.5, color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 6, paddingTop: 6, borderTop: '1px solid var(--card-border)' }}>
-                                    <Sparkles className="w-3 h-3" style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                                    <span>Disponible para tu próxima sesión</span>
-                                  </div>
                                 </div>
                               )}
                             </div>
