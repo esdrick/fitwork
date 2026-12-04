@@ -15,8 +15,13 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
+  Sparkles,
+  RefreshCw,
+  CheckCircle2,
+  Target,
 } from 'lucide-react'
 import { formatDuration } from '@/services/workouts'
+import { getActivityIcon } from '@/components/ExtraWorkoutModal'
 
 const TIER_COLORS = {
   elite: 'var(--green)',
@@ -74,7 +79,12 @@ function ScoreRing({ score = 0, color = 'var(--gold)', size = 58, strokeWidth = 
   )
 }
 
-export default function WeeklySummaryCard({ summary }) {
+export default function WeeklySummaryCard({
+  summary,
+  aiAnalysis = null,
+  aiLoading = false,
+  onRefreshAnalysis = null,
+}) {
   const [showMissedDetails, setShowMissedDetails] = useState(false)
 
   if (!summary) return null
@@ -84,6 +94,7 @@ export default function WeeklySummaryCard({ summary }) {
     isCurrentWeek,
     adherence,
     metrics,
+    cardio,
     deltas,
     verdict,
     pillars,
@@ -95,6 +106,9 @@ export default function WeeklySummaryCard({ summary }) {
   } = summary
 
   const nivelPillar = pillars.find((p) => p.key === 'nivel')
+  const hasCardioOrExtra = Boolean(cardio && cardio.sessionsCount > 0)
+  const displayTitle = aiAnalysis?.headline || verdict.title
+  const displaySummary = aiAnalysis?.summary || verdict.summary
 
   return (
     <div>
@@ -103,15 +117,49 @@ export default function WeeklySummaryCard({ summary }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
           <ScoreRing score={summary.score} color={accent} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-              <span style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: accent,
-                letterSpacing: '0.02em',
-              }}>
-                {verdict.badge}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
+                <span style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: accent,
+                  letterSpacing: '0.02em',
+                }}>
+                  {verdict.badge}
+                </span>
+                {aiAnalysis && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    fontSize: 10.5,
+                    fontWeight: 600,
+                    color: 'var(--gold)',
+                  }}>
+                    <Sparkles size={10} /> IA
+                  </span>
+                )}
+              </div>
+              {typeof onRefreshAnalysis === 'function' && (
+                <button
+                  type="button"
+                  onClick={onRefreshAnalysis}
+                  disabled={aiLoading}
+                  title="Actualizar análisis con IA"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 4,
+                    color: 'var(--gray-500)',
+                    cursor: aiLoading ? 'default' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <RefreshCw size={13} className={aiLoading ? 'animate-spin' : ''} />
+                </button>
+              )}
             </div>
             <h2 style={{
               margin: 0,
@@ -122,29 +170,34 @@ export default function WeeklySummaryCard({ summary }) {
               lineHeight: 1.25,
               letterSpacing: '-0.01em',
             }}>
-              {verdict.title}
+              {displayTitle}
             </h2>
           </div>
         </div>
 
         <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--gray-400)', lineHeight: 1.5 }}>
-          {verdict.summary}
+          {displaySummary}
         </p>
 
         {/* Encabezado sutil del calendario de 7 días */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, fontSize: 12 }}>
           <span style={{ color: 'var(--gray-400)' }}>
             {summary.hasRoutinePlan
-              ? `${adherence.completedSessionsCount} de ${adherence.plannedSessionsCount} sesiones`
+              ? `${adherence.completedSessionsCount} de ${adherence.plannedSessionsCount} sesiones${metrics.extraCount > 0 ? ` · +${metrics.extraCount} extra` : ''}`
               : `${metrics.totalWorkouts} sesión${metrics.totalWorkouts !== 1 ? 'es' : ''}`}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gray-400)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
             </span>
+            {metrics.extraCount > 0 && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} /> Extra
+              </span>
+            )}
             {isCurrentWeek ? (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', opacity: 0.7 }} /> Plan
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', opacity: 0.45 }} /> Plan
               </span>
             ) : (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -173,13 +226,21 @@ export default function WeeklySummaryCard({ summary }) {
                     ? { borderColor: 'rgba(255, 69, 58, 0.35)' }
                     : isCompleted
                       ? { borderColor: 'rgba(48, 209, 88, 0.35)' }
-                      : undefined
+                      : isExtra
+                        ? { borderColor: 'rgba(212, 175, 55, 0.38)' }
+                        : undefined
                 }
               >
                 <p className="calendar-day-label">{d.label.substring(0, 2)}</p>
                 <p className="calendar-day-number">{dayNum}</p>
                 <div className="calendar-dots">
-                  {(isCompleted || isExtra) && <div className="calendar-dot workout" />}
+                  {isCompleted && <div className="calendar-dot workout" />}
+                  {(isExtra || (d.hasExtra && !isExtra)) && (
+                    <div
+                      className="calendar-dot"
+                      style={{ background: 'var(--gold)' }}
+                    />
+                  )}
                   {(isPlannedPending || isOverdue) && <div className="calendar-dot pending" />}
                   {isMissed && (
                     <div
@@ -270,6 +331,95 @@ export default function WeeklySummaryCard({ summary }) {
         </div>
       </div>
 
+      {/* 2.5 Cardio y actividades extra / entrenamientos cortos */}
+      {hasCardioOrExtra && (
+        <div className="dash-section" style={{ padding: '16px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+            <div className="card-title" style={{ margin: 0 }}>
+              <Flame size={15} style={{ color: 'var(--gold)' }} />
+              Cardio y actividades extra
+            </div>
+            <span style={{ fontSize: 12, color: 'var(--gray-400)', fontVariantNumeric: 'tabular-nums' }}>
+              {cardio.sessionsCount} {cardio.sessionsCount === 1 ? 'sesión' : 'sesiones'} · {formatDuration(cardio.totalMinutes)}
+              {deltas.hasPrevData && deltas.cardioMinutesDiff !== null && deltas.cardioMinutesDiff !== 0 && (
+                <span style={{ color: deltas.cardioMinutesDiff > 0 ? 'var(--green)' : 'var(--red)', marginLeft: 5 }}>
+                  ({deltas.cardioMinutesDiff > 0 ? '+' : ''}{deltas.cardioMinutesDiff}m)
+                </span>
+              )}
+            </span>
+          </div>
+
+          {/* Resumen rápido de métricas cardio/extra */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 12.5, color: 'var(--gray-300)', marginBottom: 10 }}>
+            {cardio.totalDistanceKm > 0 && (
+              <span>
+                <strong style={{ color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{cardio.totalDistanceKm} km</strong>
+                {deltas.hasPrevData && deltas.cardioDistanceDiffKm !== null && deltas.cardioDistanceDiffKm !== 0 && (
+                  <span style={{ color: deltas.cardioDistanceDiffKm > 0 ? 'var(--green)' : 'var(--red)', marginLeft: 4, fontSize: 11.5 }}>
+                    ({deltas.cardioDistanceDiffKm > 0 ? '+' : ''}{deltas.cardioDistanceDiffKm} km)
+                  </span>
+                )}
+              </span>
+            )}
+            {cardio.avgPaceFormatted && (
+              <span>
+                Ritmo medio <strong style={{ color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>{cardio.avgPaceFormatted}</strong>
+              </span>
+            )}
+            {cardio.avgSpeedKmh && (
+              <span>
+                Vel. media <strong style={{ color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{cardio.avgSpeedKmh} km/h</strong>
+              </span>
+            )}
+            {cardio.totalCalories > 0 && (
+              <span>
+                <strong style={{ color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{cardio.totalCalories} kcal</strong>
+              </span>
+            )}
+          </div>
+
+          {/* Desglose por tipo de actividad (caminata, bici, HIIT, vídeo, etc.) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {(cardio.byActivity || []).map((act) => (
+              <div
+                key={act.type}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  fontSize: 12.5,
+                  padding: '6px 0',
+                  borderTop: '1px solid var(--card-border)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <span style={{ color: 'var(--gold)', display: 'inline-flex', flexShrink: 0 }}>
+                    {getActivityIcon(act.type, 14)}
+                  </span>
+                  <span style={{ color: 'var(--white)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {act.label}
+                  </span>
+                  <span style={{ fontSize: 11.5, color: 'var(--gray-500)', flexShrink: 0 }}>
+                    {act.count > 1 ? `×${act.count}` : act.dominantIntensityLabel}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gray-400)', fontSize: 12, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                  <span style={{ color: 'var(--white)', fontWeight: 500 }}>{formatDuration(act.minutes)}</span>
+                  {act.distanceKm > 0 && <span>· {act.distanceKm} km</span>}
+                  {act.avgPaceFormatted && (act.type === 'running' || act.type === 'walking') && (
+                    <span style={{ color: 'var(--gold)' }}>· {act.avgPaceFormatted}</span>
+                  )}
+                  {act.avgSpeedKmh && act.type === 'cycling' && (
+                    <span style={{ color: 'var(--gold)' }}>· {act.avgSpeedKmh} km/h</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* 3. Impacto (filas limpias 2x2) + Músculos + Días faltantes desplegables */}
       <div className="dash-section" style={{ padding: '18px 0' }}>
         <div className="card-title" style={{ marginBottom: 12 }}>
@@ -320,8 +470,11 @@ export default function WeeklySummaryCard({ summary }) {
                   color: 'var(--white)',
                 }}
               >
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} />
-                {m.name} <span style={{ color: 'var(--gray-400)', fontVariantNumeric: 'tabular-nums' }}>{m.sets}s</span>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: m.isCardio ? 'var(--gold)' : 'var(--green)' }} />
+                {m.name}{' '}
+                <span style={{ color: 'var(--gray-400)', fontVariantNumeric: 'tabular-nums' }}>
+                  {m.isCardio ? `${m.cardioMinutes || 0}m` : `${m.sets}s`}
+                </span>
               </span>
             ))}
             {musclesMissed.map((m) => (
@@ -413,6 +566,91 @@ export default function WeeklySummaryCard({ summary }) {
           </div>
         )}
       </div>
+
+      {/* 4. Análisis real de desempeño (IA) */}
+      {(aiLoading || aiAnalysis) && (
+        <div className="dash-section" style={{ padding: '18px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+            <div className="card-title" style={{ margin: 0 }}>
+              <Sparkles size={15} style={{ color: 'var(--gold)' }} />
+              Análisis real de desempeño
+            </div>
+            {aiLoading && (
+              <span style={{ fontSize: 11.5, color: 'var(--gold)' }}>Analizando datos...</span>
+            )}
+          </div>
+
+          {aiLoading && !aiAnalysis ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ height: 12, borderRadius: 6, background: 'var(--surface-subtle)', width: '92%' }} />
+              <div style={{ height: 12, borderRadius: 6, background: 'var(--surface-subtle)', width: '78%' }} />
+              <div style={{ height: 12, borderRadius: 6, background: 'var(--surface-subtle)', width: '64%' }} />
+            </div>
+          ) : aiAnalysis ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {/* Desempeño en fuerza */}
+              {aiAnalysis.strengthAnalysis && (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--white)', marginBottom: 3 }}>
+                    <Dumbbell size={13} style={{ color: 'var(--green)' }} />
+                    Fuerza y cargas
+                  </div>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+                    {aiAnalysis.strengthAnalysis}
+                  </p>
+                </div>
+              )}
+
+              {/* Desempeño en cardio y actividades extra */}
+              {aiAnalysis.cardioAnalysis && (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--white)', marginBottom: 3 }}>
+                    <Flame size={13} style={{ color: 'var(--gold)' }} />
+                    Cardio y actividades extra
+                  </div>
+                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+                    {aiAnalysis.cardioAnalysis}
+                  </p>
+                </div>
+              )}
+
+              {/* Hallazgos clave */}
+              {Array.isArray(aiAnalysis.highlights) && aiAnalysis.highlights.length > 0 && (
+                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                    Puntos clave
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {aiAnalysis.highlights.map((item, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--gray-300)', lineHeight: 1.45 }}>
+                        <CheckCircle2 size={13} style={{ color: 'var(--green)', flexShrink: 0, marginTop: 2 }} />
+                        <span>{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Recomendaciones accionables */}
+              {Array.isArray(aiAnalysis.recommendations) && aiAnalysis.recommendations.length > 0 && (
+                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                    Recomendaciones concretas
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                    {aiAnalysis.recommendations.map((rec, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--white)', lineHeight: 1.45 }}>
+                        <Target size={13} style={{ color: 'var(--gold)', flexShrink: 0, marginTop: 2 }} />
+                        <span>{rec}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

@@ -28,6 +28,11 @@ export const coachService = {
     return this.getInsight()
   },
 
+  async getWeeklyAnalysis(weekData) {
+    const response = await api.post('/coach/weekly-analysis', { weekData })
+    return response.data?.analysis || null
+  },
+
   async getConversations() {
     const response = await api.get('/coach/conversations')
     return response.data || []

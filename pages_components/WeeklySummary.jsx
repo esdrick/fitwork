@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { workoutService, formatDate, formatDuration } from '@/services/workouts'
 import { routineService } from '@/services/routines'
 import { exerciseService } from '@/services/exercises'
+import { coachService } from '@/services/coach'
 import { cacheGet, cacheSet } from '@/services/dataCache'
 import PullToRefresh from '@/components/PullToRefresh'
 import WeeklySummaryCard from '@/components/WeeklySummaryCard'
@@ -16,12 +17,15 @@ import {
   getWorkoutDisplayTitle,
   getWorkoutCalories,
   decodeNotesMeta,
+  formatPace,
 } from '@/lib/calories'
 import {
   computeWeeklySummary,
   getOffsetWeekRange,
   formatWeekSpanLabel,
   buildCoachWeeklyPrompt,
+  buildWeeklyAnalysisPayload,
+  getWeeklySummaryFingerprint,
 } from '@/lib/weeklySummary'
 import {
   ArrowLeft,
@@ -183,6 +187,75 @@ export default function WeeklySummary({
     })
   }, [weekOffset, weekWorkouts, allWorkouts, routines, activeRoutineId, exercises, userWeightKg])
 
+  const summaryFingerprint = useMemo(() => getWeeklySummaryFingerprint(summary), [summary])
+  const [aiAnalysis, setAiAnalysis] = useState(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const activeFetchRef = useRef(0)
+
+  const readCachedAnalysis = useCallback((fp) => {
+    if (typeof window === 'undefined' || !fp) return null
+    try {
+      const key = `fitwork_weekly_ai_${user?.id || 'anon'}_${fp}`
+      const raw = localStorage.getItem(key)
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      return parsed && parsed.summary ? parsed : null
+    } catch {
+      return null
+    }
+  }, [user?.id])
+
+  const writeCachedAnalysis = useCallback((fp, data) => {
+    if (typeof window === 'undefined' || !fp || !data) return
+    try {
+      const key = `fitwork_weekly_ai_${user?.id || 'anon'}_${fp}`
+      localStorage.setItem(key, JSON.stringify(data))
+    } catch {}
+  }, [user?.id])
+
+  const fetchWeeklyAiAnalysis = useCallback(async (force = false) => {
+    if (loading) return
+    const hasAnything = (summary?.metrics?.totalWorkouts || 0) > 0 || summary?.hasRoutinePlan
+    if (!hasAnything) {
+      setAiAnalysis(null)
+      setAiLoading(false)
+      return
+    }
+
+    if (!force) {
+      const cached = readCachedAnalysis(summaryFingerprint)
+      if (cached) {
+        setAiAnalysis(cached)
+        setAiLoading(false)
+        return
+      }
+    }
+
+    const reqId = ++activeFetchRef.current
+    setAiLoading(true)
+    if (!force) setAiAnalysis(null)
+
+    try {
+      const payload = buildWeeklyAnalysisPayload(summary)
+      const result = await coachService.getWeeklyAnalysis(payload)
+      if (activeFetchRef.current !== reqId) return
+      if (result) {
+        setAiAnalysis(result)
+        writeCachedAnalysis(summaryFingerprint, result)
+      }
+    } catch {
+      // Mantiene el resumen determinista si la IA no responde
+    } finally {
+      if (activeFetchRef.current === reqId) {
+        setAiLoading(false)
+      }
+    }
+  }, [loading, summary, summaryFingerprint, readCachedAnalysis, writeCachedAnalysis])
+
+  useEffect(() => {
+    fetchWeeklyAiAnalysis(false)
+  }, [summaryFingerprint, loading]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const coachSuggestions = useMemo(() => {
     if (summary.isCurrentWeek) {
       if (summary.adherence.missedSessionsCount > 0) {
@@ -195,7 +268,7 @@ export default function WeeklySummary({
       return [
         'Organizar días restantes',
         'Evaluar mi volumen',
-        'Qué músculo priorizar',
+        'Balance fuerza y cardio',
       ]
     }
 
@@ -223,9 +296,13 @@ export default function WeeklySummary({
     }
   }
 
+  const getExerciseCatalogEntry = (id, embeddedEx) => {
+    if (embeddedEx?.name) return embeddedEx
+    return exercises.find((e) => parseInt(e.id) === parseInt(id)) || null
+  }
+
   const getExerciseName = (id, embeddedEx) => {
-    if (embeddedEx?.name) return embeddedEx.name
-    return exercises.find((e) => parseInt(e.id) === parseInt(id))?.name || 'Ejercicio'
+    return getExerciseCatalogEntry(id, embeddedEx)?.name || 'Ejercicio'
   }
 
   const backTarget =
@@ -368,27 +445,34 @@ export default function WeeklySummary({
           ) : (
             <div>
               {/* Bloques planos del Resumen Semanal */}
-              <WeeklySummaryCard summary={summary} />
+              <WeeklySummaryCard
+                summary={summary}
+                aiAnalysis={aiAnalysis}
+                aiLoading={aiLoading}
+                onRefreshAnalysis={() => fetchWeeklyAiAnalysis(true)}
+              />
 
-              {/* FitCoach IA: nudge plano + .card-cta + pills horizontales */}
+              {/* FitCoach IA: profundizar en el chat + pills horizontales */}
               <div className="dash-section" style={{ padding: '18px 0' }}>
-                <div
-                  onClick={() => handleConsultCoach('')}
-                  className="hero-ai-nudge"
-                  title="Consultar con FitCoach IA"
-                >
-                  <Sparkles className="w-4 h-4" style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                  <span style={{ flex: 1 }}>{summary.verdict.nextStep}</span>
-                </div>
+                {!aiAnalysis && (
+                  <div
+                    onClick={() => handleConsultCoach('')}
+                    className="hero-ai-nudge"
+                    style={{ marginBottom: 12 }}
+                    title="Consultar con FitCoach IA"
+                  >
+                    <Sparkles className="w-4 h-4" style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span style={{ flex: 1 }}>{summary.verdict.nextStep}</span>
+                  </div>
+                )}
 
                 <button
                   type="button"
                   onClick={() => handleConsultCoach('')}
                   className="card-cta"
-                  style={{ marginTop: 12 }}
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Analizar esta semana con FitCoach IA</span>
+                  <span>Profundizar esta semana con FitCoach IA</span>
                   <ChevronRight className="w-4 h-4" style={{ marginLeft: 'auto', color: 'var(--gray-500)' }} />
                 </button>
 
@@ -441,6 +525,14 @@ export default function WeeklySummary({
                       const kcal = getWorkoutCalories(w, userWeightKg)
                       const isExpanded = expandedWorkoutId === w.id
                       const wExList = w.exercises || w.workout_exercises || []
+                      const dist = parseFloat(w.distance_km) || 0
+                      const mins = parseInt(w.duration_minutes) || 0
+                      const paceStr = dist > 0 && mins > 0 && (w.activity_type === 'running' || w.activity_type === 'walking')
+                        ? formatPace(mins / dist)
+                        : null
+                      const speedStr = dist > 0 && mins > 0 && w.activity_type === 'cycling'
+                        ? `${Math.round((dist / (mins / 60)) * 10) / 10} km/h`
+                        : null
 
                       return (
                         <div key={w.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
@@ -458,7 +550,8 @@ export default function WeeklySummary({
                               </div>
                               <div className="workout-meta">
                                 {formatDate(w.date)} · {formatDuration(w.duration_minutes)}
-                                {w.distance_km ? ` · ${w.distance_km} km` : ''}
+                                {dist > 0 ? ` · ${dist} km` : ''}
+                                {paceStr ? ` · ${paceStr}` : speedStr ? ` · ${speedStr}` : ''}
                                 {kcal > 0 ? ` · 🔥 ${kcal} kcal` : ''}
                               </div>
                             </div>
@@ -488,14 +581,21 @@ export default function WeeklySummary({
                             <div style={{ padding: '0 0 12px 52px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                               {wExList.map((we, idx) => {
                                 const sets = we.sets || we.workout_sets || []
+                                const catEx = getExerciseCatalogEntry(we.exercise_id, we.exercise)
+                                const isCardioEx = catEx?.muscle_group === 'Cardio'
+                                const cardioMins = isCardioEx
+                                  ? sets.reduce((sum, s) => sum + (s.duration_seconds ? Math.round(parseInt(s.duration_seconds) / 60) : (parseInt(s.reps) || 0)), 0)
+                                  : 0
                                 const maxW = sets.reduce((m, s) => Math.max(m, parseFloat(s.weight) || 0), 0)
                                 return (
                                   <div key={we.id || idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12.5 }}>
                                     <span style={{ color: 'var(--gray-300)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                       {getExerciseName(we.exercise_id, we.exercise)}
                                     </span>
-                                    <span style={{ color: 'var(--gray-500)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
-                                      {sets.length} series{maxW > 0 ? ` · ${maxW} kg` : ''}
+                                    <span style={{ color: isCardioEx ? 'var(--gold)' : 'var(--gray-500)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                                      {isCardioEx
+                                        ? `${cardioMins} min`
+                                        : `${sets.length} series${maxW > 0 ? ` · ${maxW} kg` : ''}`}
                                     </span>
                                   </div>
                                 )

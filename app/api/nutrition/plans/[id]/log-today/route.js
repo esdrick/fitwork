@@ -8,8 +8,15 @@ export async function POST(req) {
     return NextResponse.json({ detail: 'No autenticado' }, { status: 401 })
   }
 
-  const client = createScopedClient(req.headers.get('authorization'))
-  const body = await req.json()
-  const loggedMeals = await logPlanMealsToDailyLog(user.id, body.meals || [], body.date, client)
-  return NextResponse.json({ success: true, count: loggedMeals.length, meals: loggedMeals })
+  try {
+    const client = createScopedClient(req.headers.get('authorization'))
+    const body = await req.json()
+    const loggedMeals = await logPlanMealsToDailyLog(user.id, body.meals || [], body.date, client)
+    return NextResponse.json({ success: true, count: loggedMeals.length, meals: loggedMeals })
+  } catch (err) {
+    return NextResponse.json(
+      { detail: err?.message || 'Error al registrar comidas del plan' },
+      { status: 500 }
+    )
+  }
 }
