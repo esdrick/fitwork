@@ -4,9 +4,10 @@ import { useState, useRef, useEffect } from 'react'
 import { coachService } from '@/services/coach'
 import { cacheRemove } from '@/services/dataCache'
 import {
-  ArrowLeft, Send, Loader2, Bot, User,
+  ArrowLeft, Send, Loader2, Bot,
   Sparkles, Dumbbell, Zap, TrendingUp,
   CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame, Utensils, Moon,
+  Copy, Check, ArrowDown,
 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -34,15 +35,38 @@ function formatDate(dateStr) {
   return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 }
 
+function groupConversationsByDate(conversations) {
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const buckets = { Hoy: [], Ayer: [], 'Últimos 7 días': [], Anteriores: [] }
+  conversations.forEach((conv) => {
+    const d = new Date(conv.updated_at || conv.created_at || Date.now())
+    const startOfThat = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    const diffDays = Math.round((startOfToday - startOfThat) / 86400000)
+    if (diffDays <= 0) buckets['Hoy'].push(conv)
+    else if (diffDays === 1) buckets['Ayer'].push(conv)
+    else if (diffDays <= 7) buckets['Últimos 7 días'].push(conv)
+    else buckets['Anteriores'].push(conv)
+  })
+  return Object.entries(buckets).filter(([, items]) => items.length > 0)
+}
+
 function inlineMarkdown(text) {
   const parts = []
-  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+?)`)/g
   let last = 0
   let match
   while ((match = regex.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index))
     if (match[0].startsWith('**')) {
       parts.push(<strong key={match.index} style={{ fontWeight: 600 }}>{match[2]}</strong>)
+    } else if (match[0].startsWith('`')) {
+      parts.push(
+        <code key={match.index} style={{
+          background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: '4px',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.9em',
+        }}>{match[4]}</code>
+      )
     } else {
       parts.push(<em key={match.index}>{match[3]}</em>)
     }
@@ -52,12 +76,103 @@ function inlineMarkdown(text) {
   return parts.length === 1 && typeof parts[0] === 'string' ? parts[0] : parts
 }
 
+function CodeBlock({ code }) {
+  const [copied, setCopied] = useState(false)
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      return
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <div style={{
+      margin: '8px 0', borderRadius: '10px', overflow: 'hidden',
+      border: '1px solid var(--gray-800)', background: '#0d0d0d',
+    }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+        padding: '5px 6px', background: 'var(--gray-900)',
+        borderBottom: '1px solid var(--gray-800)',
+      }}>
+        <button
+          onClick={handleCopy}
+          title={copied ? 'Copiado' : 'Copiar código'}
+          style={{
+            background: 'none', border: 'none', cursor: 'pointer',
+            color: copied ? 'var(--green)' : 'var(--gray-500)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: '24px', height: '24px', borderRadius: '6px',
+            padding: 0, touchAction: 'manipulation',
+          }}
+        >
+          {copied ? <Check size={12} /> : <Copy size={12} />}
+        </button>
+      </div>
+      <pre style={{
+        margin: 0, padding: '10px 12px', overflowX: 'auto',
+        fontSize: '12.5px', lineHeight: '1.5',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        color: 'var(--gray-200)',
+      }}>
+        <code>{code}</code>
+      </pre>
+    </div>
+  )
+}
+
 function renderMarkdown(text) {
-  const lines = text.split('\n')
+  const rawLines = text.split('\n')
   const elements = []
   let key = 0
-  for (const line of lines) {
-    if (line.trim() === '') { elements.push(<br key={key++} />); continue }
+  let i = 0
+  while (i < rawLines.length) {
+    const line = rawLines[i]
+
+    const fenceMatch = line.match(/^\s*```(\w*)\s*$/)
+    if (fenceMatch) {
+      const codeLines = []
+      i++
+      while (i < rawLines.length && !/^\s*```/.test(rawLines[i])) {
+        codeLines.push(rawLines[i])
+        i++
+      }
+      i++ // saltar la línea de cierre ```
+      elements.push(<CodeBlock key={key++} code={codeLines.join('\n')} />)
+      continue
+    }
+
+    if (line.trim() === '') { elements.push(<br key={key++} />); i++; continue }
+
+    const headerMatch = line.match(/^(#{1,3})\s+(.+)/)
+    if (headerMatch) {
+      const sizeBySharp = { 1: '16px', 2: '15px', 3: '14px' }
+      elements.push(
+        <div key={key++} style={{
+          fontWeight: 700, fontSize: sizeBySharp[headerMatch[1].length],
+          margin: '6px 0 4px', color: 'var(--white)',
+        }}>
+          {inlineMarkdown(headerMatch[2])}
+        </div>
+      )
+      i++
+      continue
+    }
+
+    const numberedMatch = line.match(/^\s*(\d+)[.)]\s+(.+)/)
+    if (numberedMatch) {
+      elements.push(
+        <div key={key++} style={{ display: 'flex', gap: '6px', alignItems: 'baseline', marginBottom: '2px' }}>
+          <span style={{ color: 'var(--gold)', flexShrink: 0, fontSize: '12px', fontWeight: 600 }}>{numberedMatch[1]}.</span>
+          <span>{inlineMarkdown(numberedMatch[2])}</span>
+        </div>
+      )
+      i++
+      continue
+    }
+
     const listMatch = line.match(/^[\s]*[-•]\s+(.+)/)
     if (listMatch) {
       elements.push(
@@ -66,55 +181,112 @@ function renderMarkdown(text) {
           <span>{inlineMarkdown(listMatch[1])}</span>
         </div>
       )
+      i++
       continue
     }
+
     elements.push(<div key={key++}>{inlineMarkdown(line)}</div>)
+    i++
   }
   return elements
+}
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false)
+  const handleCopy = async (e) => {
+    e.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      return
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <button
+      onClick={handleCopy}
+      title={copied ? 'Copiado' : 'Copiar mensaje'}
+      style={{
+        background: 'none', border: 'none', cursor: 'pointer',
+        color: copied ? 'var(--green)' : 'var(--gray-500)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: '26px', height: '26px', borderRadius: '7px',
+        padding: 0, touchAction: 'manipulation',
+        transition: 'background 0.15s, color 0.15s',
+      }}
+      onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.background = 'var(--gray-800)'; e.currentTarget.style.color = 'var(--gray-300)' } }}
+      onMouseLeave={(e) => { if (!copied) { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--gray-500)' } }}
+    >
+      {copied ? <Check size={13} /> : <Copy size={13} />}
+    </button>
+  )
 }
 
 function MessageBubble({ msg }) {
   const isUser = msg.role === 'user'
   const isError = !!msg.isError
-  return (
-    <div style={{
-      display: 'flex',
-      justifyContent: isUser ? 'flex-end' : 'flex-start',
-      gap: '8px',
-      alignItems: 'flex-start',
-      marginBottom: '14px',
-    }}>
-      {!isUser && (
+  const isStreaming = !!msg.streaming
+  const isEmpty = isStreaming && !msg.content
+
+  if (isUser) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
         <div style={{
-          width: '30px', height: '30px', borderRadius: '50%',
-          background: isError ? 'rgba(192,57,43,0.3)' : 'var(--gold)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          flexShrink: 0, marginTop: '2px',
+          maxWidth: '82%',
+          padding: '10px 16px',
+          borderRadius: '20px',
+          background: 'var(--gold)',
+          color: 'var(--black)',
+          fontSize: '15px',
+          lineHeight: '1.5',
+          wordBreak: 'break-word',
+          whiteSpace: 'pre-wrap',
         }}>
-          <Bot size={15} color={isError ? 'var(--red)' : 'var(--black)'} />
+          {msg.content}
         </div>
-      )}
-      <div style={{
-        maxWidth: '78%',
-        padding: '11px 15px',
-        borderRadius: isUser ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-        background: isUser ? 'var(--gold)' : isError ? 'rgba(192,57,43,0.12)' : 'var(--gray-900)',
-        border: isUser ? 'none' : isError ? '1px solid rgba(192,57,43,0.3)' : '1px solid var(--card-border)',
-        color: isUser ? 'var(--black)' : 'var(--white)',
-        fontSize: '14px',
-        lineHeight: '1.6',
-        wordBreak: 'break-word',
-      }}>
-        {isUser ? msg.content : renderMarkdown(msg.content)}
       </div>
-      {isUser && (
-        <div style={{
-          width: '30px', height: '30px', borderRadius: '50%',
-          background: 'var(--gray-700)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          flexShrink: 0, marginTop: '2px',
-        }}>
-          <User size={15} color="var(--gray-300)" />
+    )
+  }
+
+  return (
+    <div style={{ marginBottom: '14px' }}>
+      <div style={{
+        fontSize: '15px',
+        lineHeight: '1.65',
+        wordBreak: 'break-word',
+        color: isError ? 'var(--red)' : 'var(--white)',
+        padding: isError ? '10px 14px' : '0',
+        background: isError ? 'rgba(192,57,43,0.1)' : 'transparent',
+        border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
+        borderRadius: isError ? '14px' : 0,
+      }}>
+        {isEmpty ? (
+          <div style={{ display: 'flex', gap: '5px', alignItems: 'center', padding: '6px 0' }}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} style={{
+                width: '6px', height: '6px', borderRadius: '50%',
+                background: 'var(--gray-400)', display: 'inline-block',
+                animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+              }} />
+            ))}
+          </div>
+        ) : (
+          <>
+            {renderMarkdown(msg.content)}
+            {isStreaming && (
+              <span style={{
+                display: 'inline-block', width: '2px', height: '14px',
+                background: 'var(--gold)', marginLeft: '2px', verticalAlign: 'middle',
+                animation: 'coachBlink 0.9s steps(1) infinite',
+              }} />
+            )}
+          </>
+        )}
+      </div>
+      {!isEmpty && !isStreaming && !isError && !!msg.content && (
+        <div style={{ marginTop: '2px' }}>
+          <CopyButton text={msg.content} />
         </div>
       )}
     </div>
@@ -124,7 +296,7 @@ function MessageBubble({ msg }) {
 function RoutineCreatedCard({ action, onNavigate }) {
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid var(--green)', background: 'rgba(39,174,96,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -156,7 +328,7 @@ function RoutineCreatedCard({ action, onNavigate }) {
 function RoutineUpdatedCard({ action, onNavigate }) {
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -188,7 +360,7 @@ function RoutineUpdatedCard({ action, onNavigate }) {
 function NutritionPlanCreatedCard({ action, onNavigate }) {
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid var(--gold)', background: 'rgba(var(--gold-rgb), 0.1)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -220,7 +392,7 @@ function NutritionPlanCreatedCard({ action, onNavigate }) {
 function ExtraWorkoutLoggedCard({ action, onNavigate }) {
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid #f97316', background: 'rgba(249,115,22,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -252,7 +424,7 @@ function ExtraWorkoutLoggedCard({ action, onNavigate }) {
 function MealLoggedCard({ action, onNavigate }) {
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid var(--green)', background: 'rgba(34,197,94,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -289,7 +461,7 @@ function WellnessLoggedCard({ action, onNavigate }) {
 
   return (
     <div style={{
-      marginLeft: '38px', marginBottom: '10px',
+      marginLeft: '0', marginBottom: '10px',
       padding: '12px 16px', borderRadius: '12px',
       border: '1px solid #60a5fa', background: 'rgba(96,165,250,0.08)',
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
@@ -320,31 +492,22 @@ function WellnessLoggedCard({ action, onNavigate }) {
 
 function TypingIndicator() {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '14px' }}>
-      <div style={{
-        width: '30px', height: '30px', borderRadius: '50%', background: 'var(--gold)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-      }}>
-        <Bot size={15} color="var(--black)" />
-      </div>
-      <div style={{
-        padding: '13px 16px', borderRadius: '18px 18px 18px 4px',
-        background: 'var(--gray-900)', border: '1px solid var(--card-border)', display: 'flex', gap: '5px', alignItems: 'center',
-      }}>
-        {[0, 1, 2].map((i) => (
-          <span key={i} style={{
-            width: '7px', height: '7px', borderRadius: '50%',
-            background: 'var(--gray-400)', display: 'inline-block',
-            animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-          }} />
-        ))}
-      </div>
+    <div style={{ display: 'flex', gap: '5px', alignItems: 'center', padding: '6px 0', marginBottom: '14px' }}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} style={{
+          width: '6px', height: '6px', borderRadius: '50%',
+          background: 'var(--gray-400)', display: 'inline-block',
+          animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+        }} />
+      ))}
     </div>
   )
 }
 
 function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectConv, onDeleteConv, onNewChat }) {
   if (!open) return null
+
+  const grouped = groupConversationsByDate(conversations)
 
   return (
     <div style={{
@@ -361,20 +524,17 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
         width: 'min(330px, 88vw)',
         height: '100%',
         background: 'var(--gray-900)',
-        borderLeft: '1px solid var(--gray-700)',
+        borderLeft: '1px solid var(--gray-800)',
         display: 'flex',
         flexDirection: 'column',
         boxShadow: '-8px 0 24px rgba(0,0,0,0.5)',
       }}>
         <div style={{
-          padding: 'calc(16px + env(safe-area-inset-top, 0px)) 16px 16px',
+          padding: 'calc(16px + env(safe-area-inset-top, 0px)) 16px 14px',
           borderBottom: '1px solid var(--gray-800)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <History size={18} color="var(--gold)" />
-            <span style={{ fontWeight: 600, color: 'var(--white)', fontSize: '15px' }}>Historial de Chats</span>
-          </div>
+          <span style={{ fontWeight: 600, color: 'var(--white)', fontSize: '15px' }}>Chats</span>
           <button
             onClick={onClose}
             style={{
@@ -386,75 +546,83 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
           </button>
         </div>
 
-        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--gray-800)' }}>
+        <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--gray-800)' }}>
           <button
             onClick={() => { onNewChat(); onClose() }}
             style={{
-              width: '100%', padding: '10px 14px', borderRadius: '10px',
-              border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.1)',
-              color: 'var(--gold)', fontSize: '13px', fontWeight: 600,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
+              width: '100%', padding: '11px 10px', borderRadius: '10px',
+              border: 'none', background: 'transparent',
+              color: 'var(--gold)', fontSize: '13.5px', fontWeight: 600,
+              display: 'flex', alignItems: 'center', gap: '10px',
               cursor: 'pointer', touchAction: 'manipulation',
             }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
           >
-            <Plus size={16} /> Nuevo Chat
+            <Plus size={17} /> Nuevo chat
           </button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 12px' }}>
           {conversations.length === 0 ? (
             <div style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', marginTop: '30px' }}>
               No hay conversaciones guardadas
             </div>
           ) : (
-            conversations.map((conv) => {
-              const isActive = conv.id === activeConvId
-              return (
-                <div
-                  key={conv.id}
-                  onClick={() => { onSelectConv(conv.id); onClose() }}
-                  style={{
-                    padding: '12px',
-                    borderRadius: '10px',
-                    marginBottom: '8px',
-                    background: isActive ? 'rgba(212,175,55,0.15)' : 'var(--gray-800)',
-                    border: isActive ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                    cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{
-                      fontSize: '13px', fontWeight: 500, color: 'var(--white)',
-                      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                    }}>
-                      {conv.title || 'Conversación sin título'}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                      {formatDate(conv.updated_at)} · {conv.message_count || 0} msgs
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onDeleteConv(conv.id)
-                    }}
-                    style={{
-                      background: 'none', border: 'none', color: 'var(--gray-500)',
-                      cursor: 'pointer', padding: '6px', borderRadius: '6px',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--red)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--gray-500)')}
-                    title="Eliminar chat"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+            grouped.map(([label, items]) => (
+              <div key={label} style={{ marginBottom: '14px' }}>
+                <div style={{
+                  fontSize: '11px', fontWeight: 600, color: 'var(--gray-500)',
+                  textTransform: 'uppercase', letterSpacing: '0.04em',
+                  padding: '6px 10px',
+                }}>
+                  {label}
                 </div>
-              )
-            })
+                {items.map((conv) => {
+                  const isActive = conv.id === activeConvId
+                  return (
+                    <div
+                      key={conv.id}
+                      onClick={() => { onSelectConv(conv.id); onClose() }}
+                      style={{
+                        padding: '10px 10px',
+                        borderRadius: '10px',
+                        marginBottom: '2px',
+                        background: isActive ? 'var(--gray-800)' : 'transparent',
+                        cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                        transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
+                      onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
+                    >
+                      <div style={{
+                        fontSize: '13.5px', fontWeight: isActive ? 600 : 500,
+                        color: isActive ? 'var(--gold)' : 'var(--white)',
+                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                        minWidth: 0, flex: 1,
+                      }}>
+                        {conv.title || 'Conversación sin título'}
+                      </div>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onDeleteConv(conv.id) }}
+                        style={{
+                          background: 'none', border: 'none', color: 'var(--gray-600)',
+                          cursor: 'pointer', padding: '6px', borderRadius: '6px',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--red)')}
+                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--gray-600)')}
+                        title="Eliminar chat"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -468,6 +636,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
   const [loading, setLoading] = useState(false)
   const [insightLoading, setInsightLoading] = useState(false)
   const [viewportHeight, setViewportHeight] = useState(null)
+  const [composerFocused, setComposerFocused] = useState(false)
 
   const [conversations, setConversations] = useState([])
   const [activeConvId, setActiveConvId] = useState(null)
@@ -476,9 +645,29 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
   const bottomRef = useRef(null)
   const inputRef = useRef(null)
   const sentInitialPromptRef = useRef(false)
+  const scrollContainerRef = useRef(null)
+  const isNearBottomRef = useRef(true)
+  const [isNearBottom, setIsNearBottom] = useState(true)
+
+  const scrollToBottom = (behavior = 'smooth') => {
+    bottomRef.current?.scrollIntoView({ behavior })
+    isNearBottomRef.current = true
+    setIsNearBottom(true)
+  }
+
+  const handleMessagesScroll = () => {
+    const el = scrollContainerRef.current
+    if (!el) return
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
+    const near = distance < 120
+    isNearBottomRef.current = near
+    setIsNearBottom(near)
+  }
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (isNearBottomRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
   }, [messages, loading, insightLoading])
 
   useEffect(() => {
@@ -555,30 +744,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
     const userMsg = { role: 'user', content: promptText }
     const newMessages = [WELCOME_MESSAGE, userMsg]
     setMessages(newMessages)
-    setLoading(true)
-
-    coachService
-      .chat(promptText, [], null)
-      .then(({ response, actions, conversation_id }) => {
-        const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
-        setMessages(finalMessages)
-        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
-          }
-        }
-        if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
-          cacheRemove('routines_raw')
-          cacheRemove('exercises')
-        }
-        const effectiveId = conversation_id || Date.now()
-        updateConversationStateAndCache(effectiveId, finalMessages, 'Resumen semanal')
-        coachService.getConversations().then(setConversations).catch(() => {})
-      })
-      .catch(() => {
-        setMessages((prev) => [...prev, { role: 'assistant', content: '❌ Error de conexión con el servidor. Intenta de nuevo.', isError: true }])
-      })
-      .finally(() => setLoading(false))
+    runCoachTurn({ text: promptText, baseMessages: newMessages, history: [], convIdForRequest: null, titleForNewConv: 'Resumen semanal' })
   }, [initialPrompt])
 
   // Soporte para visualViewport en iOS / Móvil
@@ -732,46 +898,27 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
     } catch {}
   }
 
-  const sendChip = (text) => {
-    const userMsg = { role: 'user', content: text }
-    const newMessages = [...messages, userMsg]
-    setMessages(newMessages)
+  // Envía un turno al coach en streaming: agrega un mensaje "en vivo" que va
+  // creciendo con cada fragmento de texto hasta que el backend confirma el final.
+  const runCoachTurn = async ({ text, baseMessages, history, convIdForRequest, titleForNewConv }) => {
     setLoading(true)
-    const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
-    coachService
-      .chat(text, history, activeConvId)
-      .then(({ response, actions, conversation_id }) => {
-        const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
-        setMessages(finalMessages)
-        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
-          }
-        }
-        if (actions?.some((a) => a.type === 'routine_created' || a.type === 'routine_updated')) {
-          cacheRemove('routines_raw')
-          cacheRemove('exercises')
-        }
-        const effectiveId = conversation_id || activeConvId || Date.now()
-        updateConversationStateAndCache(effectiveId, finalMessages, text)
-        coachService.getConversations().then(setConversations).catch(() => {})
-      })
-      .catch(() => addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.'))
-      .finally(() => setLoading(false))
-  }
-
-  const send = async () => {
-    const text = input.trim()
-    if (!text || loading) return
-    const userMsg = { role: 'user', content: text }
-    const newMessages = [...messages, userMsg]
-    setMessages(newMessages)
-    setInput('')
-    setLoading(true)
+    scrollToBottom('auto')
+    const placeholderIndex = baseMessages.length
+    setMessages([...baseMessages, { role: 'assistant', content: '', streaming: true }])
+    let streamedText = ''
     try {
-      const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
-      const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
-      const finalMessages = [...newMessages, { role: 'assistant', content: response, actions }]
+      const { response, actions, conversation_id } = await coachService.chatStream(text, history, convIdForRequest, {
+        onDelta: (chunk) => {
+          streamedText += chunk
+          setMessages((prev) => {
+            if (prev.length <= placeholderIndex) return prev
+            const next = [...prev]
+            next[placeholderIndex] = { role: 'assistant', content: streamedText, streaming: true }
+            return next
+          })
+        },
+      })
+      const finalMessages = [...baseMessages, { role: 'assistant', content: response, actions }]
       setMessages(finalMessages)
       if (actions?.some((a) => a.type === 'extra_workout_logged')) {
         if (typeof window !== 'undefined') {
@@ -782,14 +929,33 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         cacheRemove('routines_raw')
         cacheRemove('exercises')
       }
-      const effectiveId = conversation_id || activeConvId || Date.now()
-      updateConversationStateAndCache(effectiveId, finalMessages, text)
+      const effectiveId = conversation_id || convIdForRequest || Date.now()
+      updateConversationStateAndCache(effectiveId, finalMessages, titleForNewConv)
       coachService.getConversations().then(setConversations).catch(() => {})
     } catch {
-      addErrorBubble('❌ Error de conexión con el servidor. Intenta de nuevo.')
+      setMessages([...baseMessages, { role: 'assistant', content: '❌ Error de conexión con el servidor. Intenta de nuevo.', isError: true }])
     } finally {
       setLoading(false)
     }
+  }
+
+  const sendChip = (text) => {
+    const userMsg = { role: 'user', content: text }
+    const newMessages = [...messages, userMsg]
+    setMessages(newMessages)
+    const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+    runCoachTurn({ text, baseMessages: newMessages, history, convIdForRequest: activeConvId, titleForNewConv: text })
+  }
+
+  const send = async () => {
+    const text = input.trim()
+    if (!text || loading) return
+    const userMsg = { role: 'user', content: text }
+    const newMessages = [...messages, userMsg]
+    setMessages(newMessages)
+    setInput('')
+    const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
+    await runCoachTurn({ text, baseMessages: newMessages, history, convIdForRequest: activeConvId, titleForNewConv: text })
   }
 
   const handleKey = (e) => {
@@ -809,6 +975,10 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         @keyframes spin {
           from { transform: rotate(0deg); }
           to   { transform: rotate(360deg); }
+        }
+        @keyframes coachBlink {
+          0%, 50%  { opacity: 1; }
+          50.01%, 100% { opacity: 0; }
         }
       `}</style>
 
@@ -846,7 +1016,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           alignItems: 'center',
           gap: '10px',
           padding: 'calc(12px + env(safe-area-inset-top, 0px)) 16px 12px',
-          borderBottom: '1px solid var(--gray-700)',
+          borderBottom: '1px solid rgba(255,255,255,0.06)',
           background: 'var(--header-bg)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
@@ -944,15 +1114,19 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         </div>
 
         {/* ── Mensajes ── */}
-        <div style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '16px 16px 8px',
-          scrollbarWidth: 'thin',
-          scrollbarColor: 'var(--gray-700) transparent',
-          WebkitOverflowScrolling: 'touch',
-          overscrollBehaviorY: 'contain',
-        }}>
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleMessagesScroll}
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: '18px 16px 8px',
+            scrollbarWidth: 'thin',
+            scrollbarColor: 'var(--gray-700) transparent',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehaviorY: 'contain',
+          }}
+        >
           {messages.map((msg, i) => (
             <div key={i}>
               {(msg.content || (!msg.content && !msg.actions?.length)) && (
@@ -1001,110 +1175,134 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           ))}
 
           {messages.length === 1 && !loading && !insightLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
               {QUICK_ACTIONS.map(({ label, icon: Icon, type }) => (
                 <button
                   key={label}
                   onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
                   style={{
-                    width: '100%', padding: '15px 16px',
+                    width: '100%', padding: '14px 16px',
                     borderRadius: '14px',
-                    border: '1px solid var(--gold)',
-                    background: 'rgba(212,175,55,0.08)',
-                    color: 'var(--gold)',
-                    fontSize: '14px', fontWeight: 600,
+                    border: '1px solid var(--gray-800)',
+                    background: 'var(--gray-900)',
+                    color: 'var(--white)',
+                    fontSize: '14px', fontWeight: 500,
                     cursor: 'pointer',
                     display: 'flex', alignItems: 'center', gap: '10px',
                     textAlign: 'left',
                     touchAction: 'manipulation',
-                    transition: 'background 0.2s',
+                    transition: 'background 0.15s, border-color 0.15s',
                   }}
-                  onTouchStart={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.18)')}
-                  onTouchEnd={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.16)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
+                  onTouchStart={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
+                  onTouchEnd={(e) => (e.currentTarget.style.background = 'var(--gray-900)')}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--gray-800)'; e.currentTarget.style.borderColor = 'var(--gray-700)' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--gray-900)'; e.currentTarget.style.borderColor = 'var(--gray-800)' }}
                 >
-                  <Icon size={16} style={{ flexShrink: 0 }} />
+                  <Icon size={16} color="var(--gold)" style={{ flexShrink: 0 }} />
                   {label}
                 </button>
               ))}
             </div>
           )}
 
-          {(loading || insightLoading) && <TypingIndicator />}
+          {insightLoading && <TypingIndicator />}
           <div ref={bottomRef} />
         </div>
+
+        {!isNearBottom && (
+          <button
+            onClick={() => scrollToBottom()}
+            title="Ir al último mensaje"
+            style={{
+              position: 'absolute',
+              bottom: '92px',
+              right: '18px',
+              zIndex: 20,
+              display: 'flex', alignItems: 'center', gap: '5px',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              border: '1px solid var(--gray-700)',
+              background: 'var(--gray-900)',
+              color: 'var(--gold)',
+              fontSize: '12px', fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
+              touchAction: 'manipulation',
+            }}
+          >
+            <ArrowDown size={14} /> Nuevo mensaje
+          </button>
+        )}
 
         {/* ── Input Bar Flotante ── */}
         <div style={{
           padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))',
-          borderTop: '1px solid var(--gray-700)',
-          display: 'flex', gap: '10px', alignItems: 'flex-end',
           flexShrink: 0, background: 'var(--header-bg)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
         }}>
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKey}
-            placeholder="Escribe tu pregunta..."
-            disabled={loading || insightLoading}
-            rows={1}
-            inputMode="text"
-            enterKeyHint="send"
-            style={{
-              flex: 1,
-              background: 'var(--gray-800)',
-              border: '1px solid var(--gray-700)',
-              borderRadius: '20px',
-              padding: '12px 18px',
-              color: 'var(--white)',
-              fontSize: '16px',
-              resize: 'none',
-              fontFamily: 'var(--font-body)',
-              lineHeight: '1.4',
-              maxHeight: '120px',
-              outline: 'none',
-              transition: 'border-color 0.2s, box-shadow 0.2s',
-              touchAction: 'manipulation',
-              WebkitAppearance: 'none',
-            }}
-            onFocus={(e) => {
-              e.target.style.borderColor = 'var(--gold)'
-              e.target.style.boxShadow = '0 0 12px rgba(var(--gold-rgb), 0.2)'
-              handleInputFocus()
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = 'var(--gray-700)'
-              e.target.style.boxShadow = 'none'
-            }}
-            onInput={(e) => {
-              e.target.style.height = 'auto'
-              e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
-            }}
-          />
-          <button
-            onClick={send}
-            disabled={loading || insightLoading || !input.trim()}
-            style={{
-              width: '46px', height: '46px',
-              borderRadius: '50%', border: 'none',
-              background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-800)',
-              color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
-              cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
-              boxShadow: input.trim() && !loading ? '0 4px 14px rgba(var(--gold-rgb), 0.3)' : 'none',
-            }}
-          >
-            {loading
-              ? <Loader2 size={19} style={{ animation: 'spin 1s linear infinite' }} />
-              : <Send size={19} />
-            }
-          </button>
+          <div style={{
+            display: 'flex', alignItems: 'flex-end', gap: '6px',
+            background: 'var(--gray-800)',
+            border: composerFocused ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
+            boxShadow: composerFocused ? '0 0 12px rgba(var(--gold-rgb), 0.18)' : 'none',
+            borderRadius: '24px',
+            padding: '6px 6px 6px 18px',
+            transition: 'border-color 0.2s, box-shadow 0.2s',
+          }}>
+            <textarea
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKey}
+              placeholder="Escribe tu pregunta..."
+              disabled={loading || insightLoading}
+              rows={1}
+              inputMode="text"
+              enterKeyHint="send"
+              style={{
+                flex: 1,
+                background: 'transparent',
+                border: 'none',
+                padding: '10px 0',
+                color: 'var(--white)',
+                fontSize: '16px',
+                resize: 'none',
+                fontFamily: 'var(--font-body)',
+                lineHeight: '1.4',
+                maxHeight: '120px',
+                outline: 'none',
+                touchAction: 'manipulation',
+                WebkitAppearance: 'none',
+              }}
+              onFocus={() => { setComposerFocused(true); handleInputFocus() }}
+              onBlur={() => setComposerFocused(false)}
+              onInput={(e) => {
+                e.target.style.height = 'auto'
+                e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
+              }}
+            />
+            <button
+              onClick={send}
+              disabled={loading || insightLoading || !input.trim()}
+              style={{
+                width: '42px', height: '42px',
+                borderRadius: '50%', border: 'none',
+                background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
+                color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
+                cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
+                marginBottom: '2px',
+              }}
+            >
+              {loading
+                ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
+                : <Send size={18} />
+              }
+            </button>
+          </div>
         </div>
       </div>
     </>

@@ -65,6 +65,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const [showAddModal, setShowAddModal] = useState(false)
   const [selectedMealType, setSelectedMealType] = useState('desayuno')
   const [selectedFoods, setSelectedFoods] = useState([])
+  const [editingMealId, setEditingMealId] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -350,6 +351,27 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     setShowFoodSelector(false)
   }
 
+  const openEditMeal = (meal) => {
+    setEditingMealId(meal.id)
+    setSelectedMealType(meal.meal_type || 'almuerzo')
+    setSelectedFoods((meal.foods || []).map(f => ({
+      food_id: f.food_id,
+      food: f.food,
+      quantity_grams: f.quantity_grams,
+      calories: Math.round(f.calories),
+      protein: Math.round(f.protein * 10) / 10,
+      carbs: Math.round(f.carbs * 10) / 10,
+      fat: Math.round(f.fat * 10) / 10,
+    })))
+    setShowAddModal(true)
+  }
+
+  const closeMealModal = () => {
+    setShowAddModal(false)
+    setSelectedFoods([])
+    setEditingMealId(null)
+  }
+
   const removeFoodFromSelection = (index) => {
     setSelectedFoods(selectedFoods.filter((_, i) => i !== index))
   }
@@ -408,23 +430,26 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     if (selectedFoods.length === 0) return
     setSaving(true)
     try {
-      await mealService.create({
+      const payload = {
         date: formatDate(selectedDate),
         meal_type: selectedMealType,
         notes: '',
         foods: selectedFoods.map(f => ({ food_id: f.food_id, quantity_grams: f.quantity_grams }))
-      })
+      }
+      if (editingMealId) {
+        await mealService.update(editingMealId, payload)
+      } else {
+        await mealService.create(payload)
+      }
       await loadData()
-      setSelectedFoods([])
-      setShowAddModal(false)
+      closeMealModal()
       setSearchTerm('')
     } catch (error) {
       if (error.queued) {
-        setSelectedFoods([])
-        setShowAddModal(false)
+        closeMealModal()
         setSearchTerm('')
       } else {
-        alert('Error al guardar la comida')
+        alert(editingMealId ? 'Error al actualizar la comida' : 'Error al guardar la comida')
       }
     } finally {
       setSaving(false)
@@ -589,7 +614,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
           {activeMainTab === 'diary' ? (
             <button
               type="button"
-              onClick={() => setShowAddModal(true)}
+              onClick={() => { setEditingMealId(null); setSelectedFoods([]); setShowAddModal(true) }}
               className="btn btn-sm"
               style={{ borderRadius: '999px' }}
             >
@@ -1226,7 +1251,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 <h2 style={{ color: 'var(--white)', margin: 0 }}>
                   Comidas del día
                 </h2>
-                <button onClick={() => setShowAddModal(true)} className="btn btn-sm" style={{ borderRadius: '999px' }}>
+                <button onClick={() => { setEditingMealId(null); setSelectedFoods([]); setShowAddModal(true) }} className="btn btn-sm" style={{ borderRadius: '999px' }}>
                   <Plus className="w-4 h-4" />
                   Agregar
                 </button>
@@ -1277,13 +1302,24 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                                   </div>
                                 )}
                               </div>
-                              <button
-                                onClick={() => deleteMeal(meal.id)}
-                                className="action-icon delete"
-                                style={{ marginLeft: '8px', flexShrink: 0 }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <div style={{ display: 'flex', gap: '4px', marginLeft: '8px', flexShrink: 0 }}>
+                                {meal.foods && meal.foods.length > 0 && (
+                                  <button
+                                    onClick={() => openEditMeal(meal)}
+                                    className="action-icon"
+                                    title="Editar comida"
+                                  >
+                                    <Edit2 className="w-4 h-4" />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => deleteMeal(meal.id)}
+                                  className="action-icon delete"
+                                  title="Eliminar comida"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                             <div style={{ display: 'flex', gap: '12px', marginTop: '6px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                               <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{Math.round(meal.total_calories)} kcal</span>
@@ -1439,9 +1475,9 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
         <div className="modal-overlay">
           <div className="modal" style={{ maxWidth: '560px' }}>
             <div className="modal-header">
-              <h2 className="modal-title">Agregar comida</h2>
+              <h2 className="modal-title">{editingMealId ? 'Editar comida' : 'Agregar comida'}</h2>
               <button
-                onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
+                onClick={closeMealModal}
                 className="icon-btn"
               >
                 <X className="w-5 h-5" />
@@ -1502,7 +1538,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--gray-800)' }}>
               <button
-                onClick={() => { setShowAddModal(false); setSelectedFoods([]) }}
+                onClick={closeMealModal}
                 className="btn btn-secondary"
                 style={{ flex: 1 }}
               >
@@ -1514,7 +1550,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 className="btn"
                 style={{ flex: 1 }}
               >
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
+                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                 Guardar comida
               </button>
             </div>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser, createScopedClient } from '@/lib/supabase/server'
-import { chatWithCoach } from '@/lib/services/coachService'
+import { streamCoachChat } from '@/lib/services/coachService'
 
 export async function POST(req) {
   const user = await getCurrentUser(req)
@@ -24,12 +24,33 @@ export async function POST(req) {
     .slice(-20)
     .map(h => ({ role: h.role, content: h.content.slice(0, 4000) }))
 
-  const result = await chatWithCoach(
-    user.id,
-    message,
-    sanitizedHistory,
-    body?.conversation_id || null,
-    client
-  )
-  return NextResponse.json(result)
+  const encoder = new TextEncoder()
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (obj) => controller.enqueue(encoder.encode(JSON.stringify(obj) + '\n'))
+      try {
+        const final = await streamCoachChat(
+          user.id,
+          message,
+          sanitizedHistory,
+          body?.conversation_id || null,
+          client,
+          (text) => send({ type: 'delta', text })
+        )
+        send({ type: 'done', ...final })
+      } catch (err) {
+        send({ type: 'error', message: err?.message || 'Error inesperado' })
+      } finally {
+        controller.close()
+      }
+    },
+  })
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
 }

@@ -79,6 +79,13 @@ export const mealService = {
     return await this.getByDateRange(start.toISOString().split('T')[0], end.toISOString().split('T')[0])
   },
 
+  async update(mealId, meal) {
+    const response = await api.put(`/nutrition/meals/${mealId}`, meal, {
+      headers: { 'Content-Type': 'application/json' },
+    })
+    return response.data
+  },
+
   async delete(mealId) {
     await api.delete(`/nutrition/meals/${mealId}`)
   }
