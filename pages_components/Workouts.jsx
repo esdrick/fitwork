@@ -1213,8 +1213,11 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     if (isPermanent && selectedRoutine?.id && !selectedRoutine.is_system) {
       try {
-        const activeDate = workoutTargetDate || new Date()
-        const activeDayOfWeek = getDayOfWeek(activeDate)
+        // Usa el día de rutina que realmente se está ejecutando (session_day), no el
+        // día calendario real: en una sesión en cola/atrasada ambos pueden diferir
+        // (ej. se ejecuta el Lunes atrasado un Miércoles), y escribir con el día
+        // calendario corrompía el día equivocado de la rutina.
+        const activeDayOfWeek = activeWorkout?.session_day || getDayOfWeek(workoutTargetDate || new Date())
         const currentSchedule = { ...(selectedRoutine.schedule || {}) }
         const dayList = [...(currentSchedule[activeDayOfWeek] || [])]
 
@@ -1330,8 +1333,9 @@ export default function Workouts({ navigateTo, onLogout, onActiveWorkoutChange, 
 
     if (isPermanent && selectedRoutine?.id && !selectedRoutine.is_system) {
       try {
-        const activeDate = workoutTargetDate || new Date()
-        const activeDayOfWeek = getDayOfWeek(activeDate)
+        // Mismo motivo que en handleSwapExercise: usar el día de sesión real, no el
+        // día calendario, para no empujar el ejercicio al día equivocado de la rutina.
+        const activeDayOfWeek = activeWorkout?.session_day || getDayOfWeek(workoutTargetDate || new Date())
         const currentSchedule = { ...(selectedRoutine.schedule || {}) }
         const dayList = [...(currentSchedule[activeDayOfWeek] || [])]
 
