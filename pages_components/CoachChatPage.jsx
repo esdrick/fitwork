@@ -6,7 +6,7 @@ import { cacheRemove } from '@/services/dataCache'
 import {
   ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
-  CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame,
+  CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame, Utensils,
 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -244,6 +244,38 @@ function ExtraWorkoutLoggedCard({ action, onNavigate }) {
         }}
       >
         Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function MealLoggedCard({ action, onNavigate }) {
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid var(--green)', background: 'rgba(34,197,94,0.08)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <Utensils size={16} color="var(--green)" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--green)' }}>Comida registrada</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {(action.food_names || []).join(', ')} · {action.total_calories} kcal · {action.total_protein}g prot
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: 'var(--green)',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver en Nutrición <ArrowRight size={11} />
       </button>
     </div>
   )
@@ -913,6 +945,12 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
                     key={j}
                     action={action}
                     onNavigate={() => navigateTo('workouts')}
+                  />
+                ) : action.type === 'meal_logged' ? (
+                  <MealLoggedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('nutrition')}
                   />
                 ) : null
               )}
