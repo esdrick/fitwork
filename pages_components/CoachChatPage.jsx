@@ -6,7 +6,7 @@ import { cacheRemove } from '@/services/dataCache'
 import {
   ArrowLeft, Send, Loader2, Bot, User,
   Sparkles, Dumbbell, Zap, TrendingUp,
-  CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame, Utensils,
+  CheckCircle, ArrowRight, Plus, History, Trash2, X, Flame, Utensils, Moon,
 } from 'lucide-react'
 
 const WELCOME_MESSAGE = {
@@ -276,6 +276,43 @@ function MealLoggedCard({ action, onNavigate }) {
         }}
       >
         Ver en Nutrición <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function WellnessLoggedCard({ action, onNavigate }) {
+  const bits = []
+  if (action.sleep_hours) bits.push(`${action.sleep_hours}h sueño`)
+  if (action.mood) bits.push(`ánimo: ${action.mood}`)
+  if (action.pain_areas?.length > 0) bits.push(`molestia: ${action.pain_areas.join(', ')}`)
+
+  return (
+    <div style={{
+      marginLeft: '38px', marginBottom: '10px',
+      padding: '12px 16px', borderRadius: '12px',
+      border: '1px solid #60a5fa', background: 'rgba(96,165,250,0.08)',
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <Moon size={16} color="#60a5fa" style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#60a5fa' }}>Bienestar registrado</div>
+          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {bits.length > 0 ? bits.join(' · ') : 'Check-in guardado'}
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '4px',
+          background: 'none', border: 'none', color: '#60a5fa',
+          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
+        }}
+      >
+        Ver <ArrowRight size={11} />
       </button>
     </div>
   )
@@ -951,6 +988,12 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
                     key={j}
                     action={action}
                     onNavigate={() => navigateTo('nutrition')}
+                  />
+                ) : action.type === 'wellness_logged' ? (
+                  <WellnessLoggedCard
+                    key={j}
+                    action={action}
+                    onNavigate={() => navigateTo('wellness')}
                   />
                 ) : null
               )}
