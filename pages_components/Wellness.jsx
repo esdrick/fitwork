@@ -180,6 +180,17 @@ export default function Wellness({ navigateTo, onLogout }) {
   const [recovery, setRecovery] = useState(() => cacheGet('wellness_recovery') || null)
   const [fullHistory, setFullHistory] = useState(() => cacheGet('wellness_history_7') || [])
   const [loading, setLoading] = useState(() => !(cacheGet('wellness_today') || cacheGet('wellness_recovery')))
+  const [weeklyTrends, setWeeklyTrends] = useState(() => cacheGet('wellness_weekly_trends') || [])
+
+  useEffect(() => {
+    wellnessMetricsService.getTrends(12)
+      .then((res) => {
+        const weeks = res?.weeks || []
+        setWeeklyTrends(weeks)
+        cacheSet('wellness_weekly_trends', weeks)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -870,6 +881,63 @@ export default function Wellness({ navigateTo, onLogout }) {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Tendencia semanal a largo plazo (ánimo y sueño semana a semana) */}
+            <div className="dash-section">
+              <div className="card-title" style={{ marginBottom: 16 }}>
+                <TrendingUp size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                <span>Tendencia semanal (largo plazo)</span>
+              </div>
+              {weeklyTrends.length < 2 ? (
+                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
+                  Pide un par de "Resúmenes semanales" al coach para empezar a ver aquí cómo evoluciona tu ánimo y sueño semana a semana.
+                </p>
+              ) : (
+                <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                  <div style={{ minWidth: weeklyTrends.length > 8 ? `${weeklyTrends.length * 36}px` : '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
+                      {weeklyTrends.map((w, i) => {
+                        const isLast = i === weeklyTrends.length - 1
+                        const sleep = w.avg_sleep_hours ? Number(w.avg_sleep_hours) : null
+                        const pct = sleep ? (sleep / 10) * 100 : 0
+                        const barColor = sleep >= 7.5 ? 'var(--green)' : sleep >= 6 ? 'var(--gold)' : sleep ? 'var(--red)' : 'var(--gray-800)'
+                        return (
+                          <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
+                            <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                              {sleep ? `${sleep.toFixed(1)}h` : ''}
+                            </span>
+                            <div style={{
+                              width: '100%',
+                              height: `${Math.max(pct, sleep ? 8 : 0)}%`,
+                              background: barColor,
+                              borderRadius: '4px 4px 0 0',
+                              opacity: isLast ? 1 : 0.82
+                            }} />
+                          </div>
+                        )
+                      })}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                      {weeklyTrends.map((w, i) => {
+                        const isLast = i === weeklyTrends.length - 1
+                        const moodVal = w.avg_mood ? Math.round(Number(w.avg_mood)) : null
+                        const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
+                        return (
+                          <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
+                            <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                              {weekLabel}
+                            </div>
+                            <div style={{ fontSize: 13, marginTop: 2 }}>
+                              {moodVal ? moodEmoji[moodVal] : '—'}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Recomendaciones Semanales (filas limpias con divisores, sin cajas) */}

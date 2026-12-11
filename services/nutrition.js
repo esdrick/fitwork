@@ -141,6 +141,11 @@ export const nutritionStatsService = {
 
     const response = await api.get('/nutrition/stats/weekly', { params })
     return response.data
+  },
+
+  async getTrends(weeks = 12) {
+    const response = await api.get('/nutrition/trends', { params: { weeks } })
+    return response.data
   }
 }
 

@@ -44,6 +44,11 @@ export const wellnessMetricsService = {
     const response = await api.get('/wellness/metrics/muscle-map', { params: { period_days: periodDays } })
     return response.data
   },
+
+  async getTrends(weeks = 12) {
+    const response = await api.get('/wellness/trends', { params: { weeks } })
+    return response.data
+  },
 }
 
 export const INTENSITY_COLORS = {

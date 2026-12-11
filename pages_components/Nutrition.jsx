@@ -18,7 +18,7 @@ import {
   Plus, Trash2, ChevronLeft, ChevronRight, Target, Flame,
   Scale, Apple, Search, X, Loader2, LogOut, ArrowLeft,
   User, Globe, Database, Save, Edit2, Sun, Moon, Calendar,
-  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap, RefreshCw
+  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap, RefreshCw, TrendingUp
 } from 'lucide-react'
 import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
@@ -70,17 +70,28 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [saving, setSaving] = useState(false)
 
-  const [activeMainTab, setActiveMainTab] = useState(initialTab || 'diary') // 'diary' | 'plans'
+  const [activeMainTab, setActiveMainTab] = useState(initialTab || 'diary') // 'diary' | 'plans' | 'insights'
   const [selectedPlanId, setSelectedPlanId] = useState(null)
   const [selectedPlanDayKey, setSelectedPlanDayKey] = useState('')
   const [planActionLoading, setPlanActionLoading] = useState(false)
   const [planSuccessMsg, setPlanSuccessMsg] = useState('')
+  const [nutritionTrends, setNutritionTrends] = useState(() => cacheGet('nutrition_weekly_trends') || [])
 
   useEffect(() => {
     if (initialTab) {
       setActiveMainTab(initialTab)
     }
   }, [initialTab])
+
+  useEffect(() => {
+    nutritionStatsService.getTrends(12)
+      .then((res) => {
+        const weeks = res?.weeks || []
+        setNutritionTrends(weeks)
+        cacheSet('nutrition_weekly_trends', weeks)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -653,9 +664,139 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               <span className="pill-segmented-count">{plans.length}</span>
             )}
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveMainTab('insights')}
+            className={`pill-segmented-btn ${activeMainTab === 'insights' ? 'active' : ''}`}
+          >
+            <TrendingUp size={15} style={{ flexShrink: 0 }} />
+            <span>Tendencia</span>
+          </button>
         </div>
 
-        {activeMainTab === 'plans' ? (
+        {activeMainTab === 'insights' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="dash-section">
+              <div className="card-title" style={{ marginBottom: 16 }}>
+                <Flame size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                <span>Calorías por semana</span>
+              </div>
+              {nutritionTrends.length < 2 ? (
+                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
+                  Pide un par de "Resúmenes semanales" al coach para empezar a ver aquí tu tendencia de calorías y proteína semana a semana.
+                </p>
+              ) : (
+                <>
+                  <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                    <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
+                        {(() => {
+                          const maxCal = Math.max(...nutritionTrends.map(w => Number(w.avg_calories) || 0), ...nutritionTrends.map(w => Number(w.calories_goal) || 0), 1)
+                          return nutritionTrends.map((w, i) => {
+                            const isLast = i === nutritionTrends.length - 1
+                            const cal = w.avg_calories ? Number(w.avg_calories) : null
+                            const goal = w.calories_goal ? Number(w.calories_goal) : null
+                            const pct = cal ? (cal / maxCal) * 100 : 0
+                            const withinGoal = goal && cal ? Math.abs(cal - goal) / goal <= 0.1 : null
+                            const barColor = withinGoal === null ? (cal ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                            return (
+                              <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
+                                <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                                  {cal ? Math.round(cal) : ''}
+                                </span>
+                                <div style={{
+                                  width: '100%',
+                                  height: `${Math.max(pct, cal ? 8 : 0)}%`,
+                                  background: barColor,
+                                  borderRadius: '4px 4px 0 0',
+                                  opacity: isLast ? 1 : 0.82
+                                }} />
+                              </div>
+                            )
+                          })
+                        })()}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                        {nutritionTrends.map((w, i) => {
+                          const isLast = i === nutritionTrends.length - 1
+                          const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
+                          return (
+                            <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
+                              <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                                {weekLabel}
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 12, color: 'var(--gray-400)', margin: '10px 0 0' }}>
+                    <span style={{ color: 'var(--green)' }}>●</span> dentro de ±10% de tu meta &nbsp;
+                    <span style={{ color: 'var(--red)' }}>●</span> fuera de meta
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="dash-section">
+              <div className="card-title" style={{ marginBottom: 16 }}>
+                <Zap size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                <span>Proteína por semana</span>
+              </div>
+              {nutritionTrends.length < 2 ? (
+                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
+                  Aún no hay suficientes semanas registradas.
+                </p>
+              ) : (
+                <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                  <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
+                      {(() => {
+                        const maxProt = Math.max(...nutritionTrends.map(w => Number(w.avg_protein_g) || 0), ...nutritionTrends.map(w => Number(w.protein_goal) || 0), 1)
+                        return nutritionTrends.map((w, i) => {
+                          const isLast = i === nutritionTrends.length - 1
+                          const prot = w.avg_protein_g ? Number(w.avg_protein_g) : null
+                          const goal = w.protein_goal ? Number(w.protein_goal) : null
+                          const pct = prot ? (prot / maxProt) * 100 : 0
+                          const withinGoal = goal && prot ? prot >= goal * 0.9 : null
+                          const barColor = withinGoal === null ? (prot ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                          return (
+                            <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
+                              <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                                {prot ? `${Math.round(prot)}g` : ''}
+                              </span>
+                              <div style={{
+                                width: '100%',
+                                height: `${Math.max(pct, prot ? 8 : 0)}%`,
+                                background: barColor,
+                                borderRadius: '4px 4px 0 0',
+                                opacity: isLast ? 1 : 0.82
+                              }} />
+                            </div>
+                          )
+                        })
+                      })()}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                      {nutritionTrends.map((w, i) => {
+                        const isLast = i === nutritionTrends.length - 1
+                        const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
+                        return (
+                          <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
+                            <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                              {weekLabel}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : activeMainTab === 'plans' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {planSuccessMsg && (
               <div style={{
