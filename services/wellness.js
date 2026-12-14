@@ -57,13 +57,13 @@ export const INTENSITY_COLORS = {
   baja: 'var(--gray-600)',
 }
 
+// Escala de 4 niveles (se guarda como 1-5 en daily_logs.mood para mantener
+// compatible el cálculo de recovery index del backend, que espera ese rango).
 export const MOOD_OPTIONS = [
-
-  { value: 'great', label: 'Excelente', emoji: '😄', color: 'text-emerald-500 bg-emerald-50 border-emerald-200' },
-  { value: 'good', label: 'Bueno', emoji: '🙂', color: 'text-blue-500 bg-blue-50 border-blue-200' },
-  { value: 'neutral', label: 'Normal', emoji: '😐', color: 'text-amber-500 bg-amber-50 border-amber-200' },
-  { value: 'bad', label: 'Cansado', emoji: '🙁', color: 'text-orange-500 bg-orange-50 border-orange-200' },
-  { value: 'awful', label: 'Agotado', emoji: '😫', color: 'text-rose-500 bg-rose-50 border-rose-200' },
+  { value: 2, label: 'Bajo' },
+  { value: 3, label: 'Estable' },
+  { value: 4, label: 'Bien' },
+  { value: 5, label: 'A tope' },
 ]
 
 export const STRESS_LEVELS = [

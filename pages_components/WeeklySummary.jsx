@@ -33,11 +33,8 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronUp,
-  Dumbbell,
   Sun,
   Moon,
-  User,
-  LogOut,
   Sparkles,
   Trophy,
   Calendar,
@@ -74,7 +71,6 @@ const readDashCache = () => {
 
 export default function WeeklySummary({
   navigateTo,
-  onLogout,
   previousPage = 'dashboard',
   initialWeekOffset = 0,
   onWeekOffsetChange,
@@ -101,6 +97,26 @@ export default function WeeklySummary({
     return !(hasWorkouts && hasRoutines)
   })
   const [expandedWorkoutId, setExpandedWorkoutId] = useState(null)
+
+  // Retheme the shared floating bottom nav to match the Nike monochrome
+  // screen while it's on screen (the nav lives outside this component's
+  // tree, in app/page.jsx, so it can't inherit the .nrc-mono CSS vars).
+  useEffect(() => {
+    document.body.classList.add('nrc-mono-active')
+    return () => document.body.classList.remove('nrc-mono-active')
+  }, [])
+
+  // iOS-style large title: "Resumen semanal" starts big in the scrollable
+  // content; past this threshold it's replaced by a small centered title
+  // in the sticky top bar, same pattern as Dashboard/Perfil/Rutinas.
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const activeRoutineId = useMemo(() => {
     if (user?.active_routine_id !== undefined && user?.active_routine_id !== null) {
@@ -311,72 +327,38 @@ export default function WeeklySummary({
       : 'dashboard'
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button className="icon-btn" onClick={() => navigateTo(backTarget)} title="Volver">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
-          </button>
-        </div>
-        <div className="app-header-actions">
-          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
+    <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
+      <div
+        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
+        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
+      >
+        <button onClick={() => navigateTo(backTarget)} className="nrc-icon-btn" title="Volver">
+          <ArrowLeft size={20} strokeWidth={1.5} />
+        </button>
+        <span className="nrc-sticky-title">Resumen semanal</span>
+        <div className="nrc-top-bar-actions">
+          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+            {theme === 'dark' ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
           </button>
         </div>
-      </header>
+      </div>
+
+      <div className="nrc-large-title-block">
+        <div className="nrc-large-title-row">
+          <div>
+            <h1 className="nrc-page-title">Resumen semanal</h1>
+            <p className="nrc-page-subtitle">Balance de adherencia, carga e impacto físico</p>
+          </div>
+          {weekOffset < 0 && (
+            <button type="button" onClick={() => changeWeek(0)} className="nrc-quick-link">
+              Ir a hoy
+            </button>
+          )}
+        </div>
+      </div>
 
       <PullToRefresh onRefresh={() => loadData(true)}>
         <main className="main-container" style={{ paddingBottom: 105 }}>
-          {/* Cabecera limpia */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              gap: 12,
-              marginBottom: 14,
-            }}
-          >
-            <div>
-              <h1 className="page-title" style={{ margin: 0 }}>
-                Resumen semanal
-              </h1>
-              <p className="page-subtitle" style={{ margin: '3px 0 0' }}>
-                Balance de adherencia, carga e impacto físico
-              </p>
-            </div>
-            {weekOffset < 0 && (
-              <button
-                type="button"
-                onClick={() => changeWeek(0)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: '4px 0',
-                  color: 'var(--gold)',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                Ir a hoy
-              </button>
-            )}
-          </div>
-
           {/* Barra de fechas de ancho completo debajo del título */}
           <div
             className="week-nav"
@@ -450,6 +432,7 @@ export default function WeeklySummary({
                 aiAnalysis={aiAnalysis}
                 aiLoading={aiLoading}
                 onRefreshAnalysis={() => fetchWeeklyAiAnalysis(true)}
+                onOpenMuscleMap={() => navigateTo('muscle_map')}
               />
 
               {/* FitCoach IA: profundizar en el chat + pills horizontales */}

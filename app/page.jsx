@@ -25,13 +25,13 @@ function PageSkeleton({ onRefresh }) {
       <div className="app-container" style={{ opacity: 0.85 }}>
         {/* Header Skeleton */}
         <header className="app-header">
-          <div className="app-header-brand">
-            <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: 8 }} />
-            <div className="skeleton-box" style={{ width: 100, height: 22, borderRadius: 4 }} />
-          </div>
-          <div className="app-header-actions">
-            <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: 4 }} />
-            <div className="skeleton-box" style={{ width: 80, height: 28, borderRadius: 20 }} />
+          <div className="app-header-row">
+            <div className="app-header-brand" />
+            <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: 999 }} />
+            <div className="app-header-actions">
+              <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: 999 }} />
+              <div className="skeleton-box" style={{ width: 80, height: 28, borderRadius: 20 }} />
+            </div>
           </div>
         </header>
 
@@ -333,6 +333,8 @@ export default function MainPage() {
   const [currentPage, setCurrentPage] = useState('dashboard')
   const [previousPage, setPreviousPage] = useState('dashboard')
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
+  const [isRoutineFormActive, setIsRoutineFormActive] = useState(false)
+  const [isProfileEditActive, setIsProfileEditActive] = useState(false)
   const [summaryWeekOffset, setSummaryWeekOffset] = useState(0)
   const [summaryOriginPage, setSummaryOriginPage] = useState('dashboard')
   const [coachInitialPrompt, setCoachInitialPrompt] = useState('')
@@ -376,6 +378,8 @@ export default function MainPage() {
     setPreviousPage(currentPage)
     setCurrentPage(page)
     setIsWorkoutActive(false)
+    setIsRoutineFormActive(false)
+    setIsProfileEditActive(false)
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0)
       if (document.documentElement) document.documentElement.scrollTop = 0
@@ -409,7 +413,7 @@ export default function MainPage() {
       page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} previousPage={previousPage} />
       break
     case 'routines':
-      page = <Routines navigateTo={navigateTo} onLogout={logout} />
+      page = <Routines navigateTo={navigateTo} onLogout={logout} onFormViewChange={setIsRoutineFormActive} />
       break
     case 'exercises':
       page = <Exercises navigateTo={navigateTo} onLogout={logout} />
@@ -424,7 +428,14 @@ export default function MainPage() {
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
       break
     case 'muscle_map':
-      page = <MuscleProgress navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
+      page = (
+        <MuscleProgress
+          navigateTo={navigateTo}
+          onLogout={logout}
+          previousPage={previousPage}
+          initialPeriod={previousPage === 'weekly_summary' ? 'week' : 'all'}
+        />
+      )
       break
     case 'weekly_summary':
       page = (
@@ -442,7 +453,7 @@ export default function MainPage() {
       )
       break
     case 'profile':
-      page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} />
+      page = <Profile navigateTo={navigateTo} onLogout={logout} previousPage={previousPage} onEditViewChange={setIsProfileEditActive} />
       break
     case 'coach':
       page = (
@@ -462,7 +473,7 @@ export default function MainPage() {
   return (
     <>
       {page}
-      {currentPage !== 'coach' && !isWorkoutActive && (
+      {currentPage !== 'coach' && !isWorkoutActive && !isRoutineFormActive && !isProfileEditActive && (
         <BottomNavBar
           currentTab={currentPage === 'weekly_summary' ? summaryOriginPage : currentPage}
           navigateTo={navigateTo}

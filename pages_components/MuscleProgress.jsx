@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { useAuth } from '@/context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '@/services/workouts'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import { MUSCLE_PARTS, MUSCLE_LABELS, getExerciseGuideInfo } from '@/data/exerciseGuideData'
@@ -25,12 +24,11 @@ import {
   AlertCircle,
   Sun,
   Moon,
-  User,
-  LogOut,
   ChevronRight,
   ShieldCheck,
   Zap,
-  BarChart2
+  BarChart2,
+  RotateCcw
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -81,17 +79,36 @@ const MUSCLE_DEFINITIONS = [
   { key: MUSCLE_PARTS.FOREARMS, label: 'Antebrazos', group: 'Antebrazos', category: 'Brazos', optimalSets: '6–12' },
 ]
 
-export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
-  const { user } = useAuth()
+export default function MuscleProgress({ navigateTo, previousPage, initialPeriod = 'all' }) {
   const { theme, toggleTheme } = useTheme()
   const { vibrateTap } = useHaptic()
 
   const [loading, setLoading] = useState(true)
   const [workouts, setWorkouts] = useState([])
   const [exercises, setExercises] = useState([])
-  const [selectedPeriod, setSelectedPeriod] = useState('all') // Default to 'all' so users immediately see their historical progress
+  const [selectedPeriod, setSelectedPeriod] = useState(initialPeriod)
   const [selectedMuscleKey, setSelectedMuscleKey] = useState(MUSCLE_PARTS.CHEST)
   const [viewingExercise, setViewingExercise] = useState(null)
+
+  // Retheme the shared floating bottom nav to match the Nike monochrome
+  // screen while it's on screen (the nav lives outside this component's
+  // tree, in app/page.jsx, so it can't inherit the .nrc-mono CSS vars).
+  useEffect(() => {
+    document.body.classList.add('nrc-mono-active')
+    return () => document.body.classList.remove('nrc-mono-active')
+  }, [])
+
+  // iOS-style large title: "Mapa Muscular" starts big in the scrollable
+  // content; past this threshold it's replaced by a small centered title
+  // in the sticky top bar, same pattern as Dashboard/Perfil/Rutinas.
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
@@ -459,42 +476,39 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
   const recovery = getRecoveryBadge(currentMuscle?.daysSinceLast)
 
   return (
-    <div className="app-container">
-      {/* Header */}
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button className="icon-btn" onClick={() => navigateTo(previousPage || 'dashboard')} title="Volver">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
-          </button>
-        </div>
-        <div className="app-header-actions">
-          <button className="icon-btn" onClick={toggleTheme} title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button className="icon-btn danger" onClick={onLogout} title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
+    <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
+      <div
+        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
+        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
+      >
+        <button onClick={() => navigateTo(previousPage || 'dashboard')} className="nrc-icon-btn" title="Volver">
+          <ArrowLeft size={20} strokeWidth={1.5} />
+        </button>
+        <span className="nrc-sticky-title">Mapa Muscular</span>
+        <div className="nrc-top-bar-actions">
+          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+            {theme === 'dark' ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
           </button>
         </div>
-      </header>
+      </div>
+
+      <div className="nrc-large-title-block">
+        <div className="nrc-large-title-row">
+          <div>
+            <h1 className="nrc-page-title">Mapa Muscular</h1>
+            <p className="nrc-page-subtitle">Activación, volumen y récords por grupo muscular</p>
+          </div>
+        </div>
+      </div>
 
       <PullToRefresh onRefresh={loadData}>
         <main className="main-container">
-          {/* Título de la página */}
-          <div style={{ marginBottom: '20px' }}>
-            <h1 className="page-title" style={{ margin: '0 0 4px' }}>
-              Mapa Muscular
-            </h1>
-            <p className="page-subtitle">Activación, volumen y récords por grupo muscular</p>
-          </div>
-
+          {loading ? (
+            <div className="loading" style={{ padding: '48px 0' }}>
+              <RotateCcw className="w-6 h-6 animate-spin" />
+            </div>
+          ) : (
+          <>
           {/* Selector de Período (Tabs subrayados) */}
           <div className="dash-tabs" style={{ marginBottom: '12px', gap: 0 }}>
             {[
@@ -886,6 +900,8 @@ export default function MuscleProgress({ navigateTo, onLogout, previousPage }) {
                 navigateTo('coach')
               }}
             />
+          )}
+          </>
           )}
         </main>
       </PullToRefresh>

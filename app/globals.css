@@ -12,7 +12,7 @@
   /* Dark mode (default) — iOS system dark palette + brand gold */
   --black: #000000; --gray-900: #1C1C1E; --gray-800: #2C2C2E; --gray-700: #3A3A3C;
   --gray-600: #48484A; --gray-500: #636366; --gray-400: #8E8E93; --gray-300: #C7C7CC;
-  --white: #FFFFFF; --gold: #FDD209; --gold-dim: #E6BE00; --gold-rgb: 253, 210, 9; --gold-tint: rgba(253, 210, 9, 0.12); --gold-border: rgba(253, 210, 9, 0.28); --btn-text: #000000; --red: #FF453A; --green: #30D158;
+  --white: #FFFFFF; --gold: #FDD209; --gold-dim: #E6BE00; --gold-rgb: 253, 210, 9; --gold-tint: rgba(253, 210, 9, 0.12); --gold-border: rgba(253, 210, 9, 0.28); --btn-text: #000000; --red: #FF453A; --green: #30D158; --amber: #FBBF24;
 
   /* Fuente nativa del sistema (San Francisco en iOS) */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
@@ -54,14 +54,15 @@
   --gray-400: #536471;
   --gray-300: #272C30;
   --white: #0F1419;
-  --gold: #007AFF;
-  --gold-dim: #0062CC;
-  --gold-rgb: 0, 122, 255;
-  --gold-tint: rgba(0, 122, 255, 0.10);
-  --gold-border: rgba(0, 122, 255, 0.28);
+  --gold: #0066FF;
+  --gold-dim: #0052CC;
+  --gold-rgb: 0, 102, 255;
+  --gold-tint: rgba(0, 102, 255, 0.10);
+  --gold-border: rgba(0, 102, 255, 0.28);
   --btn-text: #FFFFFF;
   --red: #FF3B30;
   --green: #34C759;
+  --amber: #F59E0B;
   --card-bg: rgba(242, 244, 247, 0.72);
   --card-border: rgba(15, 20, 25, 0.10);
   --card-border-hover: rgba(15, 20, 25, 0.18);
@@ -135,13 +136,27 @@ section + section { margin-top: 48px; } /* aire entre secciones */
 
 .app-container { min-height: 100vh; background: var(--black); }
 .main-container {
-  max-width: 1040px;
+  max-width: 520px;
   margin: 0 auto;
   padding: 24px max(16px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 @media (min-width: 640px) {
   .main-container {
     padding: 32px max(24px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  }
+}
+/* Let every screen's content column grow on bigger viewports instead of
+   staying pinned at phone width (520px) forever — paired with the matching
+   .app-header / .nrc-top-bar max-width below so the header always lines up
+   with the content underneath it. */
+@media (min-width: 768px) {
+  .main-container {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .main-container {
+    max-width: 760px;
   }
 }
 
@@ -180,6 +195,14 @@ section + section { margin-top: 48px; } /* aire entre secciones */
   align-items: center;
   justify-content: space-between;
   transition: background 0.25s ease, border-color 0.25s ease;
+  /* Same fix as the nrc-mono top bar: without a matching max-width this
+     bar stays full-bleed while .main-container below it centers itself,
+     so on tablet/desktop the header and the page content fall out of
+     alignment. */
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
 }
 
 @media (min-width: 640px) {
@@ -193,6 +216,13 @@ section + section { margin-top: 48px; } /* aire entre secciones */
   .app-header {
     padding-left: max(32px, env(safe-area-inset-left, 0px));
     padding-right: max(32px, env(safe-area-inset-right, 0px));
+    max-width: 640px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-header {
+    max-width: 760px;
   }
 }
 .app-header-brand { display: flex; align-items: center; gap: 8px; }
@@ -298,6 +328,24 @@ input, select, textarea { font-family: var(--font); font-size: 16px; }
 .input, .select { width: 100%; min-height: 44px; padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--card-border-hover); background: var(--gray-800); color: var(--white); font-family: var(--font); font-size: 16px; transition: all var(--transition); }
 .input:focus, .select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-tint); }
 .input::placeholder { color: var(--gray-500); }
+
+/* ─── Profile "Editar cuenta": inline list-row inputs, no boxed background —
+   value sits right-aligned next to its row label, like an iOS settings row. ── */
+.profile-edit-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 0;
+}
+.profile-edit-input::placeholder { color: var(--gray-600); }
+.profile-edit-input:focus { color: var(--gold); }
+
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
@@ -481,13 +529,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .link:hover { color: var(--white); }
 
 /* ─── MINIMALIST BENTO DASHBOARD SYSTEM ──────────────────────────────────── */
+/* Every direct child below supplies its own 28px top+bottom padding (same
+   rhythm as a dash-compact-card), so the stack itself adds no extra gap on
+   top of that - otherwise the same boundary ends up with two different
+   spacing mechanisms stacked and every section-to-section gap looks like a
+   different size. */
 .bento-stack {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-}
-@media (min-width: 640px) {
-  .bento-stack { gap: 36px; }
+  gap: 0;
 }
 
 .dash-top-bar {
@@ -670,13 +720,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .today-state-card {
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--card-border);
   border-radius: 0;
-  padding: 24px 0;
+  padding: 28px 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
+  gap: 28px;
   box-shadow: none;
   min-width: 0;
 }
@@ -709,12 +758,16 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   font-weight: 500;
   color: var(--white);
   margin-top: 8px;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 .state-ring-sub {
   font-size: 12px;
   color: var(--gray-400);
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 /* Flat Divider-Separated KPI Strip (2x2 on Mobile / 4-col on Desktop) */
@@ -995,6 +1048,24 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .workout-delete { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--gray-500); cursor: pointer; transition: all var(--transition); }
 .workout-delete:hover { background: rgba(192,57,43,0.1); color: #e57373; }
 
+/* Historial semanal — lista estilo Nike Run Club: insignia numérica +
+   jerarquía de texto de 3 líneas + chevron, sin iconos de trofeo ni
+   botones de color en cada fila. */
+.hist-rows { display: flex; flex-direction: column; gap: 16px; }
+.hist-row { display: flex; align-items: center; gap: 14px; cursor: pointer; transition: opacity var(--transition); }
+.hist-row:hover { opacity: 0.85; }
+.hist-badge { width: 48px; height: 48px; min-width: 48px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+.hist-badge.done { background: var(--gold); color: var(--btn-text); }
+.hist-badge.pending { background: var(--gray-900); color: var(--gray-500); }
+.hist-badge-num { font-weight: 800; font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hist-badge-label { font-size: 9px; font-weight: 700; letter-spacing: 0.3px; margin-top: 2px; }
+.hist-info { flex: 1; min-width: 0; }
+.hist-title { font-size: 15px; font-weight: 700; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.hist-meta { font-size: 13px; color: var(--gray-500); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-date { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.hist-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.3px; padding: 1px 5px; border-radius: 4px; background: var(--surface-subtle); color: var(--gray-500); flex-shrink: 0; }
+.hist-chevron { color: var(--gray-400); flex-shrink: 0; margin-left: 4px; }
+
 .back-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--fs-btn); font-weight: 500; color: var(--gray-400); margin-bottom: 12px; cursor: pointer; transition: color var(--transition); background: none; border: none; padding: 0; }
 .back-btn:hover { color: var(--white); }
 .detail-header {
@@ -1160,15 +1231,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 /* Flat Conquer-style active workout set table */
 .exercise-set-header {
   display: grid;
-  grid-template-columns: 28px 54px 1fr 1fr 44px;
+  grid-template-columns: 32px 60px 1fr 1fr 48px;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding: 8px 2px;
   margin-bottom: 0;
   border-bottom: none;
 }
 .exercise-set-header span {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--gray-400);
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -1181,7 +1252,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 .exercise-rowspec { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
 .sets-count {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--gray-400);
   background: transparent;
   border: none;
@@ -1205,10 +1276,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 
 .exercise-row {
   display: grid;
-  grid-template-columns: 28px 54px 1fr 1fr 44px;
+  grid-template-columns: 32px 60px 1fr 1fr 48px;
   align-items: center;
-  gap: 7px;
-  padding: 6px 2px;
+  gap: 8px;
+  padding: 7px 2px;
   border-radius: 8px;
   margin-bottom: 2px;
   border: none;
@@ -1222,8 +1293,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @media (max-width: 380px) {
   .exercise-set-header,
   .exercise-row {
-    grid-template-columns: 26px 46px 1fr 1fr 40px;
-    gap: 5px;
+    grid-template-columns: 30px 50px 1fr 1fr 44px;
+    gap: 6px;
     padding-left: 0;
     padding-right: 0;
   }
@@ -1233,7 +1304,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   display: flex;
   align-items: center;
   width: 100%;
-  height: 44px;
+  height: 48px;
   border-radius: 12px;
   background: transparent;
   border: 1px solid var(--card-border-hover);
@@ -1261,13 +1332,13 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   background: transparent;
 }
 .ios-stepper-btn {
-  width: 32px;
+  width: 36px;
   height: 100%;
   flex-shrink: 0;
   border: none;
   background: transparent;
   color: var(--gray-400);
-  font-size: 19px;
+  font-size: 21px;
   font-weight: 500;
   line-height: 1;
   display: flex;
@@ -1298,7 +1369,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   border: none;
   background: transparent;
   color: var(--white);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 700;
   text-align: center;
   padding: 0 2px;
@@ -1314,23 +1385,23 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 }
 @media (max-width: 380px) {
   .ios-stepper-btn {
-    width: 28px;
-    font-size: 17px;
+    width: 32px;
+    font-size: 19px;
   }
   .ios-stepper-input {
-    font-size: 16px;
+    font-size: 17px;
   }
   .exercise-row-check-btn {
-    width: 40px;
+    width: 44px;
   }
 }
 .exercise-row-num {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   background: var(--surface-subtle);
   border: 1px solid var(--card-border);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--gray-400);
   font-weight: 700;
   display: flex;
@@ -1348,9 +1419,9 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
   border: 1px solid var(--card-border-hover);
   background: var(--surface-subtle);
   color: var(--gray-500);
@@ -1470,10 +1541,32 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     font-weight: 500;
     letter-spacing: -0.01em;
   }
+  /* Nike Run Club floating control bar: a translucent, blurred surface
+     distinct from the page itself (var(--card-bg)), instead of matching
+     the page background like the app's other footer-actions usages. */
+  .nrc-mono .footer-actions {
+    background: color-mix(in srgb, var(--card-bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  }
 }
 
 .active-workout-view {
   padding-bottom: 110px;
+}
+/* Slightly larger type/targets on this screen only (per request: feels
+   better "zoomed in" a bit, without resizing the rest of the app). */
+.active-workout-view .exercise-name {
+  font-size: 18.5px;
+}
+.active-workout-view .nrc-pill-btn {
+  font-size: 16px;
+  padding: 16px 24px;
+}
+.active-workout-view .nrc-pill-btn.secondary {
+  padding: 16px 18px;
 }
 
 .empty-sub { font-size: 14px; color: var(--gray-500); margin-top: 4px; text-wrap: pretty; }
@@ -1545,12 +1638,6 @@ body.modal-open {
   z-index: 500;
   pointer-events: none;
   padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
-}
-
-@media (min-width: 768px) {
-  .floating-nav-wrapper {
-    display: none !important;
-  }
 }
 
 .floating-bottom-nav {
@@ -1670,33 +1757,25 @@ body.modal-open {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FFE14D 0%, #FDD209 100%);
-  color: #0b0f17;
-  border: 4px solid var(--black, #0d0f12);
+  background: var(--gold);
+  color: var(--btn-text);
+  border: 4px solid var(--black);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(var(--gold-rgb), 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.15s ease;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-
-[data-theme="light"] .center-action-btn {
-  background: linear-gradient(135deg, #007AFF 0%, #0062CC 100%) !important;
-  border-color: #FFFFFF !important;
-  box-shadow: 0 6px 20px rgba(0, 122, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-}
-
-[data-theme="light"] .center-action-btn svg {
-  color: #FFFFFF !important;
+.center-action-btn svg {
+  color: var(--btn-text);
 }
 
 .center-action-btn:hover {
   filter: brightness(1.08);
   transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 8px 24px rgba(var(--gold-rgb), 0.65), 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .center-action-btn:active {
@@ -1704,13 +1783,13 @@ body.modal-open {
 }
 
 .center-action-btn.active {
-  box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.4), 0 6px 22px rgba(var(--gold-rgb), 0.6);
+  box-shadow: 0 0 0 3px var(--gold-tint), 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
-@media (max-width: 767px) {
-  .main-container {
-    padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
-  }
+/* The floating bottom nav is visible at every width (there is no separate
+   desktop nav), so every page needs clearance for it, not just phones. */
+.main-container {
+  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 /* ─── CELEBRATION & TRANSITION ANIMATIONS ────────────────────────────── */
@@ -2054,7 +2133,7 @@ body.modal-open {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 
@@ -2482,5 +2561,2861 @@ input:-webkit-autofill:active {
   color: var(--white);
 }
 
+/* ─── NIKE RUN CLUB EDITORIAL SYSTEM (Dashboard + Workouts hero sections) ───
+   Every color below is a CSS variable redefined inside .nrc-mono (see the
+   scope block at the end of this section), so the whole system follows the
+   existing [data-theme] toggle instead of being pinned to one palette. ─── */
+.nrc-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--black);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+  /* The safe-area inset only pads the top, so it's set here (not split
+     between this rule and each page's inline style) to keep it the single
+     source of truth .nrc-sticky-title's own "top" below reads from — a
+     mismatch between the two is what pushed the back button visibly below
+     the centered title on notch-less viewports. padding-bottom must stay
+     in sync with .nrc-sticky-title's own "bottom" just below: at 0 the
+     avatar/back button/title sat flush against the bar's bottom border,
+     with all the safe-area breathing room stacked above them — reading as
+     stuck to the bottom on devices with a tall inset instead of looking
+     centered in the compact bar. */
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px 10px;
+}
+.nrc-top-bar.is-compact {
+  border-bottom-color: var(--separator);
+}
+/* On phones the top bar, title block and main-container all sit flush
+   against the same 16px edge, so they look aligned even though only
+   main-container is actually centered (its max-width is wider than any
+   phone viewport). On tablets/desktop that stops being true: main-container
+   stays centered in the middle of the screen while the bar/title stay
+   pinned to the real edge, 16px in — a jarring, "broken" misalignment.
+   Centering all three at the same max-width (set on .main-container itself
+   below) keeps them lined up at every size. Deliberately unscoped (not
+   ".nrc-mono .nrc-top-bar"): Wellness uses these same classes for its top
+   bar without opting into the nrc-mono monochrome color scope, and still
+   needs this layout fix. */
+.nrc-top-bar,
+.nrc-large-title-block {
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 640px) {
+  .nrc-top-bar,
+  .nrc-large-title-block {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+@media (min-width: 768px) {
+  .nrc-top-bar,
+  .nrc-large-title-block {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .nrc-top-bar,
+  .nrc-large-title-block {
+    max-width: 760px;
+  }
+}
+.nrc-sticky-title {
+  /* Spans exactly the bar's own content box (from the safe-area padding
+     down to its bottom padding) and centers the label inside with flex,
+     instead of "top: 50%" of the whole padded box — which, since the bar
+     has asymmetric padding, sat a few pixels above the flex-centered
+     back/avatar button rather than level with it. "bottom" must match
+     .nrc-top-bar's own padding-bottom above, not sit at 0. */
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--white);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.nrc-top-bar.is-compact .nrc-sticky-title {
+  opacity: 1;
+}
+.nrc-large-title-block {
+  padding: 4px 16px 0;
+}
+.nrc-large-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.nrc-page-subtitle {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gray-500);
+  margin-top: 4px;
+}
+.nrc-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gray-700);
+  color: var(--white);
+  border: none;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+.nrc-top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nrc-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  transition: background 0.15s ease;
+  padding: 0;
+}
+.nrc-icon-btn:hover { background: var(--surface-hover); }
+
+.nrc-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--gold);
+  color: var(--btn-text);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.nrc-add-btn:hover { background: var(--gold-dim); }
+.nrc-add-btn:active { transform: scale(0.94); }
+
+.nrc-page-title {
+  font-family: var(--font);
+  font-size: clamp(26px, 7vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1.1;
+  margin-top: 10px;
+}
+
+.nrc-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background: var(--gold);
+  color: var(--btn-text);
+  border: none;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 15px;
+  padding: 14px 24px;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.nrc-pill-btn:hover { opacity: 0.88; }
+.nrc-pill-btn:active { transform: scale(0.97); }
+.nrc-pill-btn.secondary {
+  background: var(--surface-subtle);
+  color: var(--white);
+  border: 1px solid var(--card-border);
+  padding: 14px 18px;
+}
+.nrc-pill-btn.secondary.is-active {
+  background: var(--gold-tint);
+  color: var(--gold);
+  border-color: var(--gold-border);
+}
+.nrc-pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.nrc-pill-btn.is-disabled-flat {
+  background: var(--gray-700);
+  color: var(--gray-500);
+}
+.nrc-pill-btn.is-disabled-flat:disabled { opacity: 1; }
+
+.nrc-quick-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nrc-quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--gray-500);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.nrc-quick-link:hover { color: var(--white); }
+.nrc-quick-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--gray-600);
+  flex-shrink: 0;
+}
+
+.nrc-program-card {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  box-shadow: none;
+  cursor: pointer;
+}
+.nrc-program-card-top {
+  position: relative;
+  background: var(--gold);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 108px;
+  justify-content: center;
+}
+.nrc-program-card-top.is-inactive {
+  background: var(--surface-subtle);
+}
+.nrc-program-card-top.is-inactive .nrc-program-card-eyebrow,
+.nrc-program-card-top.is-inactive .nrc-program-card-title {
+  color: var(--white);
+  opacity: 1;
+}
+.nrc-program-card-top.is-inactive .nrc-program-card-eyebrow {
+  opacity: 0.5;
+}
+.nrc-program-card-more-btn,
+.nrc-program-card-star-btn {
+  position: absolute;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: var(--btn-text);
+  cursor: pointer;
+}
+.nrc-program-card-more-btn { right: 12px; }
+.nrc-program-card-star-btn { right: 52px; }
+.nrc-program-card-top.is-inactive .nrc-program-card-more-btn,
+.nrc-program-card-top.is-inactive .nrc-program-card-star-btn {
+  color: var(--white);
+}
+.nrc-program-card-more-btn:hover,
+.nrc-program-card-star-btn:hover {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+.nrc-program-card-manage-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-border);
+  background: var(--gold-tint);
+  color: var(--gold);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+}
+/* The shared .btn-secondary:hover flips to a solid --gold fill, which on
+   this panel (also --gold) makes the button vanish; stay within the
+   gray-tint family instead so pressing it still reads as a press. */
+.nrc-program-card-manage-btn:hover {
+  background: var(--gold-border);
+}
+.nrc-program-card-manage-btn:active {
+  background: var(--gold-border);
+  transform: scale(0.96);
+}
+.nrc-program-card-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--btn-text);
+  opacity: 0.55;
+}
+.nrc-program-card-title {
+  font-family: var(--font);
+  font-size: clamp(24px, 6.5vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: var(--btn-text);
+}
+/* Rutinas list is a stack of many cards, not one hero card — keep titles
+   at a fixed, denser size instead of Workouts' viewport-scaled clamp(). */
+.nrc-routine-list .nrc-program-card-title {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.nrc-program-card-bottom {
+  background: var(--card-bg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nrc-program-card-name {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.01em;
+}
+.nrc-program-card-desc {
+  font-size: 13px;
+  color: var(--gray-500);
+  line-height: 1.45;
+}
+/* Inicio: la tarjeta de la rutina activa reutiliza la foto de portada +
+   degradado oscuro de las tarjetas de Rutinas (.nrc-carousel-card-bg /
+   -gradient) en lugar de la franja plana en var(--gold). Entrenamiento
+   (Workouts) reutiliza el mismo layout de texto/botones en blanco, pero
+   con fondo negro liso (.nrc-hero-noir-bg) en vez de esa foto. */
+.nrc-hero-cover {
+  position: relative;
+}
+.nrc-hero-cover-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(1) contrast(1.25) brightness(0.9);
+  transform: scale(1.02);
+}
+.nrc-hero-cover-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.92) 20%, rgba(0,0,0,0.25) 100%);
+}
+.nrc-hero-cover-top {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+.nrc-hero-cover-bottom {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+.nrc-hero-cover-eyebrow {
+  color: #FFFFFF;
+}
+.nrc-hero-cover-title {
+  color: #FFFFFF;
+}
+.nrc-hero-cover-desc {
+  color: rgba(255, 255, 255, 0.75);
+}
+/* Chip de ejercicios/series sobre la portada: tratamiento transparente de
+   un día inactivo (.nrc-carousel-day-dot) — borde blanco tenue, sin relleno.
+   Selector combinado con la clase base para ganar sin depender del orden. */
+.nrc-tag.nrc-hero-cover-ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.75);
+}
+/* "Gestionar" (manage-btn) y "+" (pill-btn secondary) sobre la portada:
+   mismo relleno blanco translúcido que la rutina activa en Rutinas
+   (.nrc-carousel-cta.is-active, "Rutina activa ✓") para que resalten sobre
+   la foto en vez de desaparecer. */
+.nrc-pill-btn.secondary.nrc-hero-cover-highlight,
+.nrc-program-card-manage-btn.nrc-hero-cover-highlight {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+}
+.nrc-pill-btn.secondary.nrc-hero-cover-highlight:hover,
+.nrc-program-card-manage-btn.nrc-hero-cover-highlight:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+/* Botón principal "Iniciar entrenamiento" de esta tarjeta: blanco en modo
+   claro; en modo oscuro conserva var(--gold) (amarillo) de .nrc-pill-btn. */
+[data-theme="light"] .nrc-pill-btn.nrc-hero-cover-cta {
+  background: #FFFFFF;
+  color: #000000;
+}
+/* Entrenamiento: misma tarjeta "hero" que Inicio (texto blanco, botones
+   translúcidos), pero con fondo negro liso en vez de la foto de portada —
+   no se reutiliza esa imagen aquí, solo el layout. */
+.nrc-hero-noir-bg {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+}
+/* Entrenamiento: sin botón "Gestionar", el bloque superior ya no necesita
+   la altura mínima reservada para él — se ajusta al contenido para no
+   dejar tanto aire entre el título y el texto de debajo. */
+.nrc-hero-cover-top.nrc-hero-notop-btn {
+  min-height: 0;
+  padding-bottom: 14px;
+}
+.nrc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+/* ─── Routine card (Rutinas › lista) ─────────────────────────────────── */
+.nrc-routine-card {
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.nrc-routine-card.is-active {
+  border-color: var(--gold-border);
+  background: var(--gold-tint);
+}
+.nrc-routine-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nrc-routine-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.nrc-routine-badge-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--btn-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.nrc-routine-card-name {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.nrc-routine-card-desc {
+  font-size: 13px;
+  color: var(--gray-400);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+.nrc-routine-day-dots {
+  display: flex;
+  gap: 6px;
+}
+.nrc-routine-day-dot {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  color: var(--gray-500);
+}
+.nrc-routine-day-dot.active {
+  background: var(--gold);
+  color: var(--btn-text);
+  border-color: var(--gold);
+}
+.nrc-routine-stats {
+  display: flex;
+  gap: 18px;
+  font-size: 12.5px;
+  color: var(--gray-400);
+}
+.nrc-routine-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nrc-routine-card-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* Day filter pills in Routine Detail — flat, borderless (vs. the shared
+   .tab default which has a visible border elsewhere, e.g. Nutrition). */
+.nrc-day-pills .tab {
+  border: none;
+}
+
+/* ─── EXERCISE ROW (Routine Detail list) — flat clickable row, no Info/Ver
+   buttons: the whole row opens the exercise's detail. ─────────────────── */
+.nrc-exercise-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.nrc-exercise-row-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.3;
+}
+.nrc-exercise-row-muscle {
+  font-size: 12px;
+  color: var(--gray-400);
+  margin-top: 2px;
+}
+.nrc-exercise-row-meta {
+  font-size: 12px;
+  color: var(--gray-400);
+  margin-top: 4px;
+}
+
+.nrc-metric-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.nrc-metric-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.nrc-metric-icon {
+  color: var(--white);
+  flex-shrink: 0;
+  display: inline-flex;
+}
+.nrc-metric-value {
+  font-family: var(--font);
+  font-size: clamp(26px, 6vw, 32px);
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nrc-metric-label {
+  font-size: 12.5px;
+  color: var(--gray-500);
+  margin-top: 3px;
+}
+
+/* Dashboard "Inicio" summary: a balanced 2x2 grid of KPI tiles (Sesiones /
+   Series / Tiempo Activo / Última Sesión), all with the same label+icon /
+   big value / sublabel structure. Kept separate from .nrc-metric-strip
+   (shared with Nutrition/Workouts) so this only affects this screen. */
+.nrc-metric-grid2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--separator);
+  border-bottom: 1px solid var(--separator);
+  padding: 28px 0;
+}
+.nrc-metric-tile {
+  padding: 20px 16px;
+  min-width: 0;
+}
+.nrc-metric-tile:nth-child(odd) {
+  padding-left: 0;
+  border-right: 1px solid var(--separator);
+}
+.nrc-metric-tile:nth-child(even) { padding-right: 0; }
+.nrc-metric-tile:nth-child(-n+2) { border-bottom: 1px solid var(--separator); }
+.nrc-metric-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nrc-metric-tile-label {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--gray-500);
+}
+.nrc-metric-tile-icon { color: var(--gold); flex-shrink: 0; }
+.nrc-metric-tile-value {
+  font-family: var(--font);
+  font-size: clamp(17px, 5vw, 22px);
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.2;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nrc-metric-tile-sublabel {
+  font-size: 14px;
+  color: var(--gray-500);
+  margin-top: 4px;
+}
+
+/* Compact single-row variant of the metric list, for summaries that
+   shouldn't take up a full screen's worth of vertical space. */
+.nrc-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--separator);
+}
+.nrc-metric-strip-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0 14px;
+  border-right: 1px solid var(--separator);
+  min-width: 0;
+}
+.nrc-metric-strip-item:first-child { padding-left: 0; }
+.nrc-metric-strip-item:last-child { border-right: none; padding-right: 0; }
+.nrc-metric-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.nrc-metric-strip-icon {
+  color: var(--gray-500);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.nrc-metric-strip-value {
+  font-family: var(--font);
+  font-size: clamp(20px, 5.5vw, 24px);
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nrc-metric-strip-label {
+  font-size: 11.5px;
+  color: var(--gray-500);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+  text-align: center;
+}
+
+.nrc-coach-card {
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--card-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nrc-coach-text {
+  font-size: 14px;
+  color: var(--white);
+  line-height: 1.5;
+}
+.nrc-coach-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  width: fit-content;
+}
+
+/* ─── SESSION CARDS: "en progreso" / "en cola" / actividad extra — one
+   flat family instead of three different ad-hoc alert styles. The icon
+   chip is solid (--gold) for the one actionable-now state and outlined
+   for secondary/future states, so they stay visually related but still
+   tell their states apart. ──────────────────────────────────────────── */
+.nrc-session-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--card-border);
+  position: relative;
+}
+.nrc-session-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  cursor: pointer;
+  background: var(--gold);
+  color: var(--btn-text);
+}
+.nrc-session-icon.secondary {
+  background: transparent;
+  border: 1.5px solid var(--card-border-hover);
+  color: var(--white);
+}
+.nrc-session-icon.static {
+  cursor: default;
+}
+.nrc-session-body {
+  flex: 1;
+  min-width: 0;
+}
+.nrc-session-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray-500);
+  margin-bottom: 3px;
+}
+.nrc-session-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nrc-session-meta {
+  font-size: 12.5px;
+  color: var(--gray-500);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+}
+.nrc-session-dismiss {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nrc-session-dismiss:hover { background: var(--surface-hover); }
+
+/* ─── LIVE ACTIVITY CARD (Dynamic Island style, "en progreso" / "en cola") ───
+   Fondo negro fijo con texto blanco, igual en ambos temas (ya no invierte
+   azul/amarillo según var(--gold)). Borde sutil para que se distinga del
+   fondo de página, que en modo oscuro también es casi negro. */
+.nrc-live-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #000000;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin-bottom: 0;
+}
+.nrc-live-card.has-dismiss {
+  padding-right: 48px;
+}
+.nrc-live-body {
+  flex: 1;
+  min-width: 0;
+}
+.nrc-live-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+  opacity: 0.55;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nrc-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  flex-shrink: 0;
+  animation: nrcLivePulse 1.6s ease-in-out infinite;
+}
+@keyframes nrcLivePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.nrc-live-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nrc-live-cta {
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: var(--btn-text);
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.12s ease, transform 0.1s ease;
+}
+/* Modo claro: var(--gold) del scope .nrc-mono es azul, no amarillo —
+   el botón se queda blanco/negro en vez de heredar ese azul. */
+[data-theme="light"] .nrc-live-cta {
+  background: #FFFFFF;
+  color: #000000;
+}
+.nrc-live-cta:hover { opacity: 0.85; }
+.nrc-live-cta:active { transform: scale(0.94); }
+.nrc-live-dismiss {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #FFFFFF;
+  opacity: 0.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nrc-live-dismiss:hover { background: rgba(128, 128, 128, 0.25); opacity: 0.85; }
+
+/* ─── Exercise overflow menu (BottomSheet list items) ───────────────────── */
+.exercise-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 4px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--card-border);
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.exercise-menu-item:last-child { border-bottom: none; }
+.exercise-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.exercise-menu-item svg { flex-shrink: 0; color: var(--gray-400); }
+.exercise-menu-item.danger { color: var(--red); }
+.exercise-menu-item.danger svg { color: var(--red); }
+
+/* ─── BOTTOM SHEET (components/BottomSheet.jsx) ─────────────────────────── */
+.bottom-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeToastIn 0.2s ease;
+}
+.bottom-sheet-content {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--card-bg);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.25);
+  animation: iosTimerSpringUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* Still a bottom sheet at every width — it keeps sliding up from the
+   bottom edge, not turning into a centered dialog. It just tracks the
+   same content-column width as the rest of the app (.main-container /
+   .nrc-top-bar's 520/640/760 scale) instead of staying pinned at phone
+   width once the screen is wider. */
+@media (min-width: 768px) {
+  .bottom-sheet-content {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .bottom-sheet-content {
+    max-width: 760px;
+  }
+}
+.bottom-sheet-handle-bar {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 6px;
+}
+.bottom-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gray-600);
+}
+.bottom-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.bottom-sheet-title {
+  font-family: var(--font);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--white);
+}
+.bottom-sheet-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--white);
+  cursor: pointer;
+}
+.bottom-sheet-body {
+  font-size: 14.5px;
+  color: var(--white);
+  line-height: 1.55;
+}
+
+/* ─── NRC MONOCHROME SCOPE: redefines the shared design tokens to the
+   Nike Run Club system for whatever it wraps, leaving every other screen
+   untouched. Dark variant is the default (mirrors the app's own dark
+   default); [data-theme="light"] overrides it to the light/editorial
+   variant, so the existing theme toggle keeps working on these screens. ── */
+.nrc-mono {
+  --black: #0A0A0A;
+  --white: #FFFFFF;
+  --gray-900: #1C1C1E;
+  --gray-800: #1C1C1E;
+  --gray-700: #2C2C2E;
+  --gray-600: #3A3A3C;
+  --gray-500: #9A9AA0;
+  --gray-400: #9A9AA0;
+  --gray-300: #C7C7CC;
+  --gold: #FDD209;
+  --gold-dim: #E6BE00;
+  --gold-rgb: 253, 210, 9;
+  --gold-tint: rgba(253, 210, 9, 0.14);
+  --gold-border: rgba(253, 210, 9, 0.32);
+  --btn-text: #000000;
+  --red: #F87171;
+  --green: #4ADE80;
+  --card-bg: #121214;
+  --card-border: #2C2C2E;
+  --card-border-hover: #3A3A3C;
+  --surface-subtle: #1C1C1E;
+  --surface-hover: #2C2C2E;
+  --fill: #1C1C1E;
+  --separator: #2C2C2E;
+  --header-bg: #0A0A0A;
+  --nav-bg: #0A0A0A;
+  --nav-border: #2C2C2E;
+  --shadow: none;
+  background: var(--black);
+  margin: 0 -16px;
+  padding: 20px 16px 32px;
+  border-radius: 20px;
+}
+[data-theme="light"] .nrc-mono {
+  --black: #FFFFFF;
+  --white: #111111;
+  --gray-900: #F4F4F5;
+  --gray-800: #F4F4F5;
+  --gray-700: #E5E7EB;
+  --gray-600: #D1D5DB;
+  --gray-500: #6B7280;
+  --gray-400: #6B7280;
+  --gray-300: #374151;
+  --gold: #007AFF;
+  --gold-dim: #0062CC;
+  --gold-rgb: 0, 122, 255;
+  --gold-tint: rgba(0, 122, 255, 0.10);
+  --gold-border: rgba(0, 122, 255, 0.28);
+  --btn-text: #FFFFFF;
+  --red: #DC2626;
+  --green: #16A34A;
+  --card-bg: #FFFFFF;
+  --card-border: #E5E7EB;
+  --card-border-hover: #D1D5DB;
+  --surface-subtle: #F4F4F5;
+  --surface-hover: #E5E7EB;
+  --fill: #F4F4F5;
+  --separator: #E5E7EB;
+  --header-bg: #FFFFFF;
+  --nav-bg: #FFFFFF;
+  --nav-border: #E5E7EB;
+}
+@media (min-width: 640px) {
+  .nrc-mono { margin: 0 -24px; padding: 24px 24px 32px; }
+}
+.app-container.nrc-mono {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  min-height: 100vh;
+}
+.nrc-mono .btn,
+.nrc-mono .btn-primary,
+.nrc-mono .btn-secondary {
+  border-radius: 9999px;
+  font-weight: 600;
+}
+.nrc-mono .btn-secondary {
+  background: var(--surface-subtle);
+  color: var(--white);
+  border: 1px solid var(--card-border);
+}
+.nrc-mono .bento-kpi-val,
+.nrc-mono .pr-value,
+.nrc-mono .stat-value,
+.nrc-mono .detail-count {
+  font-weight: 800;
+}
+.nrc-mono .page-title {
+  font-weight: 700;
+}
+/* Keep every stray accent inside nrc-mono strictly monochrome: anything
+   still styled with the gold tint/border tokens (badges, chips, CTA links
+   left over from the old dark UI) follows --gold/--gold-tint instead, so
+   it reads as black/white (or white/near-black in dark mode), not amber. */
+.nrc-mono .card-cta,
+.nrc-mono .card-cta:hover {
+  color: var(--white);
+}
+.nrc-mono .muscle-row-name,
+.nrc-mono .pr-value,
+.nrc-mono .pr-name {
+  color: var(--white);
+}
+.nrc-mono .calendar-dot.workout {
+  background: var(--gold);
+  box-shadow: none;
+}
+.nrc-mono .calendar-dot.pending {
+  background: transparent;
+  border: 1px solid var(--gold-border);
+  opacity: 1;
+}
+/* "Ver mapa muscular / resumen semanal": flat text link, not a boxed
+   button, to match the Nike minimal list language. */
+.nrc-mono .card-cta {
+  background: transparent;
+  border: none;
+  padding: 10px 0 0;
+  margin-top: 10px;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.nrc-mono .card-cta:hover {
+  background: transparent;
+  border-color: transparent;
+  transform: none;
+}
+.nrc-mono .card-cta svg:first-child {
+  display: none;
+}
+/* Récords personales: flat rows with a hairline divider, no boxed
+   background or colored rank badge. */
+.nrc-mono .pr-row {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--separator);
+  border-radius: 0;
+  padding: 12px 0;
+}
+.nrc-mono .pr-list .pr-row:last-child {
+  border-bottom: none;
+}
+.nrc-mono .pr-rank {
+  background: transparent;
+  border: none;
+  color: var(--gray-500);
+  font-weight: 700;
+}
+.nrc-mono .pr-value {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* ─── Shared bottom nav: retheme the bar's own background/active-tab
+   color to monochrome while a Nike screen (set via the "nrc-mono-active"
+   body class from Dashboard/Workouts/Routines) is on screen. The FitCoach
+   center button itself is now flat black/voltio globally (see
+   .center-action-btn above), so it needs no separate override here. ── */
+body.nrc-mono-active .floating-bottom-nav {
+  background: rgba(10, 10, 10, 0.85);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+body.nrc-mono-active .nav-tab-btn.active,
+body.nrc-mono-active .nav-tab-btn.active .nav-tab-label {
+  color: #FFFFFF;
+}
+body.nrc-mono-active .nav-tab-btn.active svg {
+  color: #FFFFFF;
+  filter: none;
+}
+[data-theme="light"] body.nrc-mono-active .nav-tab-btn.active,
+[data-theme="light"] body.nrc-mono-active .nav-tab-btn.active .nav-tab-label {
+  color: #111111;
+}
+[data-theme="light"] body.nrc-mono-active .nav-tab-btn.active svg {
+  color: #111111;
+  filter: none;
+}
+
+/* ─── PUBLIC ROUTINE SHEET (Comunidad → detalle de rutina pública) ──────
+   Nike Run Club style bottom sheet: narrow single column, high-contrast
+   hero block, flat day cards, no blue CTA. The hero/CTA colors mirror
+   .center-action-btn's black/voltio inversion (dark app = yellow block,
+   light app = black block) so it stays on-brand with the rest of the app. */
+.nrc-public-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 1300;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeToastIn 0.2s ease;
+}
+.nrc-public-sheet {
+  width: 100%;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.3);
+  animation: iosTimerSpringUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nrc-public-sheet-hero {
+  position: relative;
+  flex-shrink: 0;
+  background: #FACC15;
+  color: #000000;
+  padding: 10px 24px 20px;
+}
+[data-theme="light"] .nrc-public-sheet-hero {
+  background: var(--surface-subtle);
+  color: var(--white);
+}
+.nrc-public-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.25;
+  margin: 0 auto 14px;
+}
+.nrc-public-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.nrc-public-sheet-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  margin-bottom: 6px;
+  padding-right: 36px;
+}
+.nrc-public-sheet-title {
+  display: block;
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  padding-right: 36px;
+}
+.nrc-public-sheet-desc {
+  flex-shrink: 0;
+  padding: 14px 24px 2px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--gray-400);
+  line-height: 1.5;
+}
+.nrc-public-sheet-days {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.nrc-public-sheet-day {
+  background: #18181B;
+  border-radius: 16px;
+  padding: 16px;
+}
+[data-theme="light"] .nrc-public-sheet-day {
+  background: #F4F4F5;
+}
+.nrc-public-sheet-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nrc-public-sheet-day-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.nrc-public-sheet-day-count {
+  font-size: 12px;
+  color: var(--gray-500);
+  font-weight: 500;
+}
+.nrc-public-sheet-day-desc {
+  font-size: 12px;
+  color: var(--gray-500);
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+.nrc-public-sheet-rest {
+  font-size: 13px;
+  color: var(--gray-500);
+  margin: 10px 0 0;
+}
+.nrc-public-sheet-ex-row {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+  cursor: pointer;
+  border-top: 1px solid var(--separator);
+}
+.nrc-public-sheet-ex-row:first-of-type {
+  border-top: none;
+  padding-top: 10px;
+}
+.nrc-public-sheet-day-head + .nrc-public-sheet-ex-row:first-of-type,
+.nrc-public-sheet-day-desc + .nrc-public-sheet-ex-row:first-of-type {
+  padding-top: 12px;
+}
+.nrc-public-sheet-ex-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.3;
+}
+.nrc-public-sheet-ex-meta {
+  font-size: 12px;
+  color: var(--gray-500);
+  margin-top: 2px;
+}
+.nrc-public-sheet-footer {
+  flex-shrink: 0;
+  padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--card-border);
+}
+.nrc-public-sheet-cta {
+  width: 100%;
+  border-radius: 9999px;
+  border: none;
+  padding: 15px 20px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  background: #FACC15;
+  color: #000000;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+[data-theme="light"] .nrc-public-sheet-cta {
+  background: #111111;
+  color: #FFFFFF;
+}
+.nrc-public-sheet-cta:hover { opacity: 0.88; }
+.nrc-public-sheet-cta:active { transform: scale(0.97); }
+.nrc-public-sheet-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+.nrc-public-sheet-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-400);
+  padding: 15px 0;
+}
+
+/* ─── ROUTINE COVER CAROUSEL (Rutinas › "Mis rutinas" / "Comunidad") ─────
+   Nike Run Club / Apple Fitness+ style: a horizontal snap carousel of full-
+   bleed photo cards. The centered card sits at scale 1 / opacity 1; the
+   JS in Routines.jsx (useCarouselScale) scales/fades the rest down as they
+   drift from the container's center, frame by frame on scroll. ─────────── */
+.nrc-carousel-wrap {
+  margin: 0 -16px;
+}
+@media (min-width: 640px) {
+  .nrc-carousel-wrap { margin: 0 -24px; }
+}
+.nrc-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 4px 5% 10px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.nrc-carousel::-webkit-scrollbar { display: none; }
+.nrc-carousel-card {
+  position: relative;
+  flex: 0 0 90%;
+  min-height: 480px;
+  border-radius: 24px;
+  overflow: hidden;
+  scroll-snap-align: center;
+  cursor: pointer;
+  background: var(--card-bg);
+  display: block;
+}
+.nrc-carousel-card.is-active {
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.85);
+}
+.nrc-carousel-card-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(1) contrast(1.25) brightness(0.9);
+  transform: scale(1.02);
+}
+.nrc-carousel-card-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.95) 22%, rgba(0,0,0,0.2) 100%);
+}
+.nrc-carousel-card-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+}
+.nrc-carousel-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  background: rgba(0,0,0,0.4);
+  padding: 6px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+.nrc-carousel-badge.is-active {
+  color: #000000;
+  background: #FFFFFF;
+  backdrop-filter: none;
+}
+.nrc-carousel-more-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.4);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.nrc-carousel-more-btn:hover { background: rgba(0,0,0,0.6); }
+.nrc-carousel-card-bottom {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 2;
+  padding: 0 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nrc-carousel-title {
+  font-family: var(--font);
+  font-size: clamp(22px, 7vw, 27px);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  color: #FFFFFF;
+}
+.nrc-carousel-day-dots {
+  display: flex;
+  gap: 5px;
+}
+.nrc-carousel-day-dot {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.3);
+  color: rgba(255,255,255,0.6);
+}
+.nrc-carousel-day-dot.active {
+  background: #FFFFFF;
+  color: #000000;
+  border-color: #FFFFFF;
+}
+.nrc-carousel-summary {
+  font-size: 13px;
+  color: rgba(255,255,255,0.75);
+  margin: 0;
+}
+.nrc-carousel-static-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.8);
+  padding: 13px 0;
+}
+.nrc-carousel-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border-radius: 999px;
+  border: none;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--font);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.nrc-carousel-cta:hover { opacity: 0.88; }
+.nrc-carousel-cta:active { transform: scale(0.97); }
+.nrc-carousel-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+.nrc-carousel-cta.is-active {
+  background: rgba(255,255,255,0.14);
+  color: #FFFFFF;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.nrc-carousel-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 2px 0 0;
+  color: rgba(255,255,255,0.85);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ─── SWITCH-ROUTINE CONFIRM: compact Nike-mono dialog, replaces the
+   generic .modal (which sat at z-index 1200, behind the sheet's 1301). ─ */
+.nrc-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* While the vaul sheet is open, Radix sets body { pointer-events: none }
+     and only re-enables it on the sheet's own layer — this dialog is a
+     plain sibling div, so without this override its clicks are swallowed
+     until the sheet unmounts. */
+  pointer-events: auto;
+}
+.nrc-confirm-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 22px;
+}
+.nrc-confirm-text {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.85);
+  margin: 0 0 18px;
+}
+.nrc-confirm-text strong { color: #FFFFFF; font-weight: 600; }
+.nrc-confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+.nrc-confirm-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: transparent;
+  color: #FFFFFF;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.nrc-confirm-btn:active { transform: scale(0.97); }
+.nrc-confirm-btn.primary {
+  border: none;
+  background: #FFFFFF;
+  color: #000000;
+}
+[data-theme="light"] .nrc-confirm-text { color: rgba(0,0,0,0.75); }
+[data-theme="light"] .nrc-confirm-text strong { color: #000000; }
+[data-theme="light"] .nrc-confirm-btn { border-color: rgba(0,0,0,0.25); color: #000000; }
+[data-theme="light"] .nrc-confirm-btn.primary { background: #000000; color: #FFFFFF; }
+
+/* ─── ROUTINE DETAIL SHEET (components/RoutineDetailSheet.jsx, vaul) ─────
+   90vh drawer shared by "Mis rutinas" and "Comunidad": photo hero with the
+   same grayscale/gradient treatment as the carousel card, sticky day-filter
+   pills, a flat exercise list that expands into a soft accordion, and the
+   same high-contrast footer CTA language as the former public-routine
+   sheet (.nrc-public-sheet-footer/-cta/-badge, reused as-is below). ───── */
+.nrc-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1300;
+}
+.nrc-sheet-content {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 1301;
+  height: 90vh;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  overflow: hidden;
+  outline: none;
+  /* Still slides up from the bottom at every width — left/right:0 spans
+     the full viewport by default, which stretches the hero photo and
+     exercise rows edge to edge on a tablet/desktop. Capping the width to
+     the app's standard content column (left/right:0 + margin auto still
+     centers a fixed element) keeps it in that same margin instead. */
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 768px) {
+  .nrc-sheet-content {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .nrc-sheet-content {
+    max-width: 760px;
+  }
+}
+.nrc-sheet-hero {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 200px;
+  padding: 30px 24px 18px;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.nrc-sheet-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(1) contrast(1.25) brightness(0.9);
+}
+.nrc-sheet-hero-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.92) 12%, rgba(0,0,0,0.25) 85%);
+}
+.nrc-sheet-handle-bar {
+  position: absolute;
+  top: 10px; left: 0; right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+}
+.nrc-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.5);
+}
+.nrc-sheet-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.45);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nrc-sheet-hero-content {
+  position: relative;
+  z-index: 2;
+}
+.nrc-sheet-eyebrow {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  opacity: 0.75;
+  margin-bottom: 6px;
+  padding-right: 36px;
+}
+.nrc-sheet-title {
+  display: block;
+  font-family: var(--font);
+  font-size: 23px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: #FFFFFF;
+  padding-right: 36px;
+  margin: 0;
+}
+.nrc-sheet-meta {
+  display: block;
+  font-size: 13px;
+  color: rgba(255,255,255,0.78);
+  margin: 4px 0 0;
+}
+.nrc-sheet-day-filter {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 12px 20px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--separator);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.nrc-sheet-day-filter::-webkit-scrollbar { display: none; }
+.nrc-sheet-day-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--gray-400);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.nrc-sheet-day-pill.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--btn-text);
+}
+.nrc-sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  -webkit-overflow-scrolling: touch;
+}
+.nrc-sheet-day-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nrc-sheet-ex {
+  border-bottom: 1px solid var(--separator);
+}
+.nrc-sheet-ex:first-of-type { border-top: none; }
+.nrc-sheet-ex-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 11px 0;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font);
+}
+.nrc-sheet-ex-info { flex: 1; min-width: 0; }
+.nrc-sheet-ex-chevron {
+  flex-shrink: 0;
+  color: var(--gray-500);
+  transition: transform 0.2s ease;
+}
+.nrc-sheet-ex-chevron.open { transform: rotate(90deg); }
+.nrc-sheet-ex-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+.nrc-sheet-ex-panel.open { max-height: 160px; }
+.nrc-sheet-ex-notes {
+  font-size: 13px;
+  color: var(--gray-400);
+  line-height: 1.5;
+  margin: 0 0 10px;
+  padding-right: 4px;
+}
+.nrc-sheet-ex-full-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0 0 12px;
+  color: var(--gold);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nrc-sheet-edit-btn {
+  width: 52px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-subtle);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.nrc-sheet-edit-btn:hover { background: var(--surface-hover); }
+
+/* ─── NUTRITION: WEEKLY DAY STRIP (header calendar strip, L M X J V S D) ── */
+.nrc-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 18px;
+}
+.nrc-week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0 0 2px;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.nrc-week-day-letter {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+}
+.nrc-week-day-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.nrc-week-day.is-today .nrc-week-day-num {
+  border-color: var(--gold-border);
+}
+.nrc-week-day.is-active .nrc-week-day-num {
+  background: var(--gold);
+  color: var(--btn-text);
+  border-color: transparent;
+}
+.nrc-week-day.is-active .nrc-week-day-letter {
+  color: var(--white);
+}
+.nrc-week-day-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+}
+.nrc-week-day.has-meals .nrc-week-day-dot {
+  opacity: 1;
+}
+.nrc-week-day.is-today .nrc-week-day-letter {
+  color: var(--gold);
+}
+/* Dashboard "Tu semana" strip reuses the nutrition flat-day style, with its
+   own dot states: filled = entrenamiento hecho, hollow = sesión planificada. */
+.nrc-week-day-dot.is-workout-done {
+  opacity: 1;
+  background: var(--gold);
+}
+.nrc-week-day-dot.is-workout-pending {
+  opacity: 1;
+  background: transparent;
+  border: 1px solid var(--gold-border);
+}
+
+/* ─── NUTRITION: CALORIE HERO (impact typography + ultrathin bar) ───────── */
+.nrc-cal-hero {
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--separator);
+  margin-bottom: 20px;
+}
+.nrc-cal-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.nrc-cal-hero-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nrc-cal-hero-value {
+  font-family: var(--font);
+  font-size: clamp(36px, 10vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nrc-cal-hero-goal {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-500);
+  font-variant-numeric: tabular-nums;
+}
+.nrc-cal-hero-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.nrc-cal-hero-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.3s ease;
+}
+.nrc-cal-hero-macro-bar {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.nrc-cal-hero-macro-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.3s ease;
+}
+
+/* ─── NUTRITION: MEAL CARDS (photo thumbnail + circular add) ────────────── */
+.nrc-meal-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.nrc-meal-card:hover { border-color: var(--card-border-hover); }
+.nrc-meal-card-photo {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(1) contrast(1.15);
+}
+.nrc-meal-card-body { flex: 1; min-width: 0; }
+.nrc-meal-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nrc-meal-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.01em;
+}
+.nrc-meal-card-cals {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-400);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.nrc-meal-card-summary {
+  font-size: 12.5px;
+  color: var(--gray-500);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nrc-meal-card-add {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--card-border);
+  color: var(--white);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.nrc-meal-card-add:hover { background: var(--gold); color: var(--btn-text); border-color: var(--gold); }
+
+/* ─── NUTRITION: PREDEFINED PLAN CAROUSEL (snap-scroll cover cards) ─────── */
+.nrc-plan-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+  margin: 0 -2px;
+}
+.nrc-plan-carousel::-webkit-scrollbar { display: none; }
+.nrc-plan-card {
+  flex: 0 0 76%;
+  max-width: 290px;
+  scroll-snap-align: start;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  cursor: pointer;
+  border: 1px solid var(--card-border);
+  background: var(--gray-900);
+}
+.nrc-plan-card-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(1) contrast(1.1);
+}
+.nrc-plan-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 32%, rgba(0,0,0,0.88) 100%);
+}
+.nrc-plan-card-body {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.nrc-plan-card-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FDD209;
+}
+.nrc-plan-card-title {
+  font-family: var(--font);
+  font-size: 21px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: #FFFFFF;
+}
+.nrc-plan-card-macros {
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.75);
+  font-weight: 600;
+}
+.nrc-plan-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #000000;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  margin-top: 2px;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+.nrc-plan-card-cta:hover { opacity: 0.88; }
+.nrc-plan-card-cta:active { transform: scale(0.96); }
+.nrc-plan-card-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ─── PROFILE (Mi Perfil) — Nike Run Club hero, flat metrics, flat account
+   list. Avatar mirrors the black/voltio inversion used by
+   .center-action-btn and .nrc-public-sheet-hero elsewhere in the app. ── */
+.nrc-profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 800;
+  background: #FACC15;
+  color: #000000;
+}
+[data-theme="light"] .nrc-profile-avatar {
+  background: #111111;
+  color: #FFFFFF;
+}
+.nrc-profile-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1.2;
+  word-break: break-word;
+}
+.nrc-profile-handle {
+  font-size: 13.5px;
+  color: var(--gray-400);
+  margin-top: 3px;
+}
+.nrc-profile-member {
+  font-size: 11px;
+  color: var(--gray-500);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.nrc-profile-edit-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--surface-subtle);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.nrc-profile-edit-btn:hover { opacity: 0.8; }
+.nrc-profile-edit-btn:active { transform: scale(0.96); }
+
+.nrc-profile-metrics {
+  display: flex;
+  padding-top: 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--card-border);
+}
+.nrc-profile-metric {
+  flex: 1;
+  text-align: center;
+}
+.nrc-profile-metric-value {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6vw, 28px);
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.nrc-profile-metric-label {
+  font-size: 10.5px;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+.nrc-profile-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--separator);
+}
+.nrc-profile-info-row:last-child { border-bottom: none; }
+.nrc-profile-info-label {
+  font-size: 12px;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.nrc-profile-info-value {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+/* ─── BIENESTAR REDISEÑO (pages_components/Wellness.jsx): check-in rápido
+   mood + sueño, bloque de análisis conciso y calendario con detalle en un
+   BottomSheet (vaul), en el mismo lenguaje minimalista de alto contraste
+   que Rutinas y Nutrición. ───────────────────────────────────────────── */
+.wellness-eyebrow {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+.wellness-streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.wellness-mood-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wellness-mood-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  min-width: 0;
+  padding: 10px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--gray-400);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.wellness-mood-pill svg { flex-shrink: 0; }
+.wellness-mood-pill.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--btn-text);
+  font-weight: 600;
+}
+.wellness-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  background: var(--surface-subtle);
+  color: var(--white);
+  cursor: pointer;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.wellness-stepper-btn:hover { border-color: var(--gold); color: var(--gold); }
+.wellness-stepper-btn:active { transform: scale(0.94); }
+.wellness-stepper-btn:disabled { opacity: 0.35; cursor: default; }
+.wellness-trend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--card-border);
+}
+.wellness-trend-item { min-width: 0; padding-right: 12px; }
+.wellness-trend-item:not(:last-child) { border-right: 1px solid var(--card-border); }
+.wellness-trend-label {
+  font-size: 12.5px;
+  color: var(--gray-400);
+  margin-bottom: 4px;
+}
+.wellness-trend-value {
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wellness-trend-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.wellness-interrelation {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wellness-interrelation p {
+  font-size: 13.5px;
+  color: var(--gray-300);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ─── Editar (dentro de "Progreso de hoy" una vez hay check-in) ───────── */
+.wellness-edit-btn {
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.wellness-today-note {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+  font-size: 14px;
+  color: var(--gray-300);
+  line-height: 1.5;
+}
+.wellness-calendar-cell {
+  height: 44px;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px;
+  font-family: var(--font);
+}
+.wellness-calendar-cell:disabled { cursor: default; opacity: 0.28; }
+.wellness-calendar-cell.today { border-color: var(--gold); }
+.wellness-calendar-day-num {
+  font-size: 12px;
+  color: var(--gray-400);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.wellness-calendar-cell.today .wellness-calendar-day-num { color: var(--gold); font-weight: 600; }
+.wellness-calendar-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* ─── Tira semanal: sin card — solo tipografía, separada del resto por un
+   único divisor fino, en línea con el resto de la pantalla editorial. ──── */
+.wellness-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: start;
+  gap: 4px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--card-border);
+}
+.wellness-week-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.wellness-week-cell:disabled { cursor: default; }
+.wellness-week-weekday {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.wellness-week-daynum {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+}
+.wellness-week-cell.today .wellness-week-daynum {
+  background: var(--gold);
+  color: var(--btn-text);
+  font-weight: 600;
+}
+.wellness-week-cell.future { opacity: 0.35; }
+.wellness-week-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.wellness-week-dot.empty { background: transparent; }
+
+/* ─── Overview: 3 cifras resumen (racha, sueño medio, check-ins mes) ──── */
+.wellness-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wellness-overview-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding-right: 10px;
+}
+.wellness-overview-item:not(:last-child) { border-right: 1px solid var(--card-border); }
+.wellness-overview-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--gold-tint);
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.wellness-overview-value {
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.wellness-overview-label {
+  font-size: 11.5px;
+  color: var(--gray-400);
+  line-height: 1.2;
+}
+
+/* ─── Daily progress: anillos concéntricos sueño/ánimo/constancia ─────── */
+.wellness-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.wellness-progress-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+.wellness-progress-legend-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wellness-progress-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+.wellness-progress-legend-label {
+  font-size: 13px;
+  color: var(--gray-400);
+  margin-bottom: 2px;
+}
+.wellness-progress-legend-value {
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* ─── WellnessDaySheet.jsx (vaul) ──────────────────────────────────────── */
+.wellness-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1300;
+}
+.wellness-sheet-content {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 1301;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  /* --card-bg is translucent at root scope (meant to sit on the solid
+     --black page background); other sheets get an opaque value because
+     their page wraps in .nrc-mono, which Wellness deliberately doesn't.
+     Use --black directly so the sheet is solid, not see-through. */
+  background: var(--black);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.25);
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+  overflow-y: auto;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 768px) {
+  .wellness-sheet-content {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .wellness-sheet-content {
+    max-width: 760px;
+  }
+}
+.wellness-sheet-handle-bar {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 10px;
+  flex-shrink: 0;
+}
+.wellness-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gray-600);
+}
+.wellness-sheet-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wellness-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 36px;
+  margin-bottom: 18px;
+}
+.wellness-sheet-title {
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--white);
+  margin: 0;
+}
+.wellness-sheet-today-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.wellness-sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--card-border);
+  padding-top: 16px;
+  margin-bottom: 16px;
+}
+.wellness-sheet-stat { text-align: center; }
+.wellness-sheet-stat-label {
+  font-size: 12.5px;
+  color: var(--gray-400);
+  margin-bottom: 6px;
+}
+.wellness-sheet-stat-value {
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+}
+.wellness-sheet-stat-sub {
+  font-size: 12px;
+  color: var(--gray-400);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.wellness-sheet-empty {
+  text-align: center;
+  padding: 20px 0 8px;
+  color: var(--gray-400);
+  font-size: 14px;
+}
+.wellness-sheet-notes {
+  font-size: 14px;
+  color: var(--gray-300);
+  line-height: 1.5;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+  word-break: break-word;
+}
+.wellness-sheet-workout-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--gray-300);
+}
+.wellness-sheet-workout-chip svg { color: var(--gold); flex-shrink: 0; }
+.wellness-sheet-soreness {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--gray-400);
+}
+
+.ai-report-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1300;
+}
+.ai-report-sheet-content {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 1301;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--black);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.25);
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+  overflow: hidden;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 768px) {
+  .ai-report-sheet-content {
+    max-width: 640px;
+  }
+}
+@media (min-width: 1024px) {
+  .ai-report-sheet-content {
+    max-width: 760px;
+  }
+}
+.ai-report-sheet-handle-bar {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 10px;
+  flex-shrink: 0;
+}
+.ai-report-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gray-600);
+}
+.ai-report-sheet-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ai-report-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 36px;
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+.ai-report-sheet-title {
+  font-family: var(--font);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--white);
+  margin: 0;
+}
+.ai-report-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
 
 

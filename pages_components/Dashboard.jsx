@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { exerciseService } from '@/services/exercises'
 import { routineService, DAYS_OF_WEEK } from '@/services/routines'
@@ -31,7 +31,6 @@ import {
   Heart,
   Zap,
   Bot,
-  Sparkles,
   Sun,
   Moon,
   Plus,
@@ -52,6 +51,9 @@ import {
   getWeeklyRoutineQueue,
   getWorkoutSessionDay,
 } from '@/lib/routineQueue'
+import { assignRoutineCovers, DEFAULT_COVER } from '@/utils/routineCovers'
+
+const DAY_ABBR = { monday: 'L', tuesday: 'M', wednesday: 'X', thursday: 'J', friday: 'V', saturday: 'S', sunday: 'D' }
 
 function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--gold)', children }) {
   const safeVal = Math.max(0, Math.min(100, Number(value) || 0))
@@ -88,21 +90,6 @@ function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--gold)
         fontVariantNumeric: 'tabular-nums',
       }}>
         {children}
-      </div>
-    </div>
-  )
-}
-
-function MiniBar({ label, value }) {
-  const safeVal = Math.max(0, Math.min(100, Math.round(value || 0)))
-  return (
-    <div style={{ marginBottom: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--gray-400)', marginBottom: 4 }}>
-        <span>{label}</span>
-        <span style={{ color: 'var(--white)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{safeVal}%</span>
-      </div>
-      <div style={{ height: 4, background: 'var(--gray-800)', borderRadius: 99, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${safeVal}%`, background: 'var(--gold)', borderRadius: 99, transition: 'width 0.6s ease' }} />
       </div>
     </div>
   )
@@ -160,6 +147,26 @@ export default function Dashboard({ navigateTo, onLogout }) {
     resetScroll()
     const raf = requestAnimationFrame(resetScroll)
     return () => cancelAnimationFrame(raf)
+  }, [])
+
+  // Retheme the shared floating bottom nav to match the Nike monochrome
+  // screen while it's on screen (the nav lives outside this component's
+  // tree, in app/page.jsx, so it can't inherit the .nrc-mono CSS vars).
+  useEffect(() => {
+    document.body.classList.add('nrc-mono-active')
+    return () => document.body.classList.remove('nrc-mono-active')
+  }, [])
+
+  // iOS-style large title: "Inicio" starts big in the scrollable content;
+  // past this threshold it's replaced by a small centered title in the
+  // sticky top bar, which stays put with the avatar.
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
@@ -329,11 +336,11 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const getWeekCalendar = () => {
     const today = new Date()
     const currentDay = today.getDay()
+    const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay
     const week = []
     for (let i = 0; i < 7; i++) {
       const date = new Date(today)
-      const diff = i - currentDay
-      date.setDate(today.getDate() + diff)
+      date.setDate(today.getDate() + mondayOffset + i)
       const dayKey = getDayOfWeek(date)
       const hasWorkout = workouts.some(w => {
         const workoutDate = new Date(w.date)
@@ -347,7 +354,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
         date,
         dayKey,
         label: getDayLabel(dayKey),
-        isToday: i === currentDay,
+        isToday: date.toDateString() === today.toDateString(),
         hasWorkout,
         hasRoutine,
       })
@@ -441,6 +448,13 @@ export default function Dashboard({ navigateTo, onLogout }) {
   const todayDisplayState = completedRoutine ? 'completed' : inProgressRoutine ? 'inprogress' : todayRoutine ? 'upcoming' : 'rest'
   const displayRoutine = completedRoutine || inProgressRoutine || todayRoutine || activeRoutine
 
+  // Misma portada oscura que la tarjeta de esta rutina en Rutinas
+  // (utils/routineCovers), para que ambas pantallas muestren la misma tarjeta.
+  const heroCoverUrl = useMemo(() => {
+    if (!displayRoutine) return DEFAULT_COVER
+    return assignRoutineCovers([displayRoutine], exercises)[displayRoutine.id] || DEFAULT_COVER
+  }, [displayRoutine, exercises])
+
   const routineQueueStatus = getWeeklyRoutineQueue(activeRoutine || displayRoutine, workouts)
   const completedSessionDay = todayWorkout ? getWorkoutSessionDay(todayWorkout, displayRoutine || activeRoutine) : null
   const nextQueuedSession = routineQueueStatus.nextQueuedSession
@@ -480,67 +494,44 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
   const firstName = (user?.full_name || user?.username || 'Atleta').split(' ')[0]
 
-  const getCoachMicroInsight = () => {
-    if (todayDisplayState === 'completed') {
-      if (completedSessionDay && completedSessionDay !== getDayOfWeek(new Date())) {
-        return `Completaste la sesión de ${getDayLabel(completedSessionDay)}. Tu sesión de ${getDayLabel(getDayOfWeek(new Date()))} quedó guardada en cola para el próximo entrenamiento.`
-      }
-      return 'Sesión completada. Prioriza proteína post-entreno e hidratación para optimizar tu recuperación.'
-    }
-    if (recoveryScore != null && recoveryScore < 55) {
-      return `Recuperación al ${recoveryScore}%. FitCoach sugiere moderar a RPE 7-8 hoy y priorizar técnica.`
-    }
-    if (recoveryScore != null && recoveryScore >= 80 && displayRoutine) {
-      return `Recuperación óptima (${recoveryScore}%). Día ideal para buscar sobrecarga progresiva en tu primer ejercicio.`
-    }
-    if (displayRoutine) {
-      return 'Mantén descansos controlados (90-120s) y registra cada serie para ajustar cargas con FitCoach IA.'
-    }
-    return 'Día libre o sin rutina asignada. Aprovecha para movilidad activa o pide una rutina a FitCoach IA.'
-  }
+  const initials = firstName.slice(0, 2).toUpperCase()
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
-          </button>
+    <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
+      <div
+        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
+        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
+      >
+        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+          {initials}
+        </button>
+        <span className="nrc-sticky-title">Inicio</span>
+        <div className="nrc-top-bar-actions">
           <HeaderSyncIndicator active={isRefreshing} />
-        </div>
-
-        <div className="app-header-actions">
-          <button onClick={() => navigateTo('workouts')} className="icon-btn hide-mobile" title="Entrenamientos">
-            <Trophy className="w-5 h-5" />
-          </button>
-          <button onClick={() => navigateTo('routines')} className="icon-btn hide-mobile" title="Rutinas">
-            <Calendar className="w-5 h-5" />
-          </button>
-          <button onClick={() => navigateTo('exercises')} className="icon-btn hide-mobile" title="Ejercicios">
-            <List className="w-5 h-5" />
-          </button>
-          <button onClick={() => navigateTo('nutrition')} className="icon-btn hide-mobile" title="Nutrición">
-            <Apple className="w-5 h-5" />
-          </button>
-          <button onClick={() => navigateTo('wellness')} className="icon-btn hide-mobile" title="Bienestar">
-            <Heart className="w-5 h-5" />
-          </button>
-          <button onClick={() => navigateTo('coach')} className="icon-btn hide-mobile" title="FitCoach IA" style={{ color: 'var(--gold)' }}>
-            <Bot className="w-5 h-5" />
-          </button>
-          <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{firstName}</span>
-          </button>
-          <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
+          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+            {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
           </button>
         </div>
-      </header>
+      </div>
+      <div className="nrc-large-title-block">
+        <div className="nrc-large-title-row">
+          <div>
+            <h1 className="nrc-page-title">Inicio</h1>
+            <p className="nrc-page-subtitle">Hola, {firstName}</p>
+          </div>
+          <div className="nrc-quick-links">
+            <button type="button" onClick={() => navigateTo('wellness')} className="nrc-quick-link">
+              <Heart size={15} strokeWidth={1.5} />
+              <span>Bienestar</span>
+            </button>
+            <span className="nrc-quick-dot" />
+            <button type="button" onClick={() => navigateTo('exercises')} className="nrc-quick-link">
+              <Dumbbell size={15} strokeWidth={1.5} />
+              <span>Ejercicios</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <PullToRefresh onRefresh={() => loadData({ silent: false })}>
         <main className="main-container">
@@ -559,372 +550,113 @@ export default function Dashboard({ navigateTo, onLogout }) {
             </div>
           ) : (
             <div className="bento-stack">
-              {/* 1. Minimalist Greeting & Secondary Quick Pills */}
-              <div className="dash-top-bar">
-                <div>
-                  <h1 className="page-title" style={{ marginBottom: '4px' }}>Hola, {firstName}</h1>
-                  <p className="page-subtitle" style={{ textTransform: 'capitalize' }}>{todayFormatted}</p>
-                </div>
-              </div>
-
-              {/* Compact Secondary Access Pills (only screens not in mobile bottom nav) */}
-              <div className="dash-quick-pills">
-                <button onClick={() => navigateTo('wellness')} className="quick-pill">
-                  <Heart className="w-4 h-4" />
-                  <span>Bienestar</span>
-                </button>
-                <button onClick={() => navigateTo('exercises')} className="quick-pill">
-                  <Dumbbell className="w-4 h-4" />
-                  <span>Ejercicios</span>
-                </button>
-              </div>
-
-              {/* 2. HERO BENTO: "Estado de Hoy + Entrenamiento" */}
+              {/* 2. HERO: Nike Run Club Program Card */}
               <div className="bento-hero-grid">
-                {/* Tarjeta Protagonista: Tu Sesión de Hoy */}
-                <div className={`hero-workout-card ${displayRoutine ? 'has-active-routine' : ''}`}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-                      {todayDisplayState === 'completed' ? (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <span className="hero-status-badge completed">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Entrenamiento completado
-                          </span>
-                          {completedSessionDay && completedSessionDay !== getDayOfWeek(new Date()) && (
-                            <span style={{
-                              fontSize: 12,
-                              fontWeight: 500,
-                              padding: '3px 8px',
-                              borderRadius: 999,
-                              background: 'var(--gold-tint)',
-                              border: '1px solid var(--gold-border)',
-                              color: 'var(--gold)',
-                            }}>
-                              Sesión de {getDayLabel(completedSessionDay)}
-                            </span>
-                          )}
-                        </div>
-                      ) : todayDisplayState === 'inprogress' ? (
-                        <span className="hero-status-badge inprogress">
-                          <Timer className="w-3.5 h-3.5" /> Sesión en curso
-                        </span>
-                      ) : todayDisplayState === 'upcoming' ? (
-                        <span className="hero-status-badge upcoming">
-                          <Zap className="w-3.5 h-3.5" /> Tu sesión de hoy
-                        </span>
-                      ) : (
-                        <span className="hero-status-badge rest">
-                          <Calendar className="w-3.5 h-3.5" /> Día de descanso
-                        </span>
-                      )}
-
-                      {displayRoutine && (
+                {(() => {
+                  const effectiveRoutineDay = (todayDisplayState === 'completed' && completedSessionDay)
+                    ? completedSessionDay
+                    : getDayOfWeek(new Date())
+                  const dayExs = displayRoutine?.schedule?.[effectiveRoutineDay] || []
+                  const eyebrow = todayDisplayState === 'completed'
+                    ? 'COMPLETADO HOY'
+                    : todayDisplayState === 'inprogress'
+                      ? 'SESIÓN EN CURSO'
+                      : todayDisplayState === 'upcoming'
+                        ? 'TU SESIÓN DE HOY'
+                        : 'DÍA DE DESCANSO'
+                  const cardTitle = displayRoutine ? displayRoutine.name : 'SIN RUTINA'
+                  const tagLabel = displayRoutine
+                    ? (todayDisplayState === 'completed'
+                        ? `Completada · ${todayWorkout?.total_sets || 0} series`
+                        : `${dayExs.length} ejercicios · ${dayExs.reduce((s, e) => s + (parseInt(e.sets) || 0), 0)} series`)
+                    : 'Configura tu planificación semanal'
+                  const ctaLabel = todayDisplayState === 'completed'
+                    ? 'Ver resumen'
+                    : todayDisplayState === 'inprogress'
+                      ? 'Continuar'
+                      : displayRoutine
+                        ? 'Iniciar entrenamiento'
+                        : 'Configurar rutina'
+                  const handleCta = () => navigateTo(displayRoutine ? 'workouts' : 'routines')
+                  return (
+                    <div
+                      className="nrc-program-card nrc-hero-cover"
+                      onClick={(e) => { if (e.target.closest('[data-card-skip]')) return; handleCta() }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="nrc-hero-cover-bg" style={{ backgroundImage: `url(${heroCoverUrl})` }} />
+                      <div className="nrc-hero-cover-gradient" />
+                      <div className="nrc-program-card-top nrc-hero-cover-top">
                         <button
-                          onClick={() => navigateTo('routines')}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--gray-400)',
-                            fontSize: 14,
-                            fontWeight: 500,
-                            minHeight: 44,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 2,
-                          }}
+                          type="button"
+                          data-card-skip="true"
+                          className="nrc-program-card-manage-btn nrc-hero-cover-highlight"
+                          onClick={(e) => { e.stopPropagation(); navigateTo('routines') }}
                         >
-                          Cambiar <ChevronRight className="w-4 h-4" />
+                          <ChevronRight size={13} />
+                          Gestionar
                         </button>
-                      )}
-                    </div>
-
-                    {displayRoutine ? (
-                      <>
-                        <h2 style={{
-                          color: 'var(--white)',
-                          marginBottom: 6,
-                        }}>
-                          {displayRoutine.name}
-                        </h2>
-
-                        {(() => {
-                          const effectiveRoutineDay = (todayDisplayState === 'completed' && completedSessionDay)
-                            ? completedSessionDay
-                            : getDayOfWeek(new Date())
-                          const dayExs = displayRoutine.schedule?.[effectiveRoutineDay] || []
-                          const visible = showAllHeroEx ? dayExs : dayExs.slice(0, 4)
-                          const remaining = dayExs.length - visible.length
-                          const totalPlannedSets = dayExs.reduce((sum, e) => sum + (parseInt(e.sets) || 0), 0)
-
-                          return (
-                            <div>
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 10,
-                                fontSize: 14,
-                                color: 'var(--gray-400)',
-                                marginBottom: dayExs.length > 0 ? 14 : 0,
-                              }}>
-                                <span>{dayExs.length} ejercicios</span>
-                                <span>·</span>
-                                <span>{totalPlannedSets} series planificadas</span>
-                                {todayWorkout?.duration_minutes ? (
-                                  <>
-                                    <span>·</span>
-                                    <span style={{ color: 'var(--green)', fontWeight: 500 }}>
-                                      {formatDuration(todayWorkout.duration_minutes)}
-                                    </span>
-                                  </>
-                                ) : null}
-                              </div>
-
-                              {dayExs.length > 0 && (
-                                <div style={{
-                                  borderTop: '1px solid var(--separator)',
-                                  borderBottom: '1px solid var(--separator)',
-                                }}>
-                                  {visible.map((ex, idx) => (
-                                    <div
-                                      key={idx}
-                                      style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        gap: 12,
-                                        padding: '11px 2px',
-                                        borderBottom: idx < visible.length - 1 || remaining > 0 || (showAllHeroEx && dayExs.length > 4)
-                                          ? '1px solid var(--separator)'
-                                          : 'none',
-                                      }}
-                                    >
-                                      <span style={{
-                                        fontSize: 'var(--fs-card)',
-                                        fontWeight: 400,
-                                        color: 'var(--white)',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                      }}>
-                                        {getExerciseName(ex.exercise_id)}
-                                      </span>
-                                      <span style={{
-                                        fontSize: 14,
-                                        fontWeight: 500,
-                                        color: 'var(--gray-400)',
-                                        fontVariantNumeric: 'tabular-nums',
-                                        flexShrink: 0,
-                                      }}>
-                                        {ex.sets}×{ex.reps}
-                                      </span>
-                                    </div>
-                                  ))}
-
-                                  {dayExs.length > 4 && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setShowAllHeroEx(v => !v)}
-                                      style={{
-                                        width: '100%',
-                                        minHeight: 44,
-                                        background: 'transparent',
-                                        border: 'none',
-                                        padding: '10px 2px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: 4,
-                                        fontSize: 14,
-                                        fontWeight: 500,
-                                        color: 'var(--gold)',
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      {showAllHeroEx ? 'Ver menos' : `Ver ${remaining} ejercicios más`}
-                                      <ChevronRight
-                                        className="w-4 h-4"
-                                        style={{ transform: showAllHeroEx ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.2s' }}
-                                      />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-
-                              {todayDisplayState === 'completed' && nextQueuedSession && (
-                                <div style={{
-                                  marginTop: 14,
-                                  padding: '12px 14px',
-                                  borderRadius: 12,
-                                  background: 'var(--surface-subtle)',
-                                  border: '1px solid var(--card-border)',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 8,
-                                }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                      <span style={{
-                                        fontSize: 10,
-                                        fontWeight: 600,
-                                        padding: '2px 7px',
-                                        borderRadius: 999,
-                                        background: 'var(--gold-tint)',
-                                        color: 'var(--gold)',
-                                        letterSpacing: '0.3px',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 4,
-                                      }}>
-                                        <RotateCcw className="w-2.5 h-2.5" />
-                                        EN COLA
-                                      </span>
-                                      <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--white)' }}>
-                                        {nextQueuedSession.label}
-                                      </span>
-                                    </div>
-                                    <span style={{ fontSize: 11.5, color: 'var(--gray-400)' }}>
-                                      {nextQueuedSession.exerciseCount} ejerc.
-                                    </span>
-                                  </div>
-
-                                  {(() => {
-                                    const exList = nextQueuedSession.plannedExercises || []
-                                    const preview = exList.slice(0, 3)
-                                    const remainingCount = exList.length - preview.length
-                                    return (
-                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center' }}>
-                                        {preview.map((pe, idx) => (
-                                          <span key={idx} style={{
-                                            fontSize: 11.5,
-                                            padding: '3px 8px',
-                                            borderRadius: 999,
-                                            background: 'var(--card-bg)',
-                                            border: '1px solid var(--card-border)',
-                                            color: 'var(--gray-300)',
-                                          }}>
-                                            {getExerciseName(pe.exercise_id)}
-                                          </span>
-                                        ))}
-                                        {remainingCount > 0 && (
-                                          <span style={{ fontSize: 11, color: 'var(--gray-400)', fontWeight: 500, padding: '2px 4px' }}>
-                                            +{remainingCount} más
-                                          </span>
-                                        )}
-                                      </div>
-                                    )
-                                  })()}
-
-                                </div>
-                              )}
-                            </div>
-                          )
-                        })()}
-                      </>
-                    ) : (
-                      <div style={{ padding: '8px 0' }}>
-                        <h2 style={{ color: 'var(--white)', marginBottom: 6 }}>
-                          Sin rutina programada hoy
-                        </h2>
-                        <p style={{ fontSize: 'var(--fs-card)', color: 'var(--gray-400)' }}>
-                          Puedes iniciar un entrenamiento libre o configurar tu planificación semanal.
-                        </p>
+                        <span className="nrc-program-card-eyebrow nrc-hero-cover-eyebrow">{eyebrow}</span>
+                        <span className="nrc-program-card-title nrc-hero-cover-title">{cardTitle}</span>
                       </div>
-                    )}
-                    {/* Actividades extra registradas hoy */}
-                    {todayExtraWorkouts.length > 0 && (
-                      <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                        {todayExtraWorkouts.map(ew => {
-                          const kcal = getWorkoutCalories(ew, userWeightKg)
-                          return (
-                            <div
-                              key={ew.id}
-                              onClick={() => navigateTo('workouts')}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 6,
-                                padding: '5px 10px',
-                                borderRadius: 999,
-                                background: 'var(--gold-tint)',
-                                border: '1px solid var(--gold-border)',
-                                fontSize: 11.5,
-                                fontWeight: 600,
-                                color: 'var(--white)',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <span style={{ color: 'var(--gold)', display: 'flex' }}>
-                                {getActivityIcon(ew.activity_type, 13)}
+                      <div className="nrc-program-card-bottom nrc-hero-cover-bottom">
+                        {displayRoutine?.schedule && (
+                          <div className="nrc-carousel-day-dots">
+                            {DAYS_OF_WEEK.map(d => {
+                              const hasEx = (displayRoutine.schedule?.[d.value] || []).length > 0
+                              return (
+                                <div key={d.value} title={d.label} className={`nrc-carousel-day-dot${hasEx ? ' active' : ''}`}>
+                                  {DAY_ABBR[d.value]}
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                        {displayRoutine?.description && (
+                          <p className="nrc-program-card-desc nrc-hero-cover-desc">{displayRoutine.description}</p>
+                        )}
+                        {todayExtraWorkouts.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 2 }}>
+                            {todayExtraWorkouts.map(ew => (
+                              <span key={ew.id} className="nrc-tag">
+                                {getWorkoutDisplayTitle(ew, routines)} · {ew.duration_minutes}m
                               </span>
-                              <span>{getWorkoutDisplayTitle(ew, routines)}</span>
-                              <span style={{ color: 'var(--gray-400)' }}>{ew.duration_minutes}m</span>
-                              {kcal > 0 && <span style={{ color: 'var(--gold)' }}>· {kcal} kcal</span>}
-                            </div>
-                          )
-                        })}
+                            ))}
+                          </div>
+                        )}
+                        {todayDisplayState === 'completed' && nextQueuedSession && (
+                          <span className="nrc-tag">En cola: {nextQueuedSession.label} ({nextQueuedSession.exerciseCount} ejerc.)</span>
+                        )}
+                        <span className="nrc-tag nrc-hero-cover-ghost">{tagLabel}</span>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); handleCta() }}
+                            className="nrc-pill-btn nrc-hero-cover-cta"
+                            style={{ flex: 1 }}
+                          >
+                            {ctaLabel}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setExtraModalOpen(true) }}
+                            className="nrc-pill-btn secondary nrc-hero-cover-highlight"
+                            title="Registrar actividad extra"
+                          >
+                            <Plus size={16} strokeWidth={1.5} />
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-
-                  {/* AI Micro-Insight + Primary Action */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div onClick={() => navigateTo('coach')} className="hero-ai-nudge" title="Hablar con FitCoach IA">
-                      <Sparkles className="w-4 h-4" style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                      <span style={{ flex: 1 }}>{getCoachMicroInsight()}</span>
-                      <ChevronRight className="w-4 h-4" style={{ color: 'var(--gray-500)', flexShrink: 0 }} />
                     </div>
-
-                    {todayDisplayState === 'completed' ? (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => navigateTo('workouts')} className="btn btn-secondary" style={{ flex: 1 }}>
-                          <ArrowUpRight className="w-4 h-4" />
-                          Ver resumen
-                        </button>
-                        <button onClick={() => setExtraModalOpen(true)} className="btn" style={{ flex: 1 }}>
-                          <Plus className="w-4 h-4" />
-                          Actividad extra
-                        </button>
-                      </div>
-                    ) : todayDisplayState === 'inprogress' ? (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => navigateTo('workouts')} className="btn" style={{ flex: 1 }}>
-                          <Play className="w-4 h-4" fill="currentColor" />
-                          Continuar
-                        </button>
-                        <button onClick={() => setExtraModalOpen(true)} className="btn btn-secondary" style={{ flex: '0 0 auto', padding: '0 14px' }} title="Registrar actividad extra">
-                          <Plus className="w-4 h-4" /> Extra
-                        </button>
-                      </div>
-                    ) : displayRoutine ? (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => navigateTo('workouts')} className="btn" style={{ flex: 1 }}>
-                          <Play className="w-4 h-4" fill="currentColor" />
-                          Iniciar entrenamiento
-                        </button>
-                        <button onClick={() => setExtraModalOpen(true)} className="btn btn-secondary" style={{ flex: '0 0 auto', padding: '0 14px' }} title="Registrar actividad extra">
-                          <Plus className="w-4 h-4" /> Extra
-                        </button>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button onClick={() => setExtraModalOpen(true)} className="btn" style={{ flex: 1 }}>
-                          <Plus className="w-4 h-4" />
-                          Actividad extra
-                        </button>
-                        <button onClick={() => navigateTo('routines')} className="btn btn-secondary" style={{ flex: 1 }}>
-                          Configurar rutina
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  )
+                })()}
 
                 {/* Tarjeta "Estado de Hoy" + Ritmo Semanal Integrado */}
                 <div className="today-state-card">
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                       <h3 className="card-title" style={{ margin: 0 }}>
+                        <Heart className="w-4 h-4" />
                         Estado de hoy
                       </h3>
                     </div>
@@ -974,9 +706,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
                           value={calPct}
                           size={54}
                           strokeWidth={5}
-                          color="#38bdf8"
+                          color="var(--gold)"
                         >
-                          {calPct > 0 ? `${calPct}%` : <Apple className="w-4 h-4" style={{ color: '#38bdf8' }} />}
+                          {calPct > 0 ? `${calPct}%` : <Apple className="w-4 h-4" style={{ color: 'var(--gold)' }} />}
                         </ScoreRing>
                         <span className="state-ring-label">Nutrición</span>
                         <span className="state-ring-sub">
@@ -1013,30 +745,28 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   </div>
 
                   {/* Ritmo Semanal Compacto Integrado */}
-                  <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 28 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                       <h3 className="card-title" style={{ margin: 0 }}>
+                        <Calendar className="w-4 h-4" />
                         Tu semana
                       </h3>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: 'var(--gray-400)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} /> Hecho
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', opacity: 0.7 }} /> Plan
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', border: '1px solid var(--gold-border)' }} /> Plan
                         </span>
                       </div>
                     </div>
 
-                    <div className="calendar-grid">
+                    <div className="nrc-week-strip" style={{ marginTop: 0 }}>
                       {weekCalendar.map((day, idx) => (
-                        <div key={idx} className={`calendar-day ${day.isToday ? 'today' : ''}`}>
-                          <p className="calendar-day-label">{day.label.substring(0, 2)}</p>
-                          <p className="calendar-day-number">{day.date.getDate()}</p>
-                          <div className="calendar-dots">
-                            {day.hasWorkout && <div className="calendar-dot workout" />}
-                            {day.hasRoutine && !day.hasWorkout && <div className="calendar-dot pending" />}
-                          </div>
+                        <div key={idx} className={`nrc-week-day${day.isToday ? ' is-today' : ''}`}>
+                          <span className="nrc-week-day-letter">{DAY_ABBR[day.dayKey]}</span>
+                          <span className="nrc-week-day-num">{day.date.getDate()}</span>
+                          <span className={`nrc-week-day-dot${day.hasWorkout ? ' is-workout-done' : day.hasRoutine ? ' is-workout-pending' : ''}`} />
                         </div>
                       ))}
                     </div>
@@ -1055,45 +785,45 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 </div>
               </div>
 
-              {/* 3. BENTO KPI STRIP (2x2 en móvil, 4 columnas en escritorio) */}
-              <div className="bento-kpi-grid">
-                <div className="bento-kpi-tile" onClick={() => navigateTo('workouts')} style={{ cursor: 'pointer' }}>
-                  <div className="bento-kpi-top">
-                    <span>Sesiones</span>
-                    <Activity className="w-4 h-4" />
+              {/* 3. MÉTRICAS: grid 2x2 equilibrado, misma jerarquía en las 4 tarjetas */}
+              <div className="nrc-metric-grid2x2">
+                <div className="nrc-metric-tile" onClick={() => navigateTo('workouts')} style={{ cursor: 'pointer' }}>
+                  <div className="nrc-metric-tile-head">
+                    <span className="nrc-metric-tile-label">Sesiones</span>
+                    <Activity size={20} strokeWidth={1.75} className="nrc-metric-tile-icon" />
                   </div>
-                  <div className="bento-kpi-val">{stats.totalWorkouts}</div>
-                  <div className="bento-kpi-foot">Historial total</div>
+                  <div className="nrc-metric-tile-value">{stats.totalWorkouts}</div>
+                  <div className="nrc-metric-tile-sublabel">Historial total</div>
                 </div>
 
-                <div className="bento-kpi-tile">
-                  <div className="bento-kpi-top">
-                    <span>Series</span>
-                    <Flame className="w-4 h-4" />
+                <div className="nrc-metric-tile">
+                  <div className="nrc-metric-tile-head">
+                    <span className="nrc-metric-tile-label">Series</span>
+                    <Flame size={20} strokeWidth={1.75} className="nrc-metric-tile-icon" />
                   </div>
-                  <div className="bento-kpi-val">{stats.totalSets}</div>
-                  <div className="bento-kpi-foot">Series completadas</div>
+                  <div className="nrc-metric-tile-value">{stats.totalSets}</div>
+                  <div className="nrc-metric-tile-sublabel">Series completadas</div>
                 </div>
 
-                <div className="bento-kpi-tile">
-                  <div className="bento-kpi-top">
-                    <span>Tiempo Activo</span>
-                    <Clock className="w-4 h-4" />
+                <div className="nrc-metric-tile">
+                  <div className="nrc-metric-tile-head">
+                    <span className="nrc-metric-tile-label">Tiempo Activo</span>
+                    <Clock size={20} strokeWidth={1.75} className="nrc-metric-tile-icon" />
                   </div>
-                  <div className="bento-kpi-val">{formatDuration(stats.totalDuration)}</div>
-                  <div className="bento-kpi-foot">Tiempo entrenado</div>
+                  <div className="nrc-metric-tile-value">{formatDuration(stats.totalDuration)}</div>
+                  <div className="nrc-metric-tile-sublabel">Tiempo entrenado</div>
                 </div>
 
-                <div className="bento-kpi-tile" onClick={() => navigateTo('workouts')} style={{ cursor: 'pointer' }}>
-                  <div className="bento-kpi-top">
-                    <span>Última Sesión</span>
-                    <ArrowUpRight className="w-4 h-4" />
+                <div className="nrc-metric-tile" onClick={() => navigateTo('workouts')} style={{ cursor: 'pointer' }}>
+                  <div className="nrc-metric-tile-head">
+                    <span className="nrc-metric-tile-label">Última Sesión</span>
+                    <ArrowUpRight size={20} strokeWidth={1.75} className="nrc-metric-tile-icon" />
                   </div>
-                  <div className="bento-kpi-val" style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div className="nrc-metric-tile-value">
                     {lastWorkout ? (lastWorkout.routine?.name || 'Entrenamiento') : 'Sin registros'}
                   </div>
-                  <div className="bento-kpi-foot">
-                    {lastWorkout ? `${formatDate(lastWorkout.date)} · ${lastWorkout.total_sets || 0} series` : 'Inicia hoy'}
+                  <div className="nrc-metric-tile-sublabel">
+                    {lastWorkout ? `${formatDate(lastWorkout.date)} · ${lastWorkout.total_sets || 0} series` : 'Inicia hoy tu primera sesión'}
                   </div>
                 </div>
               </div>
@@ -1127,16 +857,16 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     </div>
                   ) : muscleMap.length > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      {muscleMap.slice(0, 6).map(entry => {
-                        const maxVol = muscleMap[0].volume_kg || 1
-                        const pct = Math.max(4, Math.round(((entry.volume_kg || 0) / maxVol) * 100))
+                      {[...muscleMap].sort((a, b) => (b.total_volume_kg || 0) - (a.total_volume_kg || 0)).slice(0, 6).map((entry, idx, sorted) => {
+                        const maxVol = sorted[0].total_volume_kg || 1
+                        const pct = Math.max(4, Math.round(((entry.total_volume_kg || 0) / maxVol) * 100))
                         const color = INTENSITY_COLORS[entry.intensity] || 'var(--gold)'
                         return (
                           <div key={entry.muscle_group}>
                             <div className="muscle-row-head">
                               <span className="muscle-row-name">{entry.muscle_group}</span>
                               <span className="muscle-row-meta">
-                                {entry.sets_count} ser · {Math.round(entry.volume_kg || 0).toLocaleString('es-ES')} kg
+                                {entry.total_sets || 0} ser · {Math.round(entry.total_volume_kg || 0).toLocaleString('es-ES')} kg
                               </span>
                             </div>
                             <div style={{ height: 6, background: 'var(--gray-800)', borderRadius: 99, overflow: 'hidden' }}>
@@ -1200,23 +930,46 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     </p>
                   )}
 
-                  {consistency?.breakdown && (
-                    <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--card-border)' }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px', color: 'var(--gray-400)', marginBottom: 10 }}>
-                        Balance de consistencia
+                  {consistency?.breakdown && (() => {
+                    const freq = Math.max(0, Math.min(100, Math.round(consistency.breakdown.frequency || 0)))
+                    const intensity = Math.max(0, Math.min(100, Math.round(consistency.breakdown.intensity || 0)))
+                    const variety = Math.max(0, Math.min(100, Math.round(consistency.breakdown.variety || 0)))
+                    const hasData = freq > 0 || intensity > 0 || variety > 0
+                    return (
+                      <div style={{ marginTop: 28, paddingTop: 28, borderTop: '1px solid var(--card-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px', color: 'var(--gray-400)', marginBottom: 8 }}>
+                          Balance de consistencia
+                        </div>
+                        {hasData ? (
+                          <div style={{ display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
+                            {[
+                              { label: 'Frecuencia', value: freq },
+                              { label: 'Intensidad', value: intensity },
+                              { label: 'Variedad', value: variety },
+                            ].map(item => (
+                              <div key={item.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                                <ScoreRing value={item.value} size={58} strokeWidth={5} color="var(--gold)">
+                                  {item.value}%
+                                </ScoreRing>
+                                <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>{item.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p style={{ fontSize: 12.5, color: 'var(--gray-500)', margin: 0 }}>
+                            Entrena esta semana para ver tu balance de frecuencia, intensidad y variedad.
+                          </p>
+                        )}
                       </div>
-                      <MiniBar label="Frecuencia semanal" value={consistency.breakdown.frequency || 0} />
-                      <MiniBar label="Intensidad (RPE)" value={consistency.breakdown.intensity || 0} />
-                      <MiniBar label="Variedad muscular" value={consistency.breakdown.variety || 0} />
-                    </div>
-                  )}
+                    )
+                  })()}
                 </div>
               </div>
 
               {/* 5. RENDIMIENTO Y PROGRESO (Gráfica Unificada con Tabs Subrayados) */}
               {workouts.length > 0 && (
                 <div className="dash-section no-border">
-                  <div className="card-title" style={{ marginBottom: 8 }}>
+                  <div className="card-title">
                     <TrendingUp className="w-4 h-4" />
                     Evolución de rendimiento
                   </div>

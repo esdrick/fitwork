@@ -16,13 +16,13 @@ import {
 } from '@/services/nutrition'
 import {
   Plus, Trash2, ChevronLeft, ChevronRight, Target, Flame,
-  Scale, Apple, Search, X, Loader2, LogOut, ArrowLeft,
+  Scale, Apple, Search, X, Loader2, ArrowLeft,
   User, Globe, Database, Save, Edit2, Sun, Moon, Calendar,
-  Sparkles, CheckCircle2, Copy, Utensils, Dumbbell, Zap, RefreshCw, TrendingUp
+  Sparkles, CheckCircle2, Copy, Utensils, Zap, RefreshCw, TrendingUp
 } from 'lucide-react'
-import { PieChart as RePieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import BottomSheet from '@/components/BottomSheet'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { workoutService } from '@/services/workouts'
@@ -47,7 +47,81 @@ function normalizePlanMeals(raw) {
   return []
 }
 
-export default function Nutrition({ navigateTo, onLogout, initialTab }) {
+function getWeekDays(date) {
+  const day = date.getDay()
+  const diffToMon = day === 0 ? -6 : 1 - day
+  const monday = new Date(date)
+  monday.setDate(date.getDate() + diffToMon)
+  monday.setHours(0, 0, 0, 0)
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() + i)
+    return d
+  })
+}
+
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const WEEKDAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+
+const MEAL_PHOTOS = {
+  desayuno: '/meals/breakfast.jpg',
+  almuerzo: '/meals/lunch.jpg',
+  cena: '/meals/dinner.jpg',
+  snack: '/meals/snack.jpg',
+}
+
+// Plantillas estáticas de dietas predefinidas (carrusel "Planes rápidos").
+// Activar un plan solo ajusta los objetivos diarios del usuario — no crea
+// un plan de IA en el backend, es una meta nutricional de referencia.
+const PREDEFINED_PLANS = [
+  {
+    id: 'alta-proteina',
+    name: 'Definición Alta Proteína',
+    cover: '/plans/plan-protein.jpg',
+    calories: 1900, protein: 180, carbs: 140, fat: 55,
+    week: {
+      Lunes: { desayuno: 'Claras revueltas con espinaca y avena', almuerzo: 'Pechuga a la plancha con brócoli y arroz integral', cena: 'Salmón al horno con espárragos', snack: 'Yogur griego con almendras' },
+      Martes: { desayuno: 'Tortilla de claras con champiñones', almuerzo: 'Pavo a la plancha con quinoa y ensalada', cena: 'Merluza al vapor con calabacín', snack: 'Batido de proteína con plátano' },
+      Miércoles: { desayuno: 'Skyr con fresas y semillas de chía', almuerzo: 'Atún con garbanzos y pimientos', cena: 'Pechuga de pollo con coliflor asada', snack: 'Claras cocidas y nueces' },
+      Jueves: { desayuno: 'Avena proteica con cacao y nueces', almuerzo: 'Ternera magra con arroz y judías verdes', cena: 'Tilapia con ensalada de rúcula', snack: 'Requesón con arándanos' },
+      Viernes: { desayuno: 'Tostadas integrales con huevo pochado', almuerzo: 'Pollo al curry con arroz basmati', cena: 'Camarones salteados con calabacín', snack: 'Yogur griego con miel' },
+      Sábado: { desayuno: 'Panqueques de claras con frutos rojos', almuerzo: 'Lomo de cerdo magro con batata asada', cena: 'Dorada al horno con espinacas', snack: 'Batido de proteína con avena' },
+      Domingo: { desayuno: 'Huevos revueltos con aguacate', almuerzo: 'Pollo a la plancha con ensalada César ligera', cena: 'Salmón con puré de coliflor', snack: 'Frutos secos y queso fresco' },
+    }
+  },
+  {
+    id: 'volumen-limpio',
+    name: 'Volumen Limpio',
+    cover: '/plans/plan-volume.jpg',
+    calories: 2800, protein: 170, carbs: 340, fat: 75,
+    week: {
+      Lunes: { desayuno: 'Avena con plátano, mantequilla de maní y miel', almuerzo: 'Arroz con pollo y aguacate', cena: 'Pasta integral con ternera y salsa de tomate', snack: 'Batido de proteína con avena y leche entera' },
+      Martes: { desayuno: 'Tostadas con huevo, queso y aguacate', almuerzo: 'Salmón con arroz y boniato', cena: 'Lomo de res con puré de papa', snack: 'Yogur con granola y frutos secos' },
+      Miércoles: { desayuno: 'Panqueques integrales con miel y plátano', almuerzo: 'Pollo con pasta y aceite de oliva', cena: 'Pescado blanco con arroz y verduras salteadas', snack: 'Sándwich de pavo y queso' },
+      Jueves: { desayuno: 'Batido de avena, plátano y mantequilla de maní', almuerzo: 'Carne molida con arroz y frijoles', cena: 'Pollo al horno con puré de batata', snack: 'Barrita de proteína con nueces' },
+      Viernes: { desayuno: 'Huevos con tostadas y aguacate', almuerzo: 'Ternera con quinoa y vegetales asados', cena: 'Salmón con pasta al pesto', snack: 'Yogur griego con miel y granola' },
+      Sábado: { desayuno: 'Waffles integrales con fruta y yogur', almuerzo: 'Pollo a la plancha con arroz y plátano frito', cena: 'Costillas de cerdo con puré de papa', snack: 'Batido de proteína con leche entera' },
+      Domingo: { desayuno: 'Tortilla española con pan integral', almuerzo: 'Pasta con atún y aceite de oliva', cena: 'Pavo relleno con arroz', snack: 'Frutos secos y fruta' },
+    }
+  },
+  {
+    id: 'mantenimiento-balanceado',
+    name: 'Mantenimiento Balanceado',
+    cover: '/plans/plan-balance.jpg',
+    calories: 2200, protein: 140, carbs: 230, fat: 70,
+    week: {
+      Lunes: { desayuno: 'Yogur con granola y fruta fresca', almuerzo: 'Pollo a la plancha con ensalada mediterránea', cena: 'Pescado al horno con verduras', snack: 'Fruta y puñado de almendras' },
+      Martes: { desayuno: 'Tostada integral con aguacate y huevo', almuerzo: 'Quinoa con garbanzos y verduras', cena: 'Pechuga de pavo con arroz integral', snack: 'Yogur natural con miel' },
+      Miércoles: { desayuno: 'Avena con fruta y canela', almuerzo: 'Ensalada de atún con legumbres', cena: 'Salmón con espárragos y arroz', snack: 'Hummus con zanahoria' },
+      Jueves: { desayuno: 'Batido verde con espinaca y plátano', almuerzo: 'Pollo al curry con arroz basmati', cena: 'Tortilla de verduras con ensalada', snack: 'Fruta de temporada' },
+      Viernes: { desayuno: 'Tostadas con queso fresco y tomate', almuerzo: 'Lentejas con verduras y arroz', cena: 'Merluza con puré de calabaza', snack: 'Yogur griego con nueces' },
+      Sábado: { desayuno: 'Pancakes de avena con frutos rojos', almuerzo: 'Pollo a la plancha con couscous', cena: 'Pizza casera integral con vegetales', snack: 'Frutos secos variados' },
+      Domingo: { desayuno: 'Huevos revueltos con pan integral', almuerzo: 'Paella de mariscos ligera', cena: 'Ensalada completa con pollo', snack: 'Fruta y yogur' },
+    }
+  },
+]
+
+export default function Nutrition({ navigateTo, initialTab }) {
   const { user, updateUser } = useAuth()
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [meals, setMeals] = useState(() => cacheGet('meals_' + formatDate(new Date())) || [])
@@ -63,6 +137,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     return !(cacheGet('meals_' + todayStr) || cacheGet('nutrition_stats_' + todayStr))
   })
   const [showAddModal, setShowAddModal] = useState(false)
+  const [mealSheetView, setMealSheetView] = useState('build') // 'build' | 'search'
   const [selectedMealType, setSelectedMealType] = useState('desayuno')
   const [selectedFoods, setSelectedFoods] = useState([])
   const [editingMealId, setEditingMealId] = useState(null)
@@ -76,6 +151,26 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   const [planActionLoading, setPlanActionLoading] = useState(false)
   const [planSuccessMsg, setPlanSuccessMsg] = useState('')
   const [nutritionTrends, setNutritionTrends] = useState(() => cacheGet('nutrition_weekly_trends') || [])
+
+  const [previewPlanIdx, setPreviewPlanIdx] = useState(null)
+  const [previewPlanDay, setPreviewPlanDay] = useState('Lunes')
+  const [activatingPlan, setActivatingPlan] = useState(false)
+
+  const [weekMealDates, setWeekMealDates] = useState(() => new Set())
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
+
+  useEffect(() => {
+    document.body.classList.add('nrc-mono-active')
+    return () => document.body.classList.remove('nrc-mono-active')
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (initialTab) {
@@ -110,7 +205,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
 
   const [showWeightModal, setShowWeightModal] = useState(false)
   const [newWeight, setNewWeight] = useState('')
-  const [showFoodSelector, setShowFoodSelector] = useState(false)
 
   const [usdaResults, setUsdaResults] = useState([])
   const [searchingUSDA, setSearchingUSDA] = useState(false)
@@ -134,6 +228,16 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
   useEffect(() => { loadData() }, [selectedDate])
   useEffect(() => { loadHistoryData() }, [historyWeekOffset])
   useEffect(() => { loadWeightHistory() }, [])
+
+  useEffect(() => {
+    const days = getWeekDays(selectedDate)
+    let cancelled = false
+    mealService.getByDateRange(formatDate(days[0]), formatDate(days[6])).then(data => {
+      if (cancelled) return
+      setWeekMealDates(new Set((data || []).map(m => String(m.date || '').slice(0, 10))))
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [formatDate(getWeekDays(selectedDate)[0])])
 
   const loadWeightHistory = async () => {
     setWeightHistoryLoading(true)
@@ -297,12 +401,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     }
   }, [activeMainTab])
 
-  const changeDate = (days) => {
-    const d = new Date(selectedDate)
-    d.setDate(d.getDate() + days)
-    setSelectedDate(d)
-  }
-
   const handleLogPlanDayToDaily = async () => {
     const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
     if (!activePlan || !selectedPlanDayKey) return
@@ -356,10 +454,32 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     }
   }
 
+  const activatePredefinedPlan = async (plan) => {
+    setActivatingPlan(true)
+    try {
+      const updated = await nutritionGoalsService.updateGoals({
+        calories_goal: plan.calories,
+        protein_goal: plan.protein,
+        carbs_goal: plan.carbs,
+        fat_goal: plan.fat,
+      })
+      setGoals(updated)
+      const progress = await nutritionGoalsService.getGoalsProgress(formatDate(selectedDate)).catch(() => null)
+      if (progress) setGoalsProgress(progress)
+      setPreviewPlanIdx(null)
+      setPlanSuccessMsg(`¡Objetivos actualizados a "${plan.name}"!`)
+      setTimeout(() => setPlanSuccessMsg(''), 2500)
+    } catch (err) {
+      if (!err?.queued) alert('Error al activar el plan')
+    } finally {
+      setActivatingPlan(false)
+    }
+  }
+
   const addFoodToSelection = (food, quantityGrams) => {
     const macros = calculateMacros(food, quantityGrams)
     setSelectedFoods([...selectedFoods, { food_id: food.id, food, quantity_grams: quantityGrams, ...macros }])
-    setShowFoodSelector(false)
+    setMealSheetView('build')
   }
 
   const openEditMeal = (meal) => {
@@ -374,6 +494,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
       carbs: Math.round(f.carbs * 10) / 10,
       fat: Math.round(f.fat * 10) / 10,
     })))
+    setMealSheetView('build')
     setShowAddModal(true)
   }
 
@@ -381,6 +502,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     setShowAddModal(false)
     setSelectedFoods([])
     setEditingMealId(null)
+    setMealSheetView('build')
   }
 
   const removeFoodFromSelection = (index) => {
@@ -506,12 +628,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     return matchesSearch && matchesCategory
   })
 
-  const macroChartData = dailyStats ? [
-    { name: 'Proteína', value: dailyStats.total_protein, color: 'var(--gold)' },
-    { name: 'Carbs', value: dailyStats.total_carbs, color: '#4a9d5c' },
-    { name: 'Grasas', value: dailyStats.total_fat, color: '#a78bfa' },
-  ].filter(d => d.value > 0) : []
-
   const mealsByType = MEAL_TYPES.map(type => ({
     ...type,
     meals: meals.filter(m => {
@@ -587,1130 +703,962 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
     fat: Math.round(dailyStats?.total_fat ?? goalsProgress?.current?.total_fat ?? 0),
   }
 
+  const calPct = Math.min(100, Math.round((consumedStats.calories / Math.max(1, effectiveGoals.calories)) * 100))
+  const macroItems = [
+    { key: 'protein', label: 'Proteína', current: consumedStats.protein, goal: effectiveGoals.protein },
+    { key: 'carbs', label: 'Carbohidratos', current: consumedStats.carbs, goal: effectiveGoals.carbs },
+    { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat },
+  ]
+  const weekDays = getWeekDays(selectedDate)
+  const latestWeightDisplay = user?.weight_kg
+    ? `${Number(user.weight_kg).toFixed(1)} kg`
+    : (weightHistory[0]?.weight_kg ? `${Number(weightHistory[0].weight_kg).toFixed(1)} kg` : '— kg')
+
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
+    <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
+      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`} style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+          <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+            {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
           </button>
-          <HeaderSyncIndicator />
-        </div>
-        <div className="app-header-actions">
-          <button onClick={() => setShowWeightModal(true)} className="icon-btn" title="Registrar peso">
-            <Scale className="w-5 h-5" />
-          </button>
-          <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
-          </button>
-        </div>
-      </header>
-
-      <PullToRefresh onRefresh={loadData}>
-      <main className="main-container">
-        {/* Page header minimalista */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-          <div>
-            <h1 className="page-title" style={{ marginBottom: '4px' }}>Nutrición</h1>
-            <p className="page-subtitle">Control de macros y dieta</p>
+          <span className="nrc-sticky-title">Nutrición</span>
+          <div className="nrc-top-bar-actions">
+            <HeaderSyncIndicator />
+            <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+              {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
+            </button>
           </div>
-          {activeMainTab === 'diary' ? (
-            <button
-              type="button"
-              onClick={() => { setEditingMealId(null); setSelectedFoods([]); setShowAddModal(true) }}
-              className="btn btn-sm"
-              style={{ borderRadius: '999px' }}
-            >
-              <Plus className="w-4 h-4" /> Registrar comida
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => navigateTo('coach')}
-              className="btn btn-sm"
-              style={{ borderRadius: '999px' }}
-            >
-              <Sparkles className="w-4 h-4" /> Pedir plan IA
-            </button>
-          )}
         </div>
 
-        {/* Main Tab Switcher (Pill Segmented Control) */}
-        <div className="pill-segmented">
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('diary')}
-            className={`pill-segmented-btn ${activeMainTab === 'diary' ? 'active' : ''}`}
-          >
-            <Utensils size={15} style={{ flexShrink: 0 }} />
-            <span>Diario y macros</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('plans')}
-            className={`pill-segmented-btn ${activeMainTab === 'plans' ? 'active' : ''}`}
-          >
-            <Sparkles size={15} style={{ flexShrink: 0 }} />
-            <span>Planes IA</span>
-            {plans.length > 0 && (
-              <span className="pill-segmented-count">{plans.length}</span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('insights')}
-            className={`pill-segmented-btn ${activeMainTab === 'insights' ? 'active' : ''}`}
-          >
-            <TrendingUp size={15} style={{ flexShrink: 0 }} />
-            <span>Tendencia</span>
-          </button>
+        <div className="nrc-large-title-block">
+          <div className="nrc-large-title-row">
+            <div>
+              <h1 className="nrc-page-title">Nutrición</h1>
+              <p className="nrc-page-subtitle">Control de macros y dieta</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowWeightModal(true)}
+              className="nrc-pill-btn secondary"
+              style={{ padding: '10px 16px' }}
+              title="Registrar peso de hoy"
+            >
+              <Scale size={14} /> {latestWeightDisplay}
+            </button>
+          </div>
+
+          <div className="nrc-week-strip">
+            {weekDays.map((d, i) => {
+              const dStr = formatDate(d)
+              const isActive = dStr === formatDate(selectedDate)
+              const isToday = dStr === formatDate(new Date())
+              const hasMeals = weekMealDates.has(dStr)
+              return (
+                <button
+                  key={dStr}
+                  type="button"
+                  onClick={() => setSelectedDate(d)}
+                  className={`nrc-week-day${isActive ? ' is-active' : ''}${isToday ? ' is-today' : ''}${hasMeals ? ' has-meals' : ''}`}
+                >
+                  <span className="nrc-week-day-letter">{DAY_LETTERS[i]}</span>
+                  <span className="nrc-week-day-num">{d.getDate()}</span>
+                  <span className="nrc-week-day-dot" />
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        {activeMainTab === 'insights' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="dash-section">
-              <div className="card-title" style={{ marginBottom: 16 }}>
-                <Flame size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                <span>Calorías por semana</span>
-              </div>
-              {nutritionTrends.length < 2 ? (
-                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
-                  Pide un par de "Resúmenes semanales" al coach para empezar a ver aquí tu tendencia de calorías y proteína semana a semana.
-                </p>
-              ) : (
-                <>
-                  <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
-                    <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
-                        {(() => {
-                          const maxCal = Math.max(...nutritionTrends.map(w => Number(w.avg_calories) || 0), ...nutritionTrends.map(w => Number(w.calories_goal) || 0), 1)
-                          return nutritionTrends.map((w, i) => {
+        <PullToRefresh onRefresh={loadData}>
+          <main className="main-container" style={{ paddingTop: 8 }}>
+
+            <div className="pill-segmented">
+              <button
+                type="button"
+                onClick={() => setActiveMainTab('diary')}
+                className={`pill-segmented-btn ${activeMainTab === 'diary' ? 'active' : ''}`}
+              >
+                <Utensils size={15} style={{ flexShrink: 0 }} />
+                <span>Diario y macros</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMainTab('plans')}
+                className={`pill-segmented-btn ${activeMainTab === 'plans' ? 'active' : ''}`}
+              >
+                <Sparkles size={15} style={{ flexShrink: 0 }} />
+                <span>Planes</span>
+                {plans.length > 0 && (
+                  <span className="pill-segmented-count">{plans.length}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMainTab('insights')}
+                className={`pill-segmented-btn ${activeMainTab === 'insights' ? 'active' : ''}`}
+              >
+                <TrendingUp size={15} style={{ flexShrink: 0 }} />
+                <span>Tendencia</span>
+              </button>
+            </div>
+
+            {activeMainTab === 'insights' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="dash-section">
+                  <div className="card-title" style={{ marginBottom: 16 }}>
+                    <Flame size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span>Calorías por semana</span>
+                  </div>
+                  {nutritionTrends.length < 2 ? (
+                    <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
+                      Pide un par de "Resúmenes semanales" al coach para empezar a ver aquí tu tendencia de calorías y proteína semana a semana.
+                    </p>
+                  ) : (
+                    <>
+                      <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                        <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
+                            {(() => {
+                              const maxCal = Math.max(...nutritionTrends.map(w => Number(w.avg_calories) || 0), ...nutritionTrends.map(w => Number(w.calories_goal) || 0), 1)
+                              return nutritionTrends.map((w, i) => {
+                                const isLast = i === nutritionTrends.length - 1
+                                const cal = w.avg_calories ? Number(w.avg_calories) : null
+                                const goal = w.calories_goal ? Number(w.calories_goal) : null
+                                const pct = cal ? (cal / maxCal) * 100 : 0
+                                const withinGoal = goal && cal ? Math.abs(cal - goal) / goal <= 0.1 : null
+                                const barColor = withinGoal === null ? (cal ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                                return (
+                                  <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
+                                    <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                                      {cal ? Math.round(cal) : ''}
+                                    </span>
+                                    <div style={{
+                                      width: '100%',
+                                      height: `${Math.max(pct, cal ? 8 : 0)}%`,
+                                      background: barColor,
+                                      borderRadius: '4px 4px 0 0',
+                                      opacity: isLast ? 1 : 0.82
+                                    }} />
+                                  </div>
+                                )
+                              })
+                            })()}
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                            {nutritionTrends.map((w, i) => {
+                              const isLast = i === nutritionTrends.length - 1
+                              const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
+                              return (
+                                <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
+                                  <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                                    {weekLabel}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: 12, color: 'var(--gray-400)', margin: '10px 0 0' }}>
+                        <span style={{ color: 'var(--green)' }}>●</span> dentro de ±10% de tu meta &nbsp;
+                        <span style={{ color: 'var(--red)' }}>●</span> fuera de meta
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                <div className="dash-section">
+                  <div className="card-title" style={{ marginBottom: 16 }}>
+                    <Zap size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <span>Proteína por semana</span>
+                  </div>
+                  {nutritionTrends.length < 2 ? (
+                    <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
+                      Aún no hay suficientes semanas registradas.
+                    </p>
+                  ) : (
+                    <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
+                      <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
+                          {(() => {
+                            const maxProt = Math.max(...nutritionTrends.map(w => Number(w.avg_protein_g) || 0), ...nutritionTrends.map(w => Number(w.protein_goal) || 0), 1)
+                            return nutritionTrends.map((w, i) => {
+                              const isLast = i === nutritionTrends.length - 1
+                              const prot = w.avg_protein_g ? Number(w.avg_protein_g) : null
+                              const goal = w.protein_goal ? Number(w.protein_goal) : null
+                              const pct = prot ? (prot / maxProt) * 100 : 0
+                              const withinGoal = goal && prot ? prot >= goal * 0.9 : null
+                              const barColor = withinGoal === null ? (prot ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                              return (
+                                <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
+                                  <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                                    {prot ? `${Math.round(prot)}g` : ''}
+                                  </span>
+                                  <div style={{
+                                    width: '100%',
+                                    height: `${Math.max(pct, prot ? 8 : 0)}%`,
+                                    background: barColor,
+                                    borderRadius: '4px 4px 0 0',
+                                    opacity: isLast ? 1 : 0.82
+                                  }} />
+                                </div>
+                              )
+                            })
+                          })()}
+                        </div>
+                        <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
+                          {nutritionTrends.map((w, i) => {
                             const isLast = i === nutritionTrends.length - 1
-                            const cal = w.avg_calories ? Number(w.avg_calories) : null
-                            const goal = w.calories_goal ? Number(w.calories_goal) : null
-                            const pct = cal ? (cal / maxCal) * 100 : 0
-                            const withinGoal = goal && cal ? Math.abs(cal - goal) / goal <= 0.1 : null
-                            const barColor = withinGoal === null ? (cal ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                            const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
                             return (
-                              <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
-                                <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                                  {cal ? Math.round(cal) : ''}
-                                </span>
-                                <div style={{
-                                  width: '100%',
-                                  height: `${Math.max(pct, cal ? 8 : 0)}%`,
-                                  background: barColor,
-                                  borderRadius: '4px 4px 0 0',
-                                  opacity: isLast ? 1 : 0.82
-                                }} />
+                              <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
+                                <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                                  {weekLabel}
+                                </div>
                               </div>
                             )
-                          })
-                        })()}
-                      </div>
-                      <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
-                        {nutritionTrends.map((w, i) => {
-                          const isLast = i === nutritionTrends.length - 1
-                          const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
-                          return (
-                            <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
-                              <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
-                                {weekLabel}
-                              </div>
-                            </div>
-                          )
-                        })}
+                          })}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <p style={{ fontSize: 12, color: 'var(--gray-400)', margin: '10px 0 0' }}>
-                    <span style={{ color: 'var(--green)' }}>●</span> dentro de ±10% de tu meta &nbsp;
-                    <span style={{ color: 'var(--red)' }}>●</span> fuera de meta
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div className="dash-section">
-              <div className="card-title" style={{ marginBottom: 16 }}>
-                <Zap size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                <span>Proteína por semana</span>
-              </div>
-              {nutritionTrends.length < 2 ? (
-                <p style={{ fontSize: 14, color: 'var(--gray-400)', lineHeight: 1.45, margin: 0 }}>
-                  Aún no hay suficientes semanas registradas.
-                </p>
-              ) : (
-                <div style={{ overflowX: 'auto', paddingBottom: 4, WebkitOverflowScrolling: 'touch' }}>
-                  <div style={{ minWidth: nutritionTrends.length > 8 ? `${nutritionTrends.length * 36}px` : '100%' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 104, marginBottom: 10, padding: '0 4px' }}>
-                      {(() => {
-                        const maxProt = Math.max(...nutritionTrends.map(w => Number(w.avg_protein_g) || 0), ...nutritionTrends.map(w => Number(w.protein_goal) || 0), 1)
-                        return nutritionTrends.map((w, i) => {
-                          const isLast = i === nutritionTrends.length - 1
-                          const prot = w.avg_protein_g ? Number(w.avg_protein_g) : null
-                          const goal = w.protein_goal ? Number(w.protein_goal) : null
-                          const pct = prot ? (prot / maxProt) * 100 : 0
-                          const withinGoal = goal && prot ? prot >= goal * 0.9 : null
-                          const barColor = withinGoal === null ? (prot ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
-                          return (
-                            <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
-                              <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                                {prot ? `${Math.round(prot)}g` : ''}
-                              </span>
-                              <div style={{
-                                width: '100%',
-                                height: `${Math.max(pct, prot ? 8 : 0)}%`,
-                                background: barColor,
-                                borderRadius: '4px 4px 0 0',
-                                opacity: isLast ? 1 : 0.82
-                              }} />
-                            </div>
-                          )
-                        })
-                      })()}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, padding: '0 4px' }}>
-                      {nutritionTrends.map((w, i) => {
-                        const isLast = i === nutritionTrends.length - 1
-                        const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
-                        return (
-                          <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
-                            <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
-                              {weekLabel}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : activeMainTab === 'plans' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {planSuccessMsg && (
-              <div style={{
-                padding: '12px 14px',
-                background: 'rgba(52, 199, 89, 0.12)',
-                border: '1px solid rgba(52, 199, 89, 0.3)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--green)',
-                fontSize: '14px',
-                fontWeight: 500,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                <CheckCircle2 size={16} /> {planSuccessMsg}
-              </div>
-            )}
-
-            {plans.length === 0 ? (
-              <div className="dash-section no-border" style={{ textAlign: 'center', padding: '36px 20px' }}>
-                <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
-                <h3 style={{ color: 'var(--white)', marginBottom: '8px' }}>
-                  No tienes planes de alimentación guardados
-                </h3>
-                <p style={{ fontSize: '14px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.45 }}>
-                  Pídele a FitCoach en el chat una dieta personalizada (ej: «Plan de 2200 kcal para hipertrofia») y se guardará automáticamente aquí.
-                </p>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('coach')}
-                    className="btn"
-                    style={{ borderRadius: '999px', padding: '10px 20px', fontSize: '13px' }}
-                  >
-                    <Sparkles size={15} /> Hablar con FitCoach
-                  </button>
-                  <button
-                    type="button"
-                    onClick={refreshPlans}
-                    disabled={plansLoading}
-                    className="btn-secondary"
-                    style={{
-                      borderRadius: '999px',
-                      padding: '10px 18px',
-                      fontSize: '13px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      background: 'var(--surface-subtle)',
-                      border: '1px solid var(--card-border)',
-                      color: 'var(--white)',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <RefreshCw size={14} className={plansLoading ? 'animate-spin' : ''} />
-                    {plansLoading ? 'Buscando...' : 'Actualizar planes'}
-                  </button>
+                  )}
                 </div>
               </div>
-            ) : (
-              <div>
-                {/* Selector Horizontal de Planes (si hay más de 1) */}
-                {plans.length > 1 && (
+            ) : activeMainTab === 'plans' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {planSuccessMsg && (
                   <div style={{
+                    padding: '12px 14px',
+                    background: 'rgba(52, 199, 89, 0.12)',
+                    border: '1px solid rgba(52, 199, 89, 0.3)',
+                    borderRadius: 'var(--radius-sm)',
+                    color: 'var(--green)',
+                    fontSize: '14px',
+                    fontWeight: 500,
                     display: 'flex',
-                    gap: '6px',
-                    overflowX: 'auto',
-                    WebkitOverflowScrolling: 'touch',
-                    scrollbarWidth: 'none',
-                    paddingBottom: '4px',
-                    marginBottom: '8px'
+                    alignItems: 'center',
+                    gap: '8px'
                   }}>
-                    {plans.map(p => {
-                      const isSel = (p.id === selectedPlanId || (!selectedPlanId && p === plans[0]))
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedPlanId(p.id)
-                            const days = Object.keys(p.meals_by_day || {})
-                            if (days.length > 0) setSelectedPlanDayKey(days[0])
-                          }}
-                          style={{
-                            padding: '6px 14px',
-                            borderRadius: '999px',
-                            fontSize: '12px',
-                            fontWeight: isSel ? 700 : 500,
-                            border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                            background: isSel ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
-                            color: isSel ? 'var(--gold)' : 'var(--gray-400)',
-                            whiteSpace: 'nowrap',
-                            flexShrink: 0,
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          {p.name}
-                        </button>
-                      )
-                    })}
+                    <CheckCircle2 size={16} /> {planSuccessMsg}
                   </div>
                 )}
 
-                {(() => {
-                  const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
-                  if (!activePlan) return null
-                  const dayKeys = Object.keys(activePlan.meals_by_day || {})
-                  const currentDayKey = selectedPlanDayKey || dayKeys[0] || ''
-                  const rawDayMeals = activePlan.meals_by_day?.[currentDayKey]
-                  const currentMeals = normalizePlanMeals(rawDayMeals)
-
-                  return (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {/* 1. Resumen Plano del Plan */}
-                      <div className="dash-section" style={{ paddingTop: '8px' }}>
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          marginBottom: '10px'
-                        }}>
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.2px' }}>
-                                {activePlan.name}
-                              </span>
-                              <span style={{
-                                fontSize: '9.5px',
-                                fontWeight: 700,
-                                color: 'var(--gold)',
-                                background: 'var(--gold-tint)',
-                                border: '1px solid var(--gold-border)',
-                                padding: '1px 7px',
-                                borderRadius: '999px',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.4px'
-                              }}>
-                                Plan Guía
-                              </span>
-                            </div>
-                            {activePlan.description && (
-                              <p style={{ fontSize: '11.5px', color: 'var(--gray-400)', marginTop: '2px', lineHeight: 1.3 }}>
-                                {activePlan.description}
-                              </p>
-                            )}
+                <div>
+                  <h2 style={{ marginBottom: 2 }}>Planes rápidos</h2>
+                  <p style={{ fontSize: 13, color: 'var(--gray-500)', marginBottom: 14, lineHeight: 1.4 }}>
+                    Plantillas listas para activar como tu meta diaria
+                  </p>
+                  <div className="nrc-plan-carousel">
+                    {PREDEFINED_PLANS.map((plan, idx) => (
+                      <div
+                        key={plan.id}
+                        className="nrc-plan-card"
+                        onClick={() => { setPreviewPlanIdx(idx); setPreviewPlanDay('Lunes') }}
+                      >
+                        <div className="nrc-plan-card-photo" style={{ backgroundImage: `url(${plan.cover})` }} />
+                        <div className="nrc-plan-card-scrim" />
+                        <div className="nrc-plan-card-body">
+                          <span className="nrc-plan-card-eyebrow">Plan guía</span>
+                          <span className="nrc-plan-card-title">{plan.name}</span>
+                          <div className="nrc-plan-card-macros">
+                            <span>{plan.calories} kcal</span>
+                            <span>{plan.protein}g P</span>
+                            <span>{plan.carbs}g C</span>
+                            <span>{plan.fat}g G</span>
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDeletePlan(activePlan.id)}
-                            className="action-icon danger"
-                            title="Eliminar plan"
-                            style={{ width: '30px', height: '30px', flexShrink: 0 }}
+                            className="nrc-plan-card-cta"
+                            onClick={(e) => { e.stopPropagation(); setPreviewPlanIdx(idx); setPreviewPlanDay('Lunes') }}
                           >
-                            <Trash2 size={15} />
+                            Activar plan
                           </button>
                         </div>
-
-                        {/* Bento Targets Grid */}
-                        <div style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(4, 1fr)',
-                          gap: '6px',
-                          background: 'var(--surface-subtle)',
-                          border: '1px solid var(--card-border)',
-                          padding: '8px 6px',
-                          borderRadius: '12px',
-                          textAlign: 'center'
-                        }}>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
-                              {activePlan.target_calories}
-                            </div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</div>
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
-                              {activePlan.target_protein_g}g
-                            </div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Proteína</div>
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
-                              {activePlan.target_carbs_g}g
-                            </div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Carbs</div>
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
-                              {activePlan.target_fat_g}g
-                            </div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Grasas</div>
-                          </div>
-                        </div>
                       </div>
+                    ))}
+                  </div>
+                </div>
 
-                      {/* 2. Selector Compacto de Días del Plan */}
-                      {dayKeys.length > 0 && (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
+                    <h2 style={{ margin: 0 }}>Tus planes con FitCoach</h2>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('coach')}
+                      className="link"
+                      style={{ fontSize: 13 }}
+                    >
+                      <Sparkles size={13} /> Pedir plan IA
+                    </button>
+                  </div>
+                  <p style={{ fontSize: 13, color: 'var(--gray-500)', marginBottom: 14, lineHeight: 1.4 }}>
+                    Dietas personalizadas generadas para ti en el chat
+                  </p>
+
+                  {plans.length === 0 ? (
+                    <div className="dash-section no-border" style={{ textAlign: 'center', padding: '36px 20px' }}>
+                      <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
+                      <h3 style={{ color: 'var(--white)', marginBottom: '8px' }}>
+                        No tienes planes de alimentación guardados
+                      </h3>
+                      <p style={{ fontSize: '14px', color: 'var(--gray-400)', maxWidth: '380px', margin: '0 auto 18px', lineHeight: 1.45 }}>
+                        Pídele a FitCoach en el chat una dieta personalizada (ej: «Plan de 2200 kcal para hipertrofia») y se guardará automáticamente aquí.
+                      </p>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => navigateTo('coach')}
+                          className="btn"
+                          style={{ borderRadius: '999px', padding: '10px 20px', fontSize: '13px' }}
+                        >
+                          <Sparkles size={15} /> Hablar con FitCoach
+                        </button>
+                        <button
+                          type="button"
+                          onClick={refreshPlans}
+                          disabled={plansLoading}
+                          className="btn-secondary"
+                          style={{
+                            borderRadius: '999px',
+                            padding: '10px 18px',
+                            fontSize: '13px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            background: 'var(--surface-subtle)',
+                            border: '1px solid var(--card-border)',
+                            color: 'var(--white)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <RefreshCw size={14} className={plansLoading ? 'animate-spin' : ''} />
+                          {plansLoading ? 'Buscando...' : 'Actualizar planes'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      {/* Selector Horizontal de Planes (si hay más de 1) */}
+                      {plans.length > 1 && (
                         <div style={{
                           display: 'flex',
                           gap: '6px',
                           overflowX: 'auto',
                           WebkitOverflowScrolling: 'touch',
                           scrollbarWidth: 'none',
-                          padding: '2px 0 4px',
+                          paddingBottom: '4px',
+                          marginBottom: '8px'
                         }}>
-                          {dayKeys.map(dk => {
-                            const isDayActive = dk === currentDayKey
+                          {plans.map(p => {
+                            const isSel = (p.id === selectedPlanId || (!selectedPlanId && p === plans[0]))
                             return (
                               <button
-                                key={dk}
+                                key={p.id}
                                 type="button"
-                                onClick={() => setSelectedPlanDayKey(dk)}
+                                onClick={() => {
+                                  setSelectedPlanId(p.id)
+                                  const days = Object.keys(p.meals_by_day || {})
+                                  if (days.length > 0) setSelectedPlanDayKey(days[0])
+                                }}
                                 style={{
                                   padding: '6px 14px',
-                                  fontSize: '12px',
-                                  fontWeight: isDayActive ? 700 : 500,
                                   borderRadius: '999px',
-                                  border: isDayActive ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                                  cursor: 'pointer',
+                                  fontSize: '12px',
+                                  fontWeight: isSel ? 700 : 500,
+                                  border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                  background: isSel ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
+                                  color: isSel ? 'var(--gold)' : 'var(--gray-400)',
                                   whiteSpace: 'nowrap',
                                   flexShrink: 0,
-                                  transition: 'all 0.15s ease',
-                                  background: isDayActive ? 'var(--gold)' : 'var(--surface-subtle)',
-                                  color: isDayActive ? 'var(--btn-text)' : 'var(--gray-300)',
-                                  boxShadow: isDayActive ? '0 2px 8px rgba(var(--gold-rgb), 0.25)' : 'none',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease'
                                 }}
                               >
-                                {dk}
+                                {p.name}
                               </button>
                             )
                           })}
                         </div>
                       )}
 
-                      {/* 3. Lista Plana de Comidas del Día */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                        {currentMeals.length === 0 ? (
-                          <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                            <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
-                              No hay detalles de comidas para este día.
-                            </p>
-                          </div>
-                        ) : (
-                          currentMeals.map((m, idx) => {
-                            const rawName = typeof m.name === 'string' ? m.name.trim() : '';
-                            const rawType = typeof m.meal_type === 'string' ? m.meal_type.trim() : '';
-                            const isCategory = ['desayuno', 'almuerzo', 'comida', 'cena', 'snack', 'merienda'].includes(rawName.toLowerCase());
-                            const categoryLabel = isCategory ? rawName : (rawType || `Comida ${idx + 1}`);
-                            const toText = (v) => {
-                              if (v == null) return ''
-                              if (typeof v === 'string' || typeof v === 'number') return String(v)
-                              if (Array.isArray(v)) return v.map(toText).filter(Boolean).join(', ')
-                              if (typeof v === 'object') return toText(v.name || v.food || v.description || '')
-                              return ''
-                            };
-                            const foodTitle = toText(m.food_name) || toText(m.food) || toText(m.foods) || toText(m.description) || toText(m.title) || toText(m.menu) || toText(m.meal_name) || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
+                      {(() => {
+                        const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0]
+                        if (!activePlan) return null
+                        const dayKeys = Object.keys(activePlan.meals_by_day || {})
+                        const currentDayKey = selectedPlanDayKey || dayKeys[0] || ''
+                        const rawDayMeals = activePlan.meals_by_day?.[currentDayKey]
+                        const currentMeals = normalizePlanMeals(rawDayMeals)
 
-                            return (
-                              <div
-                                key={idx}
-                                style={{
-                                  padding: '14px 0',
-                                  borderBottom: '1px solid var(--card-border)',
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                  <span style={{
-                                    fontSize: '10.5px',
-                                    fontWeight: 700,
-                                    color: 'var(--gold)',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.6px',
-                                    background: 'rgba(var(--gold-rgb), 0.10)',
-                                    padding: '2px 7px',
-                                    borderRadius: '6px'
-                                  }}>
-                                    {categoryLabel}
-                                  </span>
-                                  <span style={{
-                                    fontSize: '12.5px',
-                                    fontWeight: 700,
-                                    color: 'var(--white)',
-                                    fontVariantNumeric: 'tabular-nums'
-                                  }}>
-                                    {m.calories} <span style={{ fontSize: '10.5px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</span>
-                                  </span>
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            {/* 1. Resumen Plano del Plan */}
+                            <div className="dash-section" style={{ paddingTop: '8px' }}>
+                              <div style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '8px',
+                                marginBottom: '10px'
+                              }}>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.2px' }}>
+                                      {activePlan.name}
+                                    </span>
+                                    <span style={{
+                                      fontSize: '9.5px',
+                                      fontWeight: 700,
+                                      color: 'var(--gold)',
+                                      background: 'var(--gold-tint)',
+                                      border: '1px solid var(--gold-border)',
+                                      padding: '1px 7px',
+                                      borderRadius: '999px',
+                                      textTransform: 'uppercase',
+                                      letterSpacing: '0.4px'
+                                    }}>
+                                      Plan Guía
+                                    </span>
+                                  </div>
+                                  {activePlan.description && (
+                                    <p style={{ fontSize: '11.5px', color: 'var(--gray-400)', marginTop: '2px', lineHeight: 1.3 }}>
+                                      {activePlan.description}
+                                    </p>
+                                  )}
                                 </div>
-                                <p style={{
-                                  fontSize: '13.5px',
-                                  fontWeight: 600,
-                                  color: 'var(--white)',
-                                  margin: '6px 0 7px',
-                                  lineHeight: 1.35
-                                }}>
-                                  {foodTitle}
-                                </p>
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  fontSize: '11px',
-                                  color: 'var(--gray-400)',
-                                  fontVariantNumeric: 'tabular-nums'
-                                }}>
-                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.protein_g || m.protein || 0}g</strong> P</span>
-                                  <span style={{ color: 'var(--gray-600)' }}>·</span>
-                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.carbs_g || m.carbs || 0}g</strong> C</span>
-                                  <span style={{ color: 'var(--gray-600)' }}>·</span>
-                                  <span><strong style={{ color: 'var(--gray-200)' }}>{m.fat_g || m.fat || 0}g</strong> G</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePlan(activePlan.id)}
+                                  className="action-icon danger"
+                                  title="Eliminar plan"
+                                  style={{ width: '30px', height: '30px', flexShrink: 0 }}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+
+                              {/* Bento Targets Grid */}
+                              <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(4, 1fr)',
+                                gap: '6px',
+                                background: 'var(--surface-subtle)',
+                                border: '1px solid var(--card-border)',
+                                padding: '8px 6px',
+                                borderRadius: '12px',
+                                textAlign: 'center'
+                              }}>
+                                <div>
+                                  <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--gold)', fontVariantNumeric: 'tabular-nums' }}>
+                                    {activePlan.target_calories}
+                                  </div>
+                                  <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                                    {activePlan.target_protein_g}g
+                                  </div>
+                                  <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Proteína</div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                                    {activePlan.target_carbs_g}g
+                                  </div>
+                                  <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Carbs</div>
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>
+                                    {activePlan.target_fat_g}g
+                                  </div>
+                                  <div style={{ fontSize: '10px', color: 'var(--gray-400)', fontWeight: 500 }}>Grasas</div>
                                 </div>
                               </div>
-                            )
-                          })
-                        )}
-                      </div>
+                            </div>
 
-                      {/* 4. Botón Compacto para copiar comidas al diario */}
-                      {currentMeals.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleLogPlanDayToDaily}
-                          disabled={planActionLoading}
-                          className="btn btn-full"
-                          style={{
-                            padding: '12px 18px',
-                            borderRadius: '12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '8px',
-                            fontSize: '13px',
-                            fontWeight: 700,
-                            marginTop: '4px'
-                          }}
-                        >
-                          {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
-                          Copiar comidas de {currentDayKey} a mi diario
-                        </button>
-                      )}
+                            {/* 2. Selector Compacto de Días del Plan */}
+                            {dayKeys.length > 0 && (
+                              <div style={{
+                                display: 'flex',
+                                gap: '6px',
+                                overflowX: 'auto',
+                                WebkitOverflowScrolling: 'touch',
+                                scrollbarWidth: 'none',
+                                padding: '2px 0 4px',
+                              }}>
+                                {dayKeys.map(dk => {
+                                  const isDayActive = dk === currentDayKey
+                                  return (
+                                    <button
+                                      key={dk}
+                                      type="button"
+                                      onClick={() => setSelectedPlanDayKey(dk)}
+                                      style={{
+                                        padding: '6px 14px',
+                                        fontSize: '12px',
+                                        fontWeight: isDayActive ? 700 : 500,
+                                        borderRadius: '999px',
+                                        border: isDayActive ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                                        cursor: 'pointer',
+                                        whiteSpace: 'nowrap',
+                                        flexShrink: 0,
+                                        transition: 'all 0.15s ease',
+                                        background: isDayActive ? 'var(--gold)' : 'var(--surface-subtle)',
+                                        color: isDayActive ? 'var(--btn-text)' : 'var(--gray-300)',
+                                        boxShadow: isDayActive ? '0 2px 8px rgba(var(--gold-rgb), 0.25)' : 'none',
+                                      }}
+                                    >
+                                      {dk}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            )}
+
+                            {/* 3. Lista Plana de Comidas del Día */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                              {currentMeals.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '24px 0' }}>
+                                  <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
+                                    No hay detalles de comidas para este día.
+                                  </p>
+                                </div>
+                              ) : (
+                                currentMeals.map((m, idx) => {
+                                  const rawName = typeof m.name === 'string' ? m.name.trim() : '';
+                                  const rawType = typeof m.meal_type === 'string' ? m.meal_type.trim() : '';
+                                  const isCategory = ['desayuno', 'almuerzo', 'comida', 'cena', 'snack', 'merienda'].includes(rawName.toLowerCase());
+                                  const categoryLabel = isCategory ? rawName : (rawType || `Comida ${idx + 1}`);
+                                  const toText = (v) => {
+                                    if (v == null) return ''
+                                    if (typeof v === 'string' || typeof v === 'number') return String(v)
+                                    if (Array.isArray(v)) return v.map(toText).filter(Boolean).join(', ')
+                                    if (typeof v === 'object') return toText(v.name || v.food || v.description || '')
+                                    return ''
+                                  };
+                                  const foodTitle = toText(m.food_name) || toText(m.food) || toText(m.foods) || toText(m.description) || toText(m.title) || toText(m.menu) || toText(m.meal_name) || (!isCategory && rawName ? rawName : '') || `Comida de ${categoryLabel}`;
+
+                                  return (
+                                    <div
+                                      key={idx}
+                                      style={{
+                                        padding: '14px 0',
+                                        borderBottom: '1px solid var(--card-border)',
+                                      }}
+                                    >
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                                        <span style={{
+                                          fontSize: '10.5px',
+                                          fontWeight: 700,
+                                          color: 'var(--gold)',
+                                          textTransform: 'uppercase',
+                                          letterSpacing: '0.6px',
+                                          background: 'rgba(var(--gold-rgb), 0.10)',
+                                          padding: '2px 7px',
+                                          borderRadius: '6px'
+                                        }}>
+                                          {categoryLabel}
+                                        </span>
+                                        <span style={{
+                                          fontSize: '12.5px',
+                                          fontWeight: 800,
+                                          color: 'var(--white)',
+                                          fontVariantNumeric: 'tabular-nums'
+                                        }}>
+                                          {m.calories} <span style={{ fontSize: '10.5px', color: 'var(--gray-400)', fontWeight: 500 }}>kcal</span>
+                                        </span>
+                                      </div>
+                                      <p style={{
+                                        fontSize: '13.5px',
+                                        fontWeight: 600,
+                                        color: 'var(--white)',
+                                        margin: '6px 0 7px',
+                                        lineHeight: 1.35
+                                      }}>
+                                        {foodTitle}
+                                      </p>
+                                      <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        fontSize: '11px',
+                                        color: 'var(--gray-400)',
+                                        fontVariantNumeric: 'tabular-nums'
+                                      }}>
+                                        <span><strong style={{ color: 'var(--gray-200)' }}>{m.protein_g || m.protein || 0}g</strong> P</span>
+                                        <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                        <span><strong style={{ color: 'var(--gray-200)' }}>{m.carbs_g || m.carbs || 0}g</strong> C</span>
+                                        <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                        <span><strong style={{ color: 'var(--gray-200)' }}>{m.fat_g || m.fat || 0}g</strong> G</span>
+                                      </div>
+                                    </div>
+                                  )
+                                })
+                              )}
+                            </div>
+
+                            {/* 4. Botón Compacto para copiar comidas al diario */}
+                            {currentMeals.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={handleLogPlanDayToDaily}
+                                disabled={planActionLoading}
+                                className="btn btn-full"
+                                style={{
+                                  padding: '12px 18px',
+                                  borderRadius: '12px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: '8px',
+                                  fontSize: '13px',
+                                  fontWeight: 700,
+                                  marginTop: '4px'
+                                }}
+                              >
+                                {planActionLoading ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />}
+                                Copiar comidas de {currentDayKey} a mi diario
+                              </button>
+                            )}
+                          </div>
+                        )
+                      })()}
                     </div>
-                  )
-                })()}
-              </div>
-            )}
-          </div>
-        ) : (
-          <>
-        {/* Date navigation minimalista */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '12px', paddingBottom: '12px', borderBottom: '1px solid var(--card-border)' }}>
-          <button onClick={() => changeDate(-1)} className="icon-btn" style={{ borderRadius: '999px' }}>
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <p style={{ fontSize: '14px', fontWeight: 700, color: 'var(--white)', textTransform: 'capitalize', margin: 0 }}>
-            {dateLabel}
-          </p>
-          <button onClick={() => changeDate(1)} className="icon-btn" style={{ borderRadius: '999px' }}>
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="loading">
-            <Loader2 className="w-8 h-8 animate-spin" />
-          </div>
-        ) : (
-          <div>
-
-            {/* SINCRONIZACIÓN ENTRENO-NUTRICIÓN DINÁMICA */}
-            <div className="dash-section" style={{ paddingTop: '8px' }}>
-              <div style={{
-                padding: '4px 0 4px 10px',
-                borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gold)',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '200px', flexWrap: 'wrap' }}>
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    fontSize: '10.5px', fontWeight: 800,
-                    letterSpacing: '0.5px', textTransform: 'uppercase',
-                    color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
-                  }}>
-                    <Zap size={11} />
-                    {workoutSyncData.trained ? 'Día de Entreno' : 'Día Basal'}
-                  </span>
-                  <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)' }}>
-                    {workoutSyncData.trained
-                      ? `+${workoutSyncData.extraCalories} kcal peri-entreno (+${workoutSyncData.extraProtein}g P)`
-                      : 'Meta calórica de descanso y recuperación'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {workoutSyncData.trained ? (
-                    <button
-                      type="button"
-                      onClick={() => setDynamicSyncEnabled(prev => !prev)}
-                      className="quick-pill"
-                      style={{
-                        padding: '4px 10px', fontSize: '11px',
-                        background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
-                        color: dynamicSyncEnabled ? 'var(--btn-text)' : 'var(--gray-300)',
-                        fontWeight: 700
-                      }}
-                    >
-                      {dynamicSyncEnabled ? '✓ Dinámica Activa' : 'Activar Dinámica'}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => navigateTo('coach')}
-                      style={{
-                        background: 'none', border: 'none', color: 'var(--gold)',
-                        fontSize: '11.5px', fontWeight: 700, cursor: 'pointer',
-                        display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
-                      }}
-                    >
-                      <Sparkles size={12} /> Sugerencia FitCoach
-                    </button>
                   )}
                 </div>
               </div>
-            </div>
-
-            {/* BENTO UNIFICADO: OBJETIVOS & PROGRESO DE MACROS DEL DÍA */}
-            <div className="dash-section">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <div className="card-title" style={{ marginBottom: 0 }}>
-                  <Target className="w-5 h-5" style={{ color: 'var(--gold)' }} />
-                  <span>Balance calórico y macros</span>
-                </div>
-                <button
-                  onClick={() => setEditingGoals(!editingGoals)}
-                  className="action-icon"
-                  title={editingGoals ? 'Cancelar' : 'Editar objetivos base'}
-                >
-                  {editingGoals ? <X className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
-                </button>
-              </div>
-
-              {editingGoals ? (
-                <div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginBottom: '16px' }}>
-                    {[
-                      { key: 'calories_goal', label: 'Calorías Base (kcal)' },
-                      { key: 'protein_goal', label: 'Proteínas Base (g)' },
-                      { key: 'carbs_goal', label: 'Carbohidratos Base (g)' },
-                      { key: 'fat_goal', label: 'Grasas Base (g)' },
-                    ].map(({ key, label }) => (
-                      <div key={key}>
-                        <label className="label">{label}</label>
-                        <input
-                          type="number"
-                          value={goals[key]}
-                          onChange={(e) => setGoals({ ...goals, [key]: parseInt(e.target.value) || 0 })}
-                          className="input"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <button onClick={saveGoals} disabled={goalsLoading} className="btn btn-full">
-                    {goalsLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                    Guardar Objetivos Base
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  {/* Resumen Principal de Calorías */}
-                  {(() => {
-                    const calPct = Math.min(100, Math.round((consumedStats.calories / Math.max(1, effectiveGoals.calories)) * 100))
-                    const remainingCal = Math.max(0, effectiveGoals.calories - consumedStats.calories)
-                    return (
-                      <div style={{
-                        background: 'var(--surface-subtle)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '16px',
-                        marginBottom: '14px'
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
-                          <div>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                              Energía consumida hoy
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '2px' }}>
-                              <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '32px', color: 'var(--gold)', lineHeight: 1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.5px' }}>
-                                {consumedStats.calories}
-                              </span>
-                              <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 600 }}>
-                                / {effectiveGoals.calories} kcal {applyBonus ? `(incluye +${workoutSyncData.extraCalories} entreno)` : ''}
-                              </span>
-                            </div>
-                          </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <span style={{ fontSize: '12px', fontWeight: 700, color: remainingCal > 0 ? 'var(--white)' : 'var(--green)' }}>
-                              {remainingCal > 0 ? `${remainingCal} kcal restantes` : 'Meta alcanzada ✓'}
-                            </span>
-                            <div style={{ fontSize: '11px', color: 'var(--gray-400)' }}>{calPct}% completado</div>
-                          </div>
-                        </div>
-                        <div style={{ height: '7px', background: 'var(--gray-800)', borderRadius: '999px', overflow: 'hidden' }}>
-                          <div style={{ width: `${calPct}%`, height: '100%', background: 'var(--gold)', borderRadius: '999px', transition: 'width 0.3s ease' }} />
-                        </div>
-                      </div>
-                    )
-                  })()}
-
-                  {/* 3 Tarjetas de Macronutrientes */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                    {[
-                      { key: 'protein', label: 'Proteína', current: consumedStats.protein, goal: effectiveGoals.protein, bonus: applyBonus ? workoutSyncData.extraProtein : 0, color: 'var(--gold)' },
-                      { key: 'carbs', label: 'Carbs', current: consumedStats.carbs, goal: effectiveGoals.carbs, bonus: applyBonus ? workoutSyncData.extraCarbs : 0, color: '#4a9d5c' },
-                      { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat, bonus: 0, color: '#a78bfa' },
-                    ].map(m => {
-                      const pct = Math.min(100, Math.round((m.current / Math.max(1, m.goal)) * 100))
-                      return (
-                        <div key={m.key} style={{
-                          background: 'var(--surface-subtle)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: 'var(--radius-sm)',
-                          padding: '12px 10px'
-                        }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-300)', textTransform: 'uppercase' }}>{m.label}</span>
-                            <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)' }}>{pct}%</span>
-                          </div>
-                          <div style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '18px', color: 'var(--white)', lineHeight: 1.1, marginBottom: '6px', fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.3px' }}>
-                            {m.current}g <span style={{ fontSize: '11px', fontFamily: 'var(--font-body)', color: 'var(--gray-400)', fontWeight: 500 }}>/ {m.goal}g</span>
-                          </div>
-                          <div style={{ height: '4px', background: 'var(--gray-800)', borderRadius: '999px', overflow: 'hidden' }}>
-                            <div style={{ width: `${pct}%`, height: '100%', background: m.color, borderRadius: '999px', transition: 'width 0.3s ease' }} />
-                          </div>
-                          {m.bonus > 0 && (
-                            <div style={{ fontSize: '9px', color: 'var(--gold)', fontWeight: 700, marginTop: '5px' }}>
-                              +{m.bonus}g por entreno
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Gráfico de macros */}
-            {macroChartData.length > 0 && (
-              <div className="dash-section">
-                <div className="card-title">
-                  <Target className="w-5 h-5" />
-                  Distribución de macros
-                </div>
-                <div style={{ height: '200px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RePieChart>
-                      <Pie
-                        data={macroChartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={55}
-                        outerRadius={85}
-                        paddingAngle={4}
-                        dataKey="value"
-                      >
-                        {macroChartData.map((entry, index) => (
-                          <Cell key={index} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value) => [`${Math.round(value)}g`]}
-                        contentStyle={{ backgroundColor: 'var(--gray-800)', border: '1px solid var(--gray-700)', borderRadius: '8px', color: 'var(--white)' }}
-                      />
-                    </RePieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  {macroChartData.map((item) => (
-                    <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: item.color }} />
-                      <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>
-                        {item.name}: {Math.round(item.value)}g
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Comidas del día */}
-            <div className="dash-section">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                <h2 style={{ color: 'var(--white)', margin: 0 }}>
-                  Comidas del día
-                </h2>
-                <button onClick={() => { setEditingMealId(null); setSelectedFoods([]); setShowAddModal(true) }} className="btn btn-sm" style={{ borderRadius: '999px' }}>
-                  <Plus className="w-4 h-4" />
-                  Agregar
-                </button>
-              </div>
-
-              <div className="dash-split-grid">
-                {mealsByType.map((type) => (
-                  <div key={type.id} style={{ padding: '16px 0', borderBottom: '1px solid var(--card-border)' }}>
-                    <div className="card-title" style={{ marginBottom: '10px' }}>
-                      <span style={{ fontSize: '18px' }}>{type.icon}</span>
-                      {type.name}
-                      <span style={{ marginLeft: 'auto', fontSize: '13px', color: 'var(--gray-400)', fontFamily: 'var(--font)', letterSpacing: 0, fontWeight: 400 }}>
-                        {type.meals.length} {type.meals.length === 1 ? 'comida' : 'comidas'}
-                      </span>
-                    </div>
-
-                    {type.meals.length === 0 ? (
-                      <p style={{ color: 'var(--gray-500)', fontSize: '14px', padding: '4px 0' }}>
-                        Sin comidas registradas
-                      </p>
-                    ) : (
-                      <div>
-                        {type.meals.map((meal) => (
-                          <div key={meal.id} style={{ padding: '10px 0 10px 10px', borderLeft: '2px solid var(--gold)', marginBottom: '10px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                {meal.foods && meal.foods.length > 0 ? (
-                                  meal.foods.map((food, idx) => (
-                                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', paddingBottom: '4px' }}>
-                                      <span style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 500 }}>
-                                        {food.food?.name || 'Alimento'} <span style={{ color: 'var(--gray-400)' }}>({food.quantity_grams}g)</span>
-                                      </span>
-                                      <span style={{ fontSize: '13px', color: 'var(--gray-400)', flexShrink: 0 }}>
-                                        {Math.round(food.calories)} kcal
-                                      </span>
-                                    </div>
-                                  ))
-                                ) : (
-                                  <div style={{ fontSize: '13px', color: 'var(--white)', fontWeight: 600, paddingBottom: '4px' }}>
-                                    {(() => {
-                                      const rawNote = (meal.notes || '').replace(/^Plan:\s*/i, '').trim();
-                                      if (rawNote && rawNote !== '()' && rawNote !== '(1 porción)') {
-                                        return rawNote;
-                                      }
-                                      const typeLabel = (meal.meal_type || type.name || 'Comida').toUpperCase();
-                                      return `${typeLabel} - Registrado del plan`;
-                                    })()}
-                                  </div>
-                                )}
-                              </div>
-                              <div style={{ display: 'flex', gap: '4px', marginLeft: '8px', flexShrink: 0 }}>
-                                {meal.foods && meal.foods.length > 0 && (
-                                  <button
-                                    onClick={() => openEditMeal(meal)}
-                                    className="action-icon"
-                                    title="Editar comida"
-                                  >
-                                    <Edit2 className="w-4 h-4" />
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => deleteMeal(meal.id)}
-                                  className="action-icon delete"
-                                  title="Eliminar comida"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', gap: '12px', marginTop: '6px', fontSize: '11px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                              <span style={{ color: 'var(--gold)', fontWeight: 700 }}>{Math.round(meal.total_calories)} kcal</span>
-                              <span>P: {Math.round(meal.total_protein)}g</span>
-                              <span>C: {Math.round(meal.total_carbs)}g</span>
-                              <span>G: {Math.round(meal.total_fat)}g</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          {/* Historial semanal */}
-          <div className="dash-section">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <div className="card-title" style={{ marginBottom: 0 }}>
-                <Calendar className="w-5 h-5" />
-                Historial semanal
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button onClick={() => setHistoryWeekOffset(p => p - 1)} className="icon-btn">
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', fontWeight: 600, letterSpacing: '-0.2px', minWidth: '80px', textAlign: 'center' }}>
-                  {historyWeekOffset === 0 ? 'Esta semana' : `${Math.abs(historyWeekOffset)}s ${historyWeekOffset < 0 ? 'atrás' : 'adelante'}`}
-                </span>
-                <button onClick={() => setHistoryWeekOffset(p => p + 1)} className="icon-btn">
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {historyLoading ? (
-              <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)', margin: '0 auto' }} />
-              </div>
-            ) : !historyStats || !Array.isArray(historyStats.daily_stats) || historyStats.daily_stats.every(d => !(d.meals_count ?? d.meal_count)) ? (
-              <p style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>
-                Sin comidas registradas esta semana
-              </p>
             ) : (
-              <div>
-                {historyStats.daily_stats.filter(d => (d.meals_count ?? d.meal_count) > 0).map((day) => {
-                  day = { ...day, meals_count: day.meals_count ?? day.meal_count ?? 0 }
-                  const dayDate = new Date(day.date + 'T12:00:00')
-                  const dayLabel = dayDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })
-                  const isToday = new Date().toDateString() === dayDate.toDateString()
-                  const isSelected = formatDate(selectedDate) === day.date
-                  const goalMet = goals.calories_goal > 0 && day.total_calories >= goals.calories_goal * 0.9
-                  return (
-                    <div
-                      key={day.date}
-                      onClick={() => setSelectedDate(dayDate)}
-                      style={{
-                        display: 'flex', alignItems: 'center',
-                        padding: '12px 8px', borderBottom: '1px solid var(--gray-800)',
-                        cursor: 'pointer', borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'rgba(var(--gold-rgb), 0.06)' : 'transparent',
-                        transition: 'background 150ms'
-                      }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <p style={{ fontSize: '14px', color: 'var(--white)', fontWeight: 500, textTransform: 'capitalize', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          {dayLabel}
-                          {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>HOY</span>}
-                        </p>
-                        <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                          {day.meals_count} {day.meals_count === 1 ? 'comida' : 'comidas'} · P:{Math.round(day.total_protein)}g C:{Math.round(day.total_carbs)}g G:{Math.round(day.total_fat)}g
-                        </p>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <p style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '18px', color: goalMet ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-                          {Math.round(day.total_calories)}
-                        </p>
-                        <p style={{ fontSize: '11px', color: 'var(--gray-500)' }}>kcal</p>
-                      </div>
-                    </div>
-                  )
-                })}
+              <>
+                {loading ? (
+                  <div className="loading">
+                    <Loader2 className="w-8 h-8 animate-spin" />
+                  </div>
+                ) : (
+                  <div>
+                    <p style={{ fontSize: 13, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'capitalize', marginBottom: 2 }}>
+                      {dateLabel}
+                    </p>
 
-                <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Promedio semanal</span>
-                  <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '15px', color: 'var(--gold)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums' }}>
-                    {Math.round(historyStats.average_calories || 0)} kcal/día
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Peso corporal */}
-          <div className="dash-section no-border">
-            <div className="card-title" style={{ marginBottom: '16px' }}>
-              <Scale className="w-5 h-5" />
-              Peso corporal
-            </div>
-
-            {weightHistoryLoading ? (
-              <div style={{ textAlign: 'center', padding: '16px 0' }}>
-                <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)', margin: '0 auto' }} />
-              </div>
-            ) : weightHistory.length === 0 ? (
-              <p style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>
-                Sin registros — usa el ícono <Scale style={{ display: 'inline', width: '13px', height: '13px' }} /> arriba para registrar tu peso
-              </p>
-            ) : (
-              <div>
-                {[...weightHistory].sort((a, b) => new Date(b.date + 'T12:00:00') - new Date(a.date + 'T12:00:00') || (b.id - a.id)).map((w, i, arr) => {
-                  const prev = arr[i + 1]
-                  const diff = prev ? +(w.weight_kg - prev.weight_kg).toFixed(1) : null
-                  const wDate = new Date(w.date + 'T12:00:00')
-                  return (
-                    <div key={w.id} style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--gray-800)' }}>
-                      <div style={{ flex: 1 }}>
-                        <p style={{ fontSize: '13px', color: i === 0 ? 'var(--white)' : 'var(--gray-400)', textTransform: 'capitalize' }}>
-                          {wDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
-                          {i === 0 && <span style={{ marginLeft: '8px', fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>ACTUAL</span>}
-                        </p>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        {diff !== null && (
-                          <span style={{ fontSize: '12px', color: diff === 0 ? 'var(--gray-600)' : diff > 0 ? '#e57373' : '#81c784' }}>
-                            {diff > 0 ? '+' : ''}{diff}
+                    {/* HERO: Calorías y macros */}
+                    <div className="nrc-cal-hero">
+                      <div className="nrc-cal-hero-top">
+                        <div className="nrc-cal-hero-value-row">
+                          <span className="nrc-cal-hero-value">{consumedStats.calories}</span>
+                          <span className="nrc-cal-hero-goal">
+                            / {effectiveGoals.calories} kcal {applyBonus ? `(+${workoutSyncData.extraCalories} entreno)` : ''}
                           </span>
-                        )}
-                        <span style={{ fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: '16px', color: i === 0 ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', minWidth: '64px', textAlign: 'right' }}>
-                          {w.weight_kg} kg
-                        </span>
-                        <button onClick={() => deleteWeight(w.id)} className="action-icon delete">
-                          <Trash2 className="w-4 h-4" />
+                        </div>
+                        <button
+                          onClick={() => setEditingGoals(v => !v)}
+                          className="nrc-icon-btn"
+                          style={{ width: 32, height: 32 }}
+                          title={editingGoals ? 'Cancelar' : 'Editar objetivos base'}
+                        >
+                          {editingGoals ? <X size={16} /> : <Edit2 size={16} />}
                         </button>
                       </div>
+
+                      {editingGoals ? (
+                        <div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginBottom: '16px' }}>
+                            {[
+                              { key: 'calories_goal', label: 'Calorías Base (kcal)' },
+                              { key: 'protein_goal', label: 'Proteínas Base (g)' },
+                              { key: 'carbs_goal', label: 'Carbohidratos Base (g)' },
+                              { key: 'fat_goal', label: 'Grasas Base (g)' },
+                            ].map(({ key, label }) => (
+                              <div key={key}>
+                                <label className="label">{label}</label>
+                                <input
+                                  type="number"
+                                  value={goals[key]}
+                                  onChange={(e) => setGoals({ ...goals, [key]: parseInt(e.target.value) || 0 })}
+                                  className="input"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <button onClick={saveGoals} disabled={goalsLoading} className="btn btn-full">
+                            {goalsLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                            Guardar objetivos base
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="nrc-cal-hero-bar">
+                            <div className="nrc-cal-hero-bar-fill" style={{ width: `${calPct}%` }} />
+                          </div>
+                          <div className="nrc-metric-strip" style={{ border: 'none', paddingBottom: 0 }}>
+                            {macroItems.map(m => {
+                              const pct = Math.min(100, Math.round((m.current / Math.max(1, m.goal)) * 100))
+                              return (
+                                <div key={m.key} className="nrc-metric-strip-item" style={{ borderRight: 'none' }}>
+                                  <span className="nrc-metric-strip-label">{m.label}</span>
+                                  <span className="nrc-metric-strip-value">
+                                    {m.current}<span style={{ fontSize: 13, fontWeight: 600, color: 'var(--gray-500)' }}>g</span>
+                                  </span>
+                                  <div className="nrc-cal-hero-macro-bar">
+                                    <div className="nrc-cal-hero-macro-bar-fill" style={{ width: `${pct}%` }} />
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </>
+                      )}
                     </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
 
-          </div>
-        )}
-        </>
-        )}
-      </main>
-      </PullToRefresh>
-
-      {/* Modal: Agregar comida */}
-      {showAddModal && (
-        <div className="modal-overlay">
-          <div className="modal" style={{ maxWidth: '560px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{editingMealId ? 'Editar comida' : 'Agregar comida'}</h2>
-              <button
-                onClick={closeMealModal}
-                className="icon-btn"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-              {/* Tipo de comida */}
-              <div style={{ marginBottom: '20px' }}>
-                <label className="label">Tipo de comida</label>
-                <div className="tabs" style={{ marginBottom: 0 }}>
-                  {MEAL_TYPES.map((type) => (
-                    <button
-                      key={type.id}
-                      onClick={() => setSelectedMealType(type.id)}
-                      className={`tab ${selectedMealType === type.id ? 'active' : ''}`}
-                    >
-                      {type.icon} {type.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Alimentos seleccionados */}
-              {selectedFoods.length > 0 && (
-                <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
-                  <p style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500, marginBottom: '12px' }}>
-                    Alimentos seleccionados
-                  </p>
-                  {selectedFoods.map((food, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
-                      <div>
-                        <p style={{ fontSize: '15px', color: 'var(--white)' }}>{food.food.name}</p>
-                        <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
+                    {/* Sincronización entreno-nutrición dinámica */}
+                    <div style={{
+                      padding: '4px 0 4px 10px',
+                      borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gold)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap',
+                      marginBottom: '24px'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '200px', flexWrap: 'wrap' }}>
+                        <span style={{
+                          display: 'inline-flex', alignItems: 'center', gap: '4px',
+                          fontSize: '10.5px', fontWeight: 800,
+                          letterSpacing: '0.5px', textTransform: 'uppercase',
+                          color: workoutSyncData.trained ? 'var(--green)' : 'var(--gray-400)',
+                        }}>
+                          <Zap size={11} />
+                          {workoutSyncData.trained ? 'Día de Entreno' : 'Día Basal'}
+                        </span>
+                        <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)' }}>
+                          {workoutSyncData.trained
+                            ? `+${workoutSyncData.extraCalories} kcal peri-entreno (+${workoutSyncData.extraProtein}g P)`
+                            : 'Meta calórica de descanso y recuperación'}
+                        </span>
                       </div>
-                      <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
-                        <X className="w-4 h-4" />
-                      </button>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        {workoutSyncData.trained ? (
+                          <button
+                            type="button"
+                            onClick={() => setDynamicSyncEnabled(prev => !prev)}
+                            className="quick-pill"
+                            style={{
+                              padding: '4px 10px', fontSize: '11px',
+                              background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
+                              color: dynamicSyncEnabled ? 'var(--btn-text)' : 'var(--gray-300)',
+                              fontWeight: 700
+                            }}
+                          >
+                            {dynamicSyncEnabled ? '✓ Dinámica Activa' : 'Activar Dinámica'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('coach')}
+                            style={{
+                              background: 'none', border: 'none', color: 'var(--gold)',
+                              fontSize: '11.5px', fontWeight: 700, cursor: 'pointer',
+                              display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
+                            }}
+                          >
+                            <Sparkles size={12} /> Sugerencia FitCoach
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  ))}
-                  <p style={{ fontSize: '14px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
-                    Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
-                  </p>
-                </div>
-              )}
 
-              {/* Botón agregar alimento */}
-              <button
-                onClick={() => setShowFoodSelector(true)}
-                style={{ width: '100%', minHeight: '44px', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
-                onMouseEnter={e => { e.target.style.borderColor = 'var(--gold)'; e.target.style.color = 'var(--gold)' }}
-                onMouseLeave={e => { e.target.style.borderColor = 'var(--gray-600)'; e.target.style.color = 'var(--gray-400)' }}
-              >
-                <Plus className="w-5 h-5" />
-                Seleccionar alimento
-              </button>
-            </div>
+                    {/* Comidas del día: tarjetas táctiles con foto */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                      <h2 style={{ margin: 0 }}>Comidas de hoy</h2>
+                    </div>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--gray-800)' }}>
-              <button
-                onClick={closeMealModal}
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={saveMeal}
-                disabled={selectedFoods.length === 0 || saving}
-                className="btn"
-                style={{ flex: 1 }}
-              >
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
-                Guardar comida
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '28px' }}>
+                      {mealsByType.map((type) => {
+                        const totalCals = type.meals.reduce((s, m) => s + (m.total_calories || 0), 0)
+                        const foodNames = type.meals.flatMap(m => (m.foods || []).map(f => f.food?.name)).filter(Boolean)
+                        const summary = type.meals.length === 0
+                          ? 'Sin registrar — toca para añadir'
+                          : (foodNames.join(', ') || 'Comida registrada')
+                        const openCard = () => {
+                          if (type.meals[0]) {
+                            openEditMeal(type.meals[0])
+                          } else {
+                            setEditingMealId(null)
+                            setSelectedFoods([])
+                            setSelectedMealType(type.id)
+                            setMealSheetView('build')
+                            setShowAddModal(true)
+                          }
+                        }
+                        return (
+                          <div key={type.id} className="nrc-meal-card" onClick={openCard}>
+                            <div className="nrc-meal-card-photo" style={{ backgroundImage: `url(${MEAL_PHOTOS[type.id]})` }} />
+                            <div className="nrc-meal-card-body">
+                              <div className="nrc-meal-card-top">
+                                <span className="nrc-meal-card-title">{type.name}</span>
+                                {totalCals > 0 && <span className="nrc-meal-card-cals">{Math.round(totalCals)} kcal</span>}
+                              </div>
+                              <p className="nrc-meal-card-summary">{summary}</p>
+                            </div>
+                            <button
+                              type="button"
+                              className="nrc-meal-card-add"
+                              title="Registrar alimento"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setEditingMealId(null)
+                                setSelectedFoods([])
+                                setSelectedMealType(type.id)
+                                setMealSheetView('build')
+                                setShowAddModal(true)
+                              }}
+                            >
+                              <Plus size={16} />
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
 
-      {/* Modal: Selector de alimentos */}
-      {showFoodSelector && (
-        <div className="modal-overlay" style={{ zIndex: 1300 }}>
-          <div className="modal" style={{ maxWidth: '520px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">Seleccionar alimento</h2>
-              <button onClick={() => setShowFoodSelector(false)} className="icon-btn">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+                    {/* Historial semanal */}
+                    <div className="dash-section">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                        <div className="card-title" style={{ marginBottom: 0 }}>
+                          <Calendar className="w-5 h-5" />
+                          Historial semanal
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button onClick={() => setHistoryWeekOffset(p => p - 1)} className="icon-btn">
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontFamily: 'var(--font-body)', fontWeight: 600, letterSpacing: '-0.2px', minWidth: '80px', textAlign: 'center' }}>
+                            {historyWeekOffset === 0 ? 'Esta semana' : `${Math.abs(historyWeekOffset)}s ${historyWeekOffset < 0 ? 'atrás' : 'adelante'}`}
+                          </span>
+                          <button onClick={() => setHistoryWeekOffset(p => p + 1)} className="icon-btn">
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
 
-            {/* Buscador */}
+                      {historyLoading ? (
+                        <div style={{ textAlign: 'center', padding: '24px 0' }}>
+                          <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)', margin: '0 auto' }} />
+                        </div>
+                      ) : !historyStats || !Array.isArray(historyStats.daily_stats) || historyStats.daily_stats.every(d => !(d.meals_count ?? d.meal_count)) ? (
+                        <p style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>
+                          Sin comidas registradas esta semana
+                        </p>
+                      ) : (
+                        <div>
+                          {historyStats.daily_stats.filter(d => (d.meals_count ?? d.meal_count) > 0).map((day) => {
+                            day = { ...day, meals_count: day.meals_count ?? day.meal_count ?? 0 }
+                            const dayDate = new Date(day.date + 'T12:00:00')
+                            const dayLabel = dayDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })
+                            const isToday = new Date().toDateString() === dayDate.toDateString()
+                            const isSelected = formatDate(selectedDate) === day.date
+                            const goalMet = goals.calories_goal > 0 && day.total_calories >= goals.calories_goal * 0.9
+                            return (
+                              <div
+                                key={day.date}
+                                onClick={() => setSelectedDate(dayDate)}
+                                style={{
+                                  display: 'flex', alignItems: 'center',
+                                  padding: '12px 8px', borderBottom: '1px solid var(--gray-800)',
+                                  cursor: 'pointer', borderRadius: 'var(--radius-sm)',
+                                  background: isSelected ? 'rgba(var(--gold-rgb), 0.06)' : 'transparent',
+                                  transition: 'background 150ms'
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <p style={{ fontSize: '14px', color: 'var(--white)', fontWeight: 500, textTransform: 'capitalize', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    {dayLabel}
+                                    {isToday && <span style={{ fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>HOY</span>}
+                                  </p>
+                                  <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>
+                                    {day.meals_count} {day.meals_count === 1 ? 'comida' : 'comidas'} · P:{Math.round(day.total_protein)}g C:{Math.round(day.total_carbs)}g G:{Math.round(day.total_fat)}g
+                                  </p>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <p style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '18px', color: goalMet ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
+                                    {Math.round(day.total_calories)}
+                                  </p>
+                                  <p style={{ fontSize: '11px', color: 'var(--gray-500)' }}>kcal</p>
+                                </div>
+                              </div>
+                            )
+                          })}
+
+                          <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: '12px', color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Promedio semanal</span>
+                            <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '15px', color: 'var(--gold)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums' }}>
+                              {Math.round(historyStats.average_calories || 0)} kcal/día
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Peso corporal */}
+                    <div className="dash-section no-border">
+                      <div className="card-title" style={{ marginBottom: '16px' }}>
+                        <Scale className="w-5 h-5" />
+                        Peso corporal
+                      </div>
+
+                      {weightHistoryLoading ? (
+                        <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                          <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)', margin: '0 auto' }} />
+                        </div>
+                      ) : weightHistory.length === 0 ? (
+                        <p style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', padding: '16px 0' }}>
+                          Sin registros — usa la píldora de peso arriba para registrar tu peso
+                        </p>
+                      ) : (
+                        <div>
+                          {[...weightHistory].sort((a, b) => new Date(b.date + 'T12:00:00') - new Date(a.date + 'T12:00:00') || (b.id - a.id)).map((w, i, arr) => {
+                            const prev = arr[i + 1]
+                            const diff = prev ? +(w.weight_kg - prev.weight_kg).toFixed(1) : null
+                            const wDate = new Date(w.date + 'T12:00:00')
+                            return (
+                              <div key={w.id} style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--gray-800)' }}>
+                                <div style={{ flex: 1 }}>
+                                  <p style={{ fontSize: '13px', color: i === 0 ? 'var(--white)' : 'var(--gray-400)', textTransform: 'capitalize' }}>
+                                    {wDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
+                                    {i === 0 && <span style={{ marginLeft: '8px', fontSize: '10px', background: 'var(--gold)', color: 'var(--black)', padding: '1px 6px', borderRadius: '8px', fontFamily: 'var(--font-body)', fontWeight: 700, letterSpacing: '0.2px' }}>ACTUAL</span>}
+                                  </p>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  {diff !== null && (
+                                    <span style={{ fontSize: '12px', color: diff === 0 ? 'var(--gray-600)' : diff > 0 ? '#e57373' : '#81c784' }}>
+                                      {diff > 0 ? '+' : ''}{diff}
+                                    </span>
+                                  )}
+                                  <span style={{ fontFamily: 'var(--font-body)', fontWeight: 800, fontSize: '16px', color: i === 0 ? 'var(--gold)' : 'var(--white)', letterSpacing: '-0.3px', fontVariantNumeric: 'tabular-nums', minWidth: '64px', textAlign: 'right' }}>
+                                    {w.weight_kg} kg
+                                  </span>
+                                  <button onClick={() => deleteWeight(w.id)} className="action-icon delete">
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+                )}
+              </>
+            )}
+          </main>
+        </PullToRefresh>
+
+      {/* BottomSheet: Agregar / editar comida (+ selector de alimentos en la misma hoja) */}
+      <BottomSheet
+        isOpen={showAddModal}
+        onClose={closeMealModal}
+        title={mealSheetView === 'search' ? 'Seleccionar alimento' : (editingMealId ? 'Editar comida' : 'Agregar comida')}
+      >
+        {mealSheetView === 'search' ? (
+          <div>
+            <button type="button" onClick={() => setMealSheetView('build')} className="back-btn" style={{ marginBottom: 6 }}>
+              <ArrowLeft size={16} /> Volver
+            </button>
+
             <div style={{ position: 'relative', marginBottom: '8px' }}>
               <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
               <input
@@ -1720,6 +1668,7 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
                 onChange={(e) => { setSearchTerm(e.target.value); searchFoods(e.target.value) }}
                 className="input"
                 style={{ paddingLeft: '40px', paddingRight: '40px' }}
+                autoFocus
               />
               {searchingUSDA && (
                 <Loader2 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
@@ -1737,7 +1686,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               }
             </p>
 
-            {/* Filtros de categoría */}
             <div className="tabs" style={{ paddingBottom: '8px', marginBottom: '8px' }}>
               <button onClick={() => setSelectedCategory(null)} className={`tab tab-sm ${selectedCategory === null ? 'active' : ''}`}>
                 Todos
@@ -1753,7 +1701,6 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               ))}
             </div>
 
-            {/* Lista de alimentos */}
             <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
               {filteredFoods.length === 0 && usdaResults.length === 0 ? (
                 <p style={{ textAlign: 'center', color: 'var(--gray-500)', padding: '32px 0' }}>
@@ -1779,42 +1726,154 @@ export default function Nutrition({ navigateTo, onLogout, initialTab }) {
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Modal: Registrar peso */}
-      {showWeightModal && (
-        <div className="modal-overlay">
-          <div className="modal" style={{ maxWidth: '380px' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">Registrar peso</h2>
-              <button onClick={() => setShowWeightModal(false)} className="icon-btn">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+        ) : (
+          <div>
             <div style={{ marginBottom: '20px' }}>
-              <label className="label">Peso (kg)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={newWeight}
-                onChange={(e) => setNewWeight(e.target.value)}
-                className="input"
-                placeholder="Ej: 75.5"
-              />
+              <label className="label">Tipo de comida</label>
+              <div className="tabs" style={{ marginBottom: 0 }}>
+                {MEAL_TYPES.map((type) => (
+                  <button
+                    key={type.id}
+                    onClick={() => setSelectedMealType(type.id)}
+                    className={`tab ${selectedMealType === type.id ? 'active' : ''}`}
+                  >
+                    {type.icon} {type.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button onClick={() => setShowWeightModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+
+            {selectedFoods.length > 0 && (
+              <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500, marginBottom: '12px' }}>
+                  Alimentos seleccionados
+                </p>
+                {selectedFoods.map((food, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
+                    <div>
+                      <p style={{ fontSize: '15px', color: 'var(--white)' }}>{food.food.name}</p>
+                      <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
+                    </div>
+                    <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <p style={{ fontSize: '14px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
+                  Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
+                </p>
+              </div>
+            )}
+
+            <button
+              onClick={() => setMealSheetView('search')}
+              style={{ width: '100%', minHeight: '44px', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
+              onMouseEnter={e => { e.target.style.borderColor = 'var(--gold)'; e.target.style.color = 'var(--gold)' }}
+              onMouseLeave={e => { e.target.style.borderColor = 'var(--gray-600)'; e.target.style.color = 'var(--gray-400)' }}
+            >
+              <Plus className="w-5 h-5" />
+              Seleccionar alimento
+            </button>
+
+            <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--gray-800)' }}>
+              <button
+                onClick={closeMealModal}
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
+              >
                 Cancelar
               </button>
-              <button onClick={saveWeight} disabled={!newWeight} className="btn" style={{ flex: 1 }}>
-                <Scale className="w-5 h-5" />
-                Guardar
+              <button
+                onClick={saveMeal}
+                disabled={selectedFoods.length === 0 || saving}
+                className="btn"
+                style={{ flex: 1 }}
+              >
+                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                Guardar comida
               </button>
             </div>
           </div>
+        )}
+      </BottomSheet>
+
+      {/* BottomSheet: Registrar peso */}
+      <BottomSheet isOpen={showWeightModal} onClose={() => setShowWeightModal(false)} title="Registrar peso">
+        <div style={{ marginBottom: '20px' }}>
+          <label className="label">Peso (kg)</label>
+          <input
+            type="number"
+            step="0.1"
+            value={newWeight}
+            onChange={(e) => setNewWeight(e.target.value)}
+            className="input"
+            placeholder="Ej: 75.5"
+            autoFocus
+          />
         </div>
-      )}
+        <button onClick={saveWeight} disabled={!newWeight} className="btn btn-full">
+          <Scale className="w-5 h-5" />
+          Guardar
+        </button>
+      </BottomSheet>
+
+      {/* BottomSheet: Detalle de plan predefinido */}
+      {previewPlanIdx !== null && (() => {
+        const plan = PREDEFINED_PLANS[previewPlanIdx]
+        const dayMeals = plan.week[previewPlanDay]
+        return (
+          <BottomSheet isOpen={true} onClose={() => setPreviewPlanIdx(null)} title={plan.name}>
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid var(--card-border)' }}>
+              {[['kcal', plan.calories], ['Proteína', `${plan.protein}g`], ['Carbs', `${plan.carbs}g`], ['Grasas', `${plan.fat}g`]].map(([label, val]) => (
+                <div key={label} style={{ flex: 1 }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--white)', fontVariantNumeric: 'tabular-nums' }}>{val}</div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{label}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', paddingBottom: '14px' }}>
+              {WEEKDAY_NAMES.map((d, i) => {
+                const isSel = previewPlanDay === d
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setPreviewPlanDay(d)}
+                    style={{
+                      padding: '6px 13px', borderRadius: '999px', fontSize: '12px', fontWeight: isSel ? 700 : 500,
+                      border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
+                      background: isSel ? 'var(--gold)' : 'var(--surface-subtle)',
+                      color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
+                      whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
+                    }}
+                  >
+                    {DAY_LETTERS[i]}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '20px' }}>
+              {MEAL_TYPES.map(type => (
+                <div key={type.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
+                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    {type.name}
+                  </span>
+                  <p style={{ fontSize: '14px', color: 'var(--white)', marginTop: '4px', lineHeight: 1.4 }}>
+                    {dayMeals[type.id]}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <button type="button" onClick={() => activatePredefinedPlan(plan)} disabled={activatingPlan} className="btn btn-full">
+              {activatingPlan ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+              Activar plan
+            </button>
+          </BottomSheet>
+        )
+      })()}
     </div>
   )
 }

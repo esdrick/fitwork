@@ -22,6 +22,47 @@ const QUICK_ACTIONS = [
   { label: '¿Cómo va mi progresión?',      icon: TrendingUp, type: 'chat'    },
 ]
 
+// Config visual de cada tarjeta de acción que el coach puede devolver,
+// para no repetir el mismo marcado seis veces con solo el color cambiando.
+const ACTION_CONFIG = {
+  routine_created: {
+    icon: CheckCircle, label: 'Rutina creada', target: 'routines', cta: 'Ver',
+    color: 'var(--green)', tint: 'rgba(48, 209, 88, 0.1)', border: 'rgba(48, 209, 88, 0.3)',
+    subtitle: (a) => `${a.name} · ${a.day_of_week} · ${a.exercise_count} ejercicios`,
+  },
+  routine_updated: {
+    icon: CheckCircle, label: 'Rutina actualizada', target: 'routines', cta: 'Ver',
+    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    subtitle: (a) => `${a.name} · ${a.day} · ${a.exercise_count} ejercicios`,
+  },
+  nutrition_plan_created: {
+    icon: CheckCircle, label: 'Plan de alimentación creado', target: 'nutrition', cta: 'Ver en Nutrición',
+    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    subtitle: (a) => a.name,
+  },
+  extra_workout_logged: {
+    icon: Flame, label: 'Actividad registrada', target: 'workouts', cta: 'Ver',
+    color: '#f97316', tint: 'rgba(249, 115, 22, 0.1)', border: 'rgba(249, 115, 22, 0.3)',
+    subtitle: (a) => `${a.title} · ${a.duration_minutes} min${a.distance_km ? ` · ${a.distance_km} km` : ''} · ${a.calories_burned} kcal`,
+  },
+  meal_logged: {
+    icon: Utensils, label: 'Comida registrada', target: 'nutrition', cta: 'Ver en Nutrición',
+    color: 'var(--green)', tint: 'rgba(48, 209, 88, 0.1)', border: 'rgba(48, 209, 88, 0.3)',
+    subtitle: (a) => `${(a.food_names || []).join(', ')} · ${a.total_calories} kcal · ${a.total_protein}g prot`,
+  },
+  wellness_logged: {
+    icon: Moon, label: 'Bienestar registrado', target: 'wellness', cta: 'Ver',
+    color: '#60a5fa', tint: 'rgba(96, 165, 250, 0.1)', border: 'rgba(96, 165, 250, 0.3)',
+    subtitle: (a) => {
+      const bits = []
+      if (a.sleep_hours) bits.push(`${a.sleep_hours}h sueño`)
+      if (a.mood) bits.push(`ánimo: ${a.mood}`)
+      if (a.pain_areas?.length > 0) bits.push(`molestia: ${a.pain_areas.join(', ')}`)
+      return bits.length > 0 ? bits.join(' · ') : 'Check-in guardado'
+    },
+  },
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
@@ -63,7 +104,7 @@ function inlineMarkdown(text) {
     } else if (match[0].startsWith('`')) {
       parts.push(
         <code key={match.index} style={{
-          background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: '4px',
+          background: 'var(--surface-subtle)', padding: '1px 5px', borderRadius: '4px',
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.9em',
         }}>{match[4]}</code>
       )
@@ -88,35 +129,17 @@ function CodeBlock({ code }) {
     setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <div style={{
-      margin: '8px 0', borderRadius: '10px', overflow: 'hidden',
-      border: '1px solid var(--gray-800)', background: '#0d0d0d',
-    }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
-        padding: '5px 6px', background: 'var(--gray-900)',
-        borderBottom: '1px solid var(--gray-800)',
-      }}>
+    <div className="coach-codeblock">
+      <div className="coach-codeblock-head">
         <button
           onClick={handleCopy}
           title={copied ? 'Copiado' : 'Copiar código'}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer',
-            color: copied ? 'var(--green)' : 'var(--gray-500)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: '24px', height: '24px', borderRadius: '6px',
-            padding: 0, touchAction: 'manipulation',
-          }}
+          className={`coach-copy-btn${copied ? ' copied' : ''}`}
         >
           {copied ? <Check size={12} /> : <Copy size={12} />}
         </button>
       </div>
-      <pre style={{
-        margin: 0, padding: '10px 12px', overflowX: 'auto',
-        fontSize: '12.5px', lineHeight: '1.5',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-        color: 'var(--gray-200)',
-      }}>
+      <pre className="coach-codeblock-pre">
         <code>{code}</code>
       </pre>
     </div>
@@ -207,16 +230,7 @@ function CopyButton({ text }) {
     <button
       onClick={handleCopy}
       title={copied ? 'Copiado' : 'Copiar mensaje'}
-      style={{
-        background: 'none', border: 'none', cursor: 'pointer',
-        color: copied ? 'var(--green)' : 'var(--gray-500)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: '26px', height: '26px', borderRadius: '7px',
-        padding: 0, touchAction: 'manipulation',
-        transition: 'background 0.15s, color 0.15s',
-      }}
-      onMouseEnter={(e) => { if (!copied) { e.currentTarget.style.background = 'var(--gray-800)'; e.currentTarget.style.color = 'var(--gray-300)' } }}
-      onMouseLeave={(e) => { if (!copied) { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--gray-500)' } }}
+      className={`coach-copy-btn${copied ? ' copied' : ''}`}
     >
       {copied ? <Check size={13} /> : <Copy size={13} />}
     </button>
@@ -231,275 +245,57 @@ function MessageBubble({ msg }) {
 
   if (isUser) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
-        <div style={{
-          maxWidth: '82%',
-          padding: '10px 16px',
-          borderRadius: '20px',
-          background: 'var(--gold)',
-          color: 'var(--black)',
-          fontSize: '15px',
-          lineHeight: '1.5',
-          wordBreak: 'break-word',
-          whiteSpace: 'pre-wrap',
-        }}>
-          {msg.content}
-        </div>
+      <div className="coach-row user">
+        <div className="coach-bubble user">{msg.content}</div>
       </div>
     )
   }
 
   return (
-    <div style={{ marginBottom: '14px' }}>
-      <div style={{
-        fontSize: '15px',
-        lineHeight: '1.65',
-        wordBreak: 'break-word',
-        color: isError ? 'var(--red)' : 'var(--white)',
-        padding: isError ? '10px 14px' : '0',
-        background: isError ? 'rgba(192,57,43,0.1)' : 'transparent',
-        border: isError ? '1px solid rgba(192,57,43,0.3)' : 'none',
-        borderRadius: isError ? '14px' : 0,
-      }}>
-        {isEmpty ? (
-          <div style={{ display: 'flex', gap: '5px', alignItems: 'center', padding: '6px 0' }}>
-            {[0, 1, 2].map((i) => (
-              <span key={i} style={{
-                width: '6px', height: '6px', borderRadius: '50%',
-                background: 'var(--gray-400)', display: 'inline-block',
-                animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-              }} />
-            ))}
+    <div className="coach-row">
+      <div className="coach-row-avatar">
+        <Bot size={13} color="var(--gold)" />
+      </div>
+      <div className="coach-col">
+        <div className={`coach-bubble bot${isError ? ' error' : ''}`}>
+          {isEmpty ? (
+            <div className="coach-typing"><span /><span /><span /></div>
+          ) : (
+            <>
+              {renderMarkdown(msg.content)}
+              {isStreaming && <span className="coach-caret" />}
+            </>
+          )}
+        </div>
+        {!isEmpty && !isStreaming && !isError && !!msg.content && (
+          <div className="coach-copy-row">
+            <CopyButton text={msg.content} />
           </div>
-        ) : (
-          <>
-            {renderMarkdown(msg.content)}
-            {isStreaming && (
-              <span style={{
-                display: 'inline-block', width: '2px', height: '14px',
-                background: 'var(--gold)', marginLeft: '2px', verticalAlign: 'middle',
-                animation: 'coachBlink 0.9s steps(1) infinite',
-              }} />
-            )}
-          </>
         )}
       </div>
-      {!isEmpty && !isStreaming && !isError && !!msg.content && (
-        <div style={{ marginTop: '2px' }}>
-          <CopyButton text={msg.content} />
-        </div>
-      )}
     </div>
   )
 }
 
-function RoutineCreatedCard({ action, onNavigate }) {
+function ActionCard({ type, action, onNavigate }) {
+  const config = ACTION_CONFIG[type]
+  if (!config) return null
+  const Icon = config.icon
   return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--green)', background: 'rgba(39,174,96,0.08)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <CheckCircle size={14} color="var(--green)" style={{ flexShrink: 0 }} />
+    <div
+      className="coach-action-card"
+      style={{ '--accent': config.color, '--accent-tint': config.tint, '--accent-border': config.border }}
+    >
+      <div className="coach-action-left">
+        <Icon size={15} color={config.color} style={{ flexShrink: 0 }} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--green)' }}>Rutina creada</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {action.name} · {action.day_of_week} · {action.exercise_count} ejercicios
-          </div>
+          <div className="coach-action-title">{config.label}</div>
+          <div className="coach-action-sub">{config.subtitle(action)}</div>
         </div>
       </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: 'var(--green)',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver <ArrowRight size={11} />
+      <button className="coach-action-cta" onClick={onNavigate}>
+        {config.cta} <ArrowRight size={11} />
       </button>
-    </div>
-  )
-}
-
-function RoutineUpdatedCard({ action, onNavigate }) {
-  return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--gold)', background: 'rgba(212,175,55,0.08)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <CheckCircle size={14} color="var(--gold)" style={{ flexShrink: 0 }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)' }}>Rutina actualizada</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {action.name} · {action.day} · {action.exercise_count} ejercicios
-          </div>
-        </div>
-      </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: 'var(--gold)',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver <ArrowRight size={11} />
-      </button>
-    </div>
-  )
-}
-
-function NutritionPlanCreatedCard({ action, onNavigate }) {
-  return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--gold)', background: 'rgba(var(--gold-rgb), 0.1)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <CheckCircle size={14} color="var(--gold)" style={{ flexShrink: 0 }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--gold)' }}>Plan de Alimentación Creado</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {action.name}
-          </div>
-        </div>
-      </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: 'var(--gold)',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver en Nutrición <ArrowRight size={11} />
-      </button>
-    </div>
-  )
-}
-
-function ExtraWorkoutLoggedCard({ action, onNavigate }) {
-  return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid #f97316', background: 'rgba(249,115,22,0.08)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <Flame size={16} color="#f97316" style={{ flexShrink: 0 }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#f97316' }}>Actividad registrada</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {action.title} · {action.duration_minutes} min{action.distance_km ? ` · ${action.distance_km} km` : ''} · 🔥 {action.calories_burned} kcal
-          </div>
-        </div>
-      </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: '#f97316',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver <ArrowRight size={11} />
-      </button>
-    </div>
-  )
-}
-
-function MealLoggedCard({ action, onNavigate }) {
-  return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid var(--green)', background: 'rgba(34,197,94,0.08)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <Utensils size={16} color="var(--green)" style={{ flexShrink: 0 }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--green)' }}>Comida registrada</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {(action.food_names || []).join(', ')} · {action.total_calories} kcal · {action.total_protein}g prot
-          </div>
-        </div>
-      </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: 'var(--green)',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver en Nutrición <ArrowRight size={11} />
-      </button>
-    </div>
-  )
-}
-
-function WellnessLoggedCard({ action, onNavigate }) {
-  const bits = []
-  if (action.sleep_hours) bits.push(`${action.sleep_hours}h sueño`)
-  if (action.mood) bits.push(`ánimo: ${action.mood}`)
-  if (action.pain_areas?.length > 0) bits.push(`molestia: ${action.pain_areas.join(', ')}`)
-
-  return (
-    <div style={{
-      marginLeft: '0', marginBottom: '10px',
-      padding: '12px 16px', borderRadius: '12px',
-      border: '1px solid #60a5fa', background: 'rgba(96,165,250,0.08)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <Moon size={16} color="#60a5fa" style={{ flexShrink: 0 }} />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#60a5fa' }}>Bienestar registrado</div>
-          <div style={{ fontSize: '11px', color: 'var(--gray-300)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {bits.length > 0 ? bits.join(' · ') : 'Check-in guardado'}
-          </div>
-        </div>
-      </div>
-      <button
-        onClick={onNavigate}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          background: 'none', border: 'none', color: '#60a5fa',
-          fontSize: '11px', fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, padding: '4px 0', touchAction: 'manipulation',
-        }}
-      >
-        Ver <ArrowRight size={11} />
-      </button>
-    </div>
-  )
-}
-
-function TypingIndicator() {
-  return (
-    <div style={{ display: 'flex', gap: '5px', alignItems: 'center', padding: '6px 0', marginBottom: '14px' }}>
-      {[0, 1, 2].map((i) => (
-        <span key={i} style={{
-          width: '6px', height: '6px', borderRadius: '50%',
-          background: 'var(--gray-400)', display: 'inline-block',
-          animation: `coachPulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-        }} />
-      ))}
     </div>
   )
 }
@@ -510,110 +306,46 @@ function HistoryDrawer({ open, onClose, conversations, activeConvId, onSelectCon
   const grouped = groupConversationsByDate(conversations)
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(0,0,0,0.75)',
-      backdropFilter: 'blur(4px)',
-      WebkitBackdropFilter: 'blur(4px)',
-      zIndex: 10000,
-      display: 'flex',
-      justifyContent: 'flex-end',
-    }}>
-      <div style={{
-        width: 'min(330px, 88vw)',
-        height: '100%',
-        background: 'var(--gray-900)',
-        borderLeft: '1px solid var(--gray-800)',
-        display: 'flex',
-        flexDirection: 'column',
-        boxShadow: '-8px 0 24px rgba(0,0,0,0.5)',
-      }}>
-        <div style={{
-          padding: 'calc(16px + env(safe-area-inset-top, 0px)) 16px 14px',
-          borderBottom: '1px solid var(--gray-800)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <span style={{ fontWeight: 600, color: 'var(--white)', fontSize: '15px' }}>Chats</span>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none', border: 'none', color: 'var(--gray-400)',
-              cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center',
-            }}
-          >
+    <div className="coach-drawer-backdrop" onClick={onClose}>
+      <div className="coach-drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="coach-drawer-header">
+          <span className="coach-drawer-title">Chats</span>
+          <button className="coach-icon-btn" onClick={onClose} title="Cerrar">
             <X size={18} />
           </button>
         </div>
 
-        <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--gray-800)' }}>
-          <button
-            onClick={() => { onNewChat(); onClose() }}
-            style={{
-              width: '100%', padding: '11px 10px', borderRadius: '10px',
-              border: 'none', background: 'transparent',
-              color: 'var(--gold)', fontSize: '13.5px', fontWeight: 600,
-              display: 'flex', alignItems: 'center', gap: '10px',
-              cursor: 'pointer', touchAction: 'manipulation',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-          >
-            <Plus size={17} /> Nuevo chat
-          </button>
-        </div>
+        <button className="coach-drawer-newchat" onClick={() => { onNewChat(); onClose() }}>
+          <Plus size={16} /> Nuevo chat
+        </button>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 12px' }}>
+        <div className="coach-drawer-list">
           {conversations.length === 0 ? (
-            <div style={{ color: 'var(--gray-500)', fontSize: '13px', textAlign: 'center', marginTop: '30px' }}>
-              No hay conversaciones guardadas
-            </div>
+            <div className="coach-drawer-empty">Aún no hay conversaciones guardadas</div>
           ) : (
             grouped.map(([label, items]) => (
-              <div key={label} style={{ marginBottom: '14px' }}>
-                <div style={{
-                  fontSize: '11px', fontWeight: 600, color: 'var(--gray-500)',
-                  textTransform: 'uppercase', letterSpacing: '0.04em',
-                  padding: '6px 10px',
-                }}>
-                  {label}
-                </div>
+              <div key={label} className="coach-drawer-section">
+                <div className="coach-drawer-section-label">{label}</div>
                 {items.map((conv) => {
                   const isActive = conv.id === activeConvId
                   return (
                     <div
                       key={conv.id}
+                      className={`coach-drawer-item${isActive ? ' active' : ''}`}
                       onClick={() => { onSelectConv(conv.id); onClose() }}
-                      style={{
-                        padding: '10px 10px',
-                        borderRadius: '10px',
-                        marginBottom: '2px',
-                        background: isActive ? 'var(--gray-800)' : 'transparent',
-                        cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
-                        transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
-                      onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
                     >
-                      <div style={{
-                        fontSize: '13.5px', fontWeight: isActive ? 600 : 500,
-                        color: isActive ? 'var(--gold)' : 'var(--white)',
-                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                        minWidth: 0, flex: 1,
-                      }}>
-                        {conv.title || 'Conversación sin título'}
+                      <div className="coach-drawer-item-body">
+                        <div className="coach-drawer-item-title">
+                          {conv.title || 'Conversación sin título'}
+                        </div>
+                        <div className="coach-drawer-item-meta">
+                          {formatDate(conv.updated_at || conv.created_at)}
+                          {conv.message_count ? ` · ${conv.message_count} msj` : ''}
+                        </div>
                       </div>
                       <button
+                        className="coach-drawer-delete"
                         onClick={(e) => { e.stopPropagation(); onDeleteConv(conv.id) }}
-                        style={{
-                          background: 'none', border: 'none', color: 'var(--gray-600)',
-                          cursor: 'pointer', padding: '6px', borderRadius: '6px',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--red)')}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--gray-600)')}
                         title="Eliminar chat"
                       >
                         <Trash2 size={14} />
@@ -965,6 +697,10 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
     }
   }
 
+  // Sin conversación real todavía: centramos el saludo + sugerencias en vez
+  // de dejarlos pegados arriba con un vacío enorme debajo.
+  const showEmptyState = messages.length === 1 && !loading && !insightLoading
+
   return (
     <>
       <style>{`
@@ -980,6 +716,310 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           0%, 50%  { opacity: 1; }
           50.01%, 100% { opacity: 0; }
         }
+        @keyframes coachMsgIn {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes coachFadeIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+        @keyframes coachSlideIn {
+          from { transform: translateX(100%); }
+          to   { transform: translateX(0); }
+        }
+
+        /* ── Shell ── */
+        .coach-shell {
+          position: fixed; inset: 0;
+          display: flex; flex-direction: column;
+          width: 100vw;
+          background: var(--black);
+          overflow: hidden;
+          z-index: 9999;
+          overscroll-behavior: none;
+        }
+
+        /* ── Header ── */
+        .coach-header {
+          display: flex; align-items: center; gap: 10px;
+          padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+          background: var(--header-bg);
+          backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px);
+          flex-shrink: 0;
+          z-index: 10;
+        }
+        .coach-icon-btn {
+          display: flex; align-items: center; justify-content: center;
+          width: 40px; height: 40px; min-width: 40px;
+          border-radius: 999px; border: 1px solid var(--card-border); background: transparent;
+          color: var(--gray-300); cursor: pointer;
+          transition: background var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+          touch-action: manipulation; flex-shrink: 0;
+        }
+        .coach-icon-btn:hover { background: var(--gray-800); color: var(--white); border-color: var(--card-border-hover); }
+        .coach-icon-btn:active { transform: scale(0.92); }
+        .coach-avatar {
+          width: 38px; height: 38px; border-radius: 50%;
+          background: var(--gold-tint);
+          border: 1px solid var(--gold-border);
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0;
+        }
+        .coach-header-info { min-width: 0; flex: 1; }
+        .coach-header-title {
+          font-family: var(--font-display); font-size: 15px; font-weight: 700;
+          letter-spacing: -0.3px; color: var(--white);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .coach-header-status {
+          font-size: 11.5px; font-weight: 500; color: var(--gray-400);
+          display: flex; align-items: center; gap: 5px; margin-top: 1px;
+        }
+        .coach-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+        .coach-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+        /* ── Messages ── */
+        .coach-messages {
+          flex: 1; overflow-y: auto;
+          padding: 18px 16px 8px;
+          scrollbar-width: thin; scrollbar-color: var(--gray-700) transparent;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior-y: contain;
+        }
+        .coach-messages-inner { display: flex; flex-direction: column; min-height: 100%; }
+        .coach-messages-inner.centered { justify-content: center; }
+        .coach-date-divider {
+          text-align: center; font-size: 12px; font-weight: 500;
+          color: var(--gray-500); margin: 2px 0 20px;
+        }
+        .coach-row {
+          display: flex; gap: 8px; align-items: flex-start;
+          margin-bottom: 14px;
+          animation: coachMsgIn 0.22s ease-out;
+        }
+        .coach-row.user { justify-content: flex-end; }
+        .coach-row-avatar {
+          width: 26px; height: 26px; border-radius: 50%;
+          background: var(--gold-tint);
+          border: 1px solid var(--gold-border);
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0; margin-top: 1px;
+        }
+        .coach-col { display: flex; flex-direction: column; min-width: 0; max-width: 80%; }
+        .coach-bubble {
+          padding: 12px 16px; font-size: 15px; line-height: 1.55;
+          word-break: break-word; white-space: pre-wrap;
+        }
+        .coach-bubble.bot {
+          background: var(--gray-800); color: var(--white);
+          border-radius: 18px 18px 18px 4px;
+        }
+        .coach-bubble.bot.error {
+          background: rgba(255, 69, 58, 0.1);
+          border: 1px solid rgba(255, 69, 58, 0.3);
+          color: var(--red);
+        }
+        .coach-bubble.user {
+          background: var(--gold); color: var(--btn-text);
+          border-radius: 18px 18px 4px 18px;
+          max-width: 80%;
+        }
+        .coach-caret {
+          display: inline-block; width: 2px; height: 14px;
+          background: var(--gold); margin-left: 2px; vertical-align: middle;
+          animation: coachBlink 0.9s steps(1) infinite;
+        }
+        .coach-copy-row { margin-top: 4px; }
+        .coach-copy-btn {
+          display: flex; align-items: center; justify-content: center;
+          width: 28px; height: 28px; padding: 0;
+          border-radius: 8px; border: none; background: transparent;
+          color: var(--gray-500); cursor: pointer; touch-action: manipulation;
+          transition: background var(--transition), color var(--transition);
+        }
+        .coach-copy-btn:hover { background: var(--gray-800); color: var(--gray-300); }
+        .coach-copy-btn.copied { color: var(--green); }
+
+        .coach-typing { display: flex; gap: 5px; align-items: center; padding: 3px 0; }
+        .coach-typing span {
+          width: 6px; height: 6px; border-radius: 50%;
+          background: var(--gray-400); display: inline-block;
+          animation: coachPulse 1.2s ease-in-out infinite;
+        }
+        .coach-typing span:nth-child(2) { animation-delay: 0.2s; }
+        .coach-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+        /* ── Suggestion chips ── */
+        .coach-suggestions {
+          display: flex; flex-direction: column; align-items: flex-end;
+          gap: 8px; margin: 2px 0 20px;
+        }
+        .coach-chip {
+          display: inline-flex; align-items: center; gap: 8px;
+          max-width: 92%; padding: 11px 16px;
+          border-radius: 999px; border: 1px solid var(--gold-border);
+          background: var(--gold-tint); color: var(--gold);
+          font-family: var(--font); font-size: 13.5px; font-weight: 600; line-height: 1.3;
+          text-align: left; cursor: pointer; touch-action: manipulation;
+          transition: background var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+        }
+        .coach-chip svg { flex-shrink: 0; }
+        .coach-chip:hover { background: var(--gold); color: var(--btn-text); border-color: var(--gold); }
+        .coach-chip:active { transform: scale(0.97); }
+
+        /* ── Action cards ── */
+        .coach-action-card {
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 10px; margin: 2px 0 12px 34px;
+          padding: 13px 16px; border-radius: var(--radius-md);
+          border: 1px solid var(--accent-border); background: var(--accent-tint);
+          animation: coachMsgIn 0.22s ease-out;
+        }
+        .coach-action-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .coach-action-title { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+        .coach-action-sub {
+          font-size: 11.5px; color: var(--gray-400); margin-top: 1px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .coach-action-cta {
+          display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+          background: none; border: none; color: var(--accent);
+          font-size: 11.5px; font-weight: 700; cursor: pointer;
+          padding: 6px 2px; touch-action: manipulation;
+          transition: opacity var(--transition);
+        }
+        .coach-action-cta:hover { opacity: 0.75; }
+
+        /* ── Code blocks ── */
+        .coach-codeblock {
+          margin: 8px 0; border-radius: 10px; overflow: hidden;
+          border: 1px solid var(--gray-700); background: var(--black);
+        }
+        .coach-codeblock-head {
+          display: flex; align-items: center; justify-content: flex-end;
+          padding: 5px 6px; background: var(--gray-900);
+          border-bottom: 1px solid var(--gray-700);
+        }
+        .coach-codeblock-pre {
+          margin: 0; padding: 10px 12px; overflow-x: auto;
+          font-size: 12.5px; line-height: 1.5;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          color: var(--gray-300);
+        }
+
+        /* ── Scroll-to-bottom pill ── */
+        .coach-scrolldown {
+          position: absolute; bottom: 92px; right: 18px; z-index: 20;
+          display: flex; align-items: center; gap: 5px;
+          padding: 9px 15px; border-radius: 999px;
+          border: 1px solid var(--card-border); background: var(--gray-900);
+          color: var(--gold); font-size: 12px; font-weight: 600; cursor: pointer;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+          touch-action: manipulation;
+          transition: transform var(--transition);
+        }
+        .coach-scrolldown:hover { transform: translateY(-2px); }
+
+        /* ── Composer ── */
+        .coach-composer {
+          padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+          flex-shrink: 0; background: var(--header-bg);
+          display: flex; align-items: flex-end; gap: 8px;
+        }
+        .coach-composer-pill {
+          flex: 1; min-width: 0; display: flex; align-items: center;
+          background: var(--gray-800); border: 1px solid var(--gray-700);
+          border-radius: 24px; padding: 4px 6px 4px 18px;
+          transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .coach-composer-pill.focused {
+          border-color: var(--gold);
+          box-shadow: 0 0 0 3px var(--gold-tint);
+        }
+        .coach-textarea {
+          flex: 1; background: transparent; border: none;
+          padding: 10px 0; color: var(--white); font-size: 16px;
+          resize: none; font-family: var(--font-body); line-height: 1.4;
+          max-height: 120px; outline: none; touch-action: manipulation;
+        }
+        .coach-textarea::placeholder { color: var(--gray-500); }
+        .coach-send-btn {
+          width: 44px; height: 44px; min-width: 44px;
+          border-radius: 50%; border: none;
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0; cursor: pointer; touch-action: manipulation;
+          transition: all var(--transition); margin-bottom: 2px;
+        }
+        .coach-send-btn.ready { background: var(--gold); color: var(--btn-text); }
+        .coach-send-btn.ready:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .coach-send-btn.idle { background: var(--gray-800); color: var(--gray-500); border: 1px solid var(--gray-700); cursor: not-allowed; }
+        .coach-send-btn:active { transform: scale(0.94); }
+
+        /* ── History drawer ── */
+        .coach-drawer-backdrop {
+          position: fixed; inset: 0;
+          background: rgba(0, 0, 0, 0.6);
+          backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+          z-index: 10000; display: flex; justify-content: flex-end;
+          animation: coachFadeIn 0.18s ease-out;
+        }
+        .coach-drawer {
+          width: min(340px, 88vw); height: 100%;
+          background: var(--black); border-left: 1px solid var(--nav-border);
+          display: flex; flex-direction: column;
+          box-shadow: -12px 0 32px rgba(0, 0, 0, 0.3);
+          animation: coachSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .coach-drawer-header {
+          padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 14px;
+          border-bottom: 1px solid var(--nav-border);
+          display: flex; align-items: center; justify-content: space-between;
+        }
+        .coach-drawer-title { font-size: 16px; font-weight: 700; color: var(--white); letter-spacing: -0.2px; }
+        .coach-drawer-newchat {
+          margin: 12px 14px 4px; width: calc(100% - 28px);
+          display: flex; align-items: center; justify-content: center; gap: 8px;
+          padding: 12px 14px; border-radius: var(--radius-sm);
+          border: 1px dashed var(--gold-border); background: var(--gold-tint); color: var(--gold);
+          font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer;
+          touch-action: manipulation;
+          transition: background var(--transition), border-color var(--transition), color var(--transition);
+        }
+        .coach-drawer-newchat:hover { background: var(--gold); color: var(--btn-text); border-style: solid; border-color: var(--gold); }
+        .coach-drawer-list { flex: 1; overflow-y: auto; padding: 8px 10px 20px; }
+        .coach-drawer-section { margin-bottom: 4px; }
+        .coach-drawer-section-label {
+          font-size: 11px; font-weight: 700; color: var(--gray-500);
+          text-transform: uppercase; letter-spacing: 0.05em;
+          padding: 14px 10px 6px;
+        }
+        .coach-drawer-item {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 11px 10px 11px 12px; border-radius: var(--radius-sm);
+          border-left: 3px solid transparent; cursor: pointer;
+          touch-action: manipulation;
+          transition: background var(--transition), border-color var(--transition);
+        }
+        .coach-drawer-item:hover { background: var(--surface-hover); }
+        .coach-drawer-item.active { background: var(--gold-tint); border-left-color: var(--gold); }
+        .coach-drawer-item-body { min-width: 0; flex: 1; }
+        .coach-drawer-item-title {
+          font-size: 13.5px; font-weight: 600; color: var(--white);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .coach-drawer-item.active .coach-drawer-item-title { color: var(--gold); }
+        .coach-drawer-item-meta { font-size: 11.5px; color: var(--gray-500); margin-top: 2px; }
+        .coach-drawer-delete {
+          display: flex; align-items: center; justify-content: center;
+          width: 30px; height: 30px; flex-shrink: 0;
+          border-radius: 8px; border: none; background: transparent;
+          color: var(--gray-600); cursor: pointer; touch-action: manipulation;
+          transition: background var(--transition), color var(--transition);
+        }
+        .coach-drawer-delete:hover { background: rgba(255, 69, 58, 0.12); color: var(--red); }
+        .coach-drawer-empty { color: var(--gray-500); font-size: 13px; text-align: center; margin-top: 40px; padding: 0 24px; }
       `}</style>
 
       {/* Drawer de Historial */}
@@ -994,121 +1034,36 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
       />
 
       {/* Contenedor Fijo con Altura Dinámica para Teclado iOS */}
-      <div style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height: viewportHeight ? `${viewportHeight}px` : '100dvh',
-        width: '100vw',
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--black)',
-        overflow: 'hidden',
-        zIndex: 9999,
-        overscrollBehavior: 'none',
-      }}>
+      <div className="coach-shell" style={{ height: viewportHeight ? `${viewportHeight}px` : '100dvh' }}>
 
-        {/* ── Header Flotante ── */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 16px 12px',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          background: 'var(--header-bg)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          flexShrink: 0,
-          zIndex: 10,
-        }}>
+        {/* ── Header ── */}
+        <div className="coach-header">
           <button
+            className="coach-icon-btn"
             onClick={() => navigateTo(previousPage || 'dashboard')}
-            style={{
-              background: 'var(--gray-800)',
-              border: 'none', color: 'var(--white)',
-              cursor: 'pointer', display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              padding: '10px', borderRadius: '12px',
-              touchAction: 'manipulation', flexShrink: 0,
-            }}
+            title="Volver"
           >
             <ArrowLeft size={20} />
           </button>
 
-          <div style={{
-            width: '36px', height: '36px', borderRadius: '50%',
-            background: 'var(--gold)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-          }}>
-            <Bot size={18} color="#0a0a0a" />
+          <div className="coach-avatar">
+            <Bot size={18} color="var(--gold)" />
           </div>
 
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '15px',
-              fontWeight: 700,
-              letterSpacing: '-0.3px',
-              color: 'var(--white)',
-              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-            }}>
-              FitCoach
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--green)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{
-                width: '6px', height: '6px', borderRadius: '50%',
-                background: 'var(--green)', display: 'inline-block',
-              }} />
+          <div className="coach-header-info">
+            <div className="coach-header-title">FitCoach</div>
+            <div className="coach-header-status">
+              <span className="coach-status-dot" />
               IA activa
             </div>
           </div>
 
-          {/* Botones de Nuevo Chat e Historial */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-            <button
-              onClick={startNewChat}
-              title="Nuevo Chat"
-              style={{
-                background: 'var(--gray-800)',
-                border: '1px solid var(--gray-700)',
-                color: 'var(--gold)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '8px 10px',
-                borderRadius: '10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                touchAction: 'manipulation',
-              }}
-            >
-              <Plus size={16} />
-              <span className="hide-mobile">Nuevo</span>
+          <div className="coach-header-actions">
+            <button className="coach-icon-btn" onClick={startNewChat} title="Nuevo chat">
+              <Plus size={19} />
             </button>
-            <button
-              onClick={() => setShowHistoryDrawer(true)}
-              title="Historial de Chats"
-              style={{
-                background: 'var(--gray-800)',
-                border: '1px solid var(--gray-700)',
-                color: 'var(--white)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '8px 10px',
-                borderRadius: '10px',
-                fontSize: '12px',
-                fontWeight: 600,
-                touchAction: 'manipulation',
-              }}
-            >
-              <History size={16} color="var(--gold)" />
-              <span className="hide-mobile">Historial</span>
+            <button className="coach-icon-btn" onClick={() => setShowHistoryDrawer(true)} title="Historial de chats">
+              <History size={18} />
             </button>
           </div>
         </div>
@@ -1117,142 +1072,72 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         <div
           ref={scrollContainerRef}
           onScroll={handleMessagesScroll}
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '18px 16px 8px',
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'var(--gray-700) transparent',
-            WebkitOverflowScrolling: 'touch',
-            overscrollBehaviorY: 'contain',
-          }}
+          className="coach-messages"
         >
-          {messages.map((msg, i) => (
-            <div key={i}>
-              {(msg.content || (!msg.content && !msg.actions?.length)) && (
-                <MessageBubble msg={msg} />
-              )}
-              {msg.actions?.map((action, j) =>
-                action.type === 'routine_created' ? (
-                  <RoutineCreatedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('routines')}
-                  />
-                ) : action.type === 'routine_updated' ? (
-                  <RoutineUpdatedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('routines')}
-                  />
-                ) : action.type === 'nutrition_plan_created' ? (
-                  <NutritionPlanCreatedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('nutrition')}
-                  />
-                ) : action.type === 'extra_workout_logged' ? (
-                  <ExtraWorkoutLoggedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('workouts')}
-                  />
-                ) : action.type === 'meal_logged' ? (
-                  <MealLoggedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('nutrition')}
-                  />
-                ) : action.type === 'wellness_logged' ? (
-                  <WellnessLoggedCard
-                    key={j}
-                    action={action}
-                    onNavigate={() => navigateTo('wellness')}
-                  />
-                ) : null
-              )}
-            </div>
-          ))}
+          <div className={`coach-messages-inner${showEmptyState ? ' centered' : ''}`}>
+            {!showEmptyState && <div className="coach-date-divider">Hoy</div>}
 
-          {messages.length === 1 && !loading && !insightLoading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-              {QUICK_ACTIONS.map(({ label, icon: Icon, type }) => (
-                <button
-                  key={label}
-                  onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
-                  style={{
-                    width: '100%', padding: '14px 16px',
-                    borderRadius: '14px',
-                    border: '1px solid var(--gray-800)',
-                    background: 'var(--gray-900)',
-                    color: 'var(--white)',
-                    fontSize: '14px', fontWeight: 500,
-                    cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', gap: '10px',
-                    textAlign: 'left',
-                    touchAction: 'manipulation',
-                    transition: 'background 0.15s, border-color 0.15s',
-                  }}
-                  onTouchStart={(e) => (e.currentTarget.style.background = 'var(--gray-800)')}
-                  onTouchEnd={(e) => (e.currentTarget.style.background = 'var(--gray-900)')}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--gray-800)'; e.currentTarget.style.borderColor = 'var(--gray-700)' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--gray-900)'; e.currentTarget.style.borderColor = 'var(--gray-800)' }}
-                >
-                  <Icon size={16} color="var(--gold)" style={{ flexShrink: 0 }} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+            {messages.map((msg, i) => (
+              <div key={i}>
+                {(msg.content || (!msg.content && !msg.actions?.length)) && (
+                  <MessageBubble msg={msg} />
+                )}
+                {msg.actions?.map((action, j) => (
+                  <ActionCard
+                    key={j}
+                    type={action.type}
+                    action={action}
+                    onNavigate={() => navigateTo(ACTION_CONFIG[action.type]?.target || 'dashboard')}
+                  />
+                ))}
+              </div>
+            ))}
 
-          {insightLoading && <TypingIndicator />}
+            {showEmptyState && (
+              <div className="coach-suggestions">
+                {QUICK_ACTIONS.map(({ label, icon: Icon, type }) => (
+                  <button
+                    key={label}
+                    className="coach-chip"
+                    onClick={() => type === 'insight' ? fetchInsight() : sendChip(label)}
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {insightLoading && (
+              <div className="coach-row">
+                <div className="coach-row-avatar">
+                  <Bot size={13} color="var(--gold)" />
+                </div>
+                <div className="coach-bubble bot">
+                  <div className="coach-typing"><span /><span /><span /></div>
+                </div>
+              </div>
+            )}
+          </div>
           <div ref={bottomRef} />
         </div>
 
         {!isNearBottom && (
           <button
+            className="coach-scrolldown"
             onClick={() => scrollToBottom()}
             title="Ir al último mensaje"
-            style={{
-              position: 'absolute',
-              bottom: '92px',
-              right: '18px',
-              zIndex: 20,
-              display: 'flex', alignItems: 'center', gap: '5px',
-              padding: '8px 14px',
-              borderRadius: '20px',
-              border: '1px solid var(--gray-700)',
-              background: 'var(--gray-900)',
-              color: 'var(--gold)',
-              fontSize: '12px', fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
-              touchAction: 'manipulation',
-            }}
           >
             <ArrowDown size={14} /> Nuevo mensaje
           </button>
         )}
 
         {/* ── Input Bar Flotante ── */}
-        <div style={{
-          padding: '10px 12px calc(10px + env(safe-area-inset-bottom, 0px))',
-          flexShrink: 0, background: 'var(--header-bg)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
-        }}>
-          <div style={{
-            display: 'flex', alignItems: 'flex-end', gap: '6px',
-            background: 'var(--gray-800)',
-            border: composerFocused ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-            boxShadow: composerFocused ? '0 0 12px rgba(var(--gold-rgb), 0.18)' : 'none',
-            borderRadius: '24px',
-            padding: '6px 6px 6px 18px',
-            transition: 'border-color 0.2s, box-shadow 0.2s',
-          }}>
+        <div className="coach-composer">
+          <div className={`coach-composer-pill${composerFocused ? ' focused' : ''}`}>
             <textarea
               ref={inputRef}
+              className="coach-textarea"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKey}
@@ -1261,21 +1146,6 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
               rows={1}
               inputMode="text"
               enterKeyHint="send"
-              style={{
-                flex: 1,
-                background: 'transparent',
-                border: 'none',
-                padding: '10px 0',
-                color: 'var(--white)',
-                fontSize: '16px',
-                resize: 'none',
-                fontFamily: 'var(--font-body)',
-                lineHeight: '1.4',
-                maxHeight: '120px',
-                outline: 'none',
-                touchAction: 'manipulation',
-                WebkitAppearance: 'none',
-              }}
               onFocus={() => { setComposerFocused(true); handleInputFocus() }}
               onBlur={() => setComposerFocused(false)}
               onInput={(e) => {
@@ -1283,26 +1153,17 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
                 e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
               }}
             />
-            <button
-              onClick={send}
-              disabled={loading || insightLoading || !input.trim()}
-              style={{
-                width: '42px', height: '42px',
-                borderRadius: '50%', border: 'none',
-                background: input.trim() && !loading ? 'var(--gold)' : 'var(--gray-700)',
-                color: input.trim() && !loading ? 'var(--black)' : 'var(--gray-500)',
-                cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0, transition: 'all 0.2s', touchAction: 'manipulation',
-                marginBottom: '2px',
-              }}
-            >
-              {loading
-                ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
-                : <Send size={18} />
-              }
-            </button>
           </div>
+          <button
+            className={`coach-send-btn ${input.trim() && !loading ? 'ready' : 'idle'}`}
+            onClick={send}
+            disabled={loading || insightLoading || !input.trim()}
+          >
+            {loading
+              ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
+              : <Send size={18} />
+            }
+          </button>
         </div>
       </div>
     </>

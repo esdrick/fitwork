@@ -5,13 +5,14 @@ import { useAuth } from '@/context/AuthContext'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import {
   Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
-  Loader2, Video, ArrowLeft, LogOut, User, Sun, Moon, Info
+  Loader2, Video, User, Sun, Moon, Info
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 
-export default function Exercises({ navigateTo, onLogout }) {
+export default function Exercises({ navigateTo }) {
   const { user } = useAuth()
   const [exercises, setExercises] = useState(() => cacheGet('exercises') || [])
   const [loading, setLoading] = useState(() => !cacheGet('exercises'))
@@ -124,50 +125,43 @@ export default function Exercises({ navigateTo, onLogout }) {
   const { theme, toggleTheme } = useTheme()
   const groupCount = (group) => exercises.filter(ex => ex.muscle_group === group).length
 
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div className="app-header-brand">
-          <button onClick={() => navigateTo('dashboard')} className="icon-btn">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => navigateTo('dashboard')} className="app-logo-btn" title="Ir al inicio">
-            <Dumbbell className="w-6 h-6" style={{ color: 'var(--gold)' }} />
-            <span className="app-logo-text">FITWORK</span>
-          </button>
-        </div>
-        <div className="app-header-actions">
-          <button onClick={toggleTheme} className="icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-          <button onClick={() => navigateTo('profile')} className="app-user-chip" style={{ cursor: 'pointer' }} title="Mi perfil">
-            <User className="w-3.5 h-3.5" style={{ color: 'var(--gold)' }} />
-            <span>{(user?.full_name || user?.username || 'Atleta').split(' ')[0]}</span>
-          </button>
-          <button onClick={onLogout} className="icon-btn danger" title="Cerrar sesión">
-            <LogOut className="w-5 h-5" />
+    <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
+      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`} style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
+        </button>
+        <span className="nrc-sticky-title">Ejercicios</span>
+        <div className="nrc-top-bar-actions">
+          <HeaderSyncIndicator />
+          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+            {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
           </button>
         </div>
-      </header>
+      </div>
+
+      <div className="nrc-large-title-block">
+        <div className="nrc-large-title-row">
+          <div>
+            <h1 className="nrc-page-title">Mis Ejercicios</h1>
+            <p className="nrc-page-subtitle">{exercises.length} ejercicios disponibles</p>
+          </div>
+          <button type="button" onClick={openCreateModal} className="nrc-add-btn" title="Nuevo ejercicio">
+            <Plus size={20} strokeWidth={2} />
+          </button>
+        </div>
+      </div>
 
       <main className="main-container">
-        {/* Page header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <h1 className="page-title" style={{ marginBottom: '4px' }}>Mis Ejercicios</h1>
-            <p className="page-subtitle">{exercises.length} ejercicios disponibles</p>
-          </div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="btn btn-sm"
-            style={{ borderRadius: '999px' }}
-          >
-            <Plus className="w-4 h-4" />
-            Nuevo
-          </button>
-        </div>
-
         {/* Search */}
         <div style={{ position: 'relative', marginBottom: '12px' }}>
           <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', width: '15px', height: '15px' }} />
