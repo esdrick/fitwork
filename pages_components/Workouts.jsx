@@ -637,12 +637,14 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   const [workoutTargetDate, setWorkoutTargetDate] = useState(null)
   const [successMessage, setSuccessMessage] = useState('')
 
-  // Rest countdown timer state
+  // Rest countdown timer state (timestamp-based for exact sync with GlobalWorkoutFloatingWidget)
   const [restSecondsLeft, setRestSecondsLeft] = useState(0)
   const [totalRestSeconds, setTotalRestSeconds] = useState(60)
   const [isRestActive, setIsRestActive] = useState(false)
+  const [restEndTime, setRestEndTime] = useState(null)
   const [restInfo, setRestInfo] = useState(null)
   const [restBurstEffect, setRestBurstEffect] = useState(null)
+  const restSyncReadyRef = useRef(false)
 
   // Celebration & Summary states
   const [workoutSummaryModal, setWorkoutSummaryModal] = useState({
@@ -692,59 +694,111 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     restInfoRef.current = restInfo
   }, [restInfo])
 
+  // 1) Al entrar en view === 'active', hidratar PRIMERO desde el reloj global para no sobrescribirlo con estado viejo
   useEffect(() => {
-    let interval = null
-    if (isRestActive && view === 'active') {
-      interval = setInterval(() => {
-        setRestSecondsLeft(prev => {
-          if (prev <= 1) {
-            setIsRestActive(false)
-            try {
-              localStorage.removeItem('fitwork_rest_timer')
-              window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
-            } catch {}
-            playRestEndAlert()
-
-            const phrases = [
-              "¡A por todas!",
-              "¡A darle con todo!",
-              "¡Siguiente serie lista!",
-              "¡A por el récord!",
-              "¡Momento de darlo todo!"
-            ]
-            const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
-            const curRestInfo = restInfoRef.current
-            const targetSubtitle = curRestInfo?.isBetweenExercises && curRestInfo?.nextExerciseName
-              ? `Siguiente: ${curRestInfo.nextExerciseName}`
-              : (curRestInfo?.exerciseName ? `${curRestInfo.exerciseName}${curRestInfo?.setNumber ? ` · Serie ${curRestInfo.setNumber}` : ''}` : '¡Tu turno!')
-
-            setRestBurstEffect({
-              title: randomPhrase,
-              subtitle: targetSubtitle,
-              key: Date.now()
+    if (typeof window === 'undefined') return
+    if (view !== 'active') {
+      restSyncReadyRef.current = false
+      return
+    }
+    restSyncReadyRef.current = false
+    try {
+      const raw = localStorage.getItem('fitwork_rest_timer')
+      if (!raw) {
+        setIsRestActive(false)
+        setRestSecondsLeft(0)
+        setRestEndTime(null)
+      } else {
+        const parsed = JSON.parse(raw)
+        const isRunning = Boolean(parsed?.isRunning)
+        const parsedEndTime = isRunning && parsed?.endTime ? Number(parsed.endTime) : null
+        const remaining = parsedEndTime
+          ? Math.max(0, Math.ceil((parsedEndTime - Date.now()) / 1000))
+          : Math.max(0, Math.round(Number(parsed?.remainingSeconds) || 0))
+        if (remaining > 0) {
+          setTotalRestSeconds(Number(parsed.totalSeconds) || 60)
+          setRestSecondsLeft(remaining)
+          setIsRestActive(isRunning)
+          setRestEndTime(parsedEndTime)
+          if (!restInfoRef.current && parsed.exerciseName) {
+            setRestInfo({
+              exerciseName: parsed.exerciseName,
+              setNumber: parsed.setNumber,
+              totalSets: parsed.totalSets,
+              isBetweenExercises: parsed.isBetweenExercises,
+              nextExerciseName: parsed.nextExerciseName,
             })
-
-            return 0
           }
-          return prev - 1
-        })
-      }, 1000)
-    }
-    return () => {
-      if (interval) clearInterval(interval)
-    }
-  }, [isRestActive, view])
+        } else {
+          localStorage.removeItem('fitwork_rest_timer')
+          setIsRestActive(false)
+          setRestSecondsLeft(0)
+          setRestEndTime(null)
+        }
+      }
+    } catch {}
+    const raf = requestAnimationFrame(() => {
+      restSyncReadyRef.current = true
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [view])
 
-  // Sincroniza el reloj de descanso con localStorage para que siga activo en todas las pantallas
+  // 2) Cuenta atrás exacta basada en restEndTime (mismo timestamp que el reloj flotante global)
   useEffect(() => {
-    if (typeof window === 'undefined' || view !== 'active') return
+    if (!isRestActive || !restEndTime || view !== 'active') return
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((restEndTime - Date.now()) / 1000))
+      if (left <= 0) {
+        setIsRestActive(false)
+        setRestSecondsLeft(0)
+        setRestEndTime(null)
+        try {
+          localStorage.removeItem('fitwork_rest_timer')
+          window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+        } catch {}
+        playRestEndAlert()
+
+        const phrases = [
+          "¡A por todas!",
+          "¡A darle con todo!",
+          "¡Siguiente serie lista!",
+          "¡A por el récord!",
+          "¡Momento de darlo todo!"
+        ]
+        const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)]
+        const curRestInfo = restInfoRef.current
+        const targetSubtitle = curRestInfo?.isBetweenExercises && curRestInfo?.nextExerciseName
+          ? `Siguiente: ${curRestInfo.nextExerciseName}`
+          : (curRestInfo?.exerciseName ? `${curRestInfo.exerciseName}${curRestInfo?.setNumber ? ` · Serie ${curRestInfo.setNumber}` : ''}` : '¡Tu turno!')
+
+        setRestBurstEffect({
+          title: randomPhrase,
+          subtitle: targetSubtitle,
+          key: Date.now()
+        })
+      } else {
+        setRestSecondsLeft(prev => (prev === left ? prev : left))
+      }
+    }
+    tick()
+    const interval = setInterval(tick, 250)
+    return () => clearInterval(interval)
+  }, [isRestActive, restEndTime, view])
+
+  // 3) Persistir cambios reales del reloj en localStorage (sin pisar endTime en cada tick)
+  const pausedRestSyncKey = isRestActive ? (restSecondsLeft === 0 ? 0 : 1) : restSecondsLeft
+  useEffect(() => {
+    if (typeof window === 'undefined' || view !== 'active' || !restSyncReadyRef.current) return
     try {
       if (restSecondsLeft > 0) {
+        const effectiveEndTime = isRestActive
+          ? (restEndTime || (Date.now() + restSecondsLeft * 1000))
+          : null
         localStorage.setItem('fitwork_rest_timer', JSON.stringify({
           remainingSeconds: restSecondsLeft,
           totalSeconds: totalRestSeconds || 60,
           isRunning: Boolean(isRestActive),
-          endTime: isRestActive ? (Date.now() + restSecondsLeft * 1000) : null,
+          endTime: effectiveEndTime,
           exerciseName: restInfo?.exerciseName || 'En curso',
           setNumber: restInfo?.setNumber || null,
           totalSets: restInfo?.totalSets || null,
@@ -757,43 +811,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       }
       window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
     } catch {}
-  }, [restSecondsLeft, totalRestSeconds, isRestActive, restInfo, view])
-
-  // Al volver a view === 'active', recuperar el estado actualizado del reloj global
-  useEffect(() => {
-    if (typeof window === 'undefined' || view !== 'active') return
-    try {
-      const raw = localStorage.getItem('fitwork_rest_timer')
-      if (!raw) {
-        setIsRestActive(false)
-        setRestSecondsLeft(0)
-        return
-      }
-      const parsed = JSON.parse(raw)
-      const isRunning = Boolean(parsed?.isRunning)
-      const remaining = isRunning && parsed?.endTime
-        ? Math.max(0, Math.ceil((Number(parsed.endTime) - Date.now()) / 1000))
-        : Math.max(0, Math.round(Number(parsed?.remainingSeconds) || 0))
-      if (remaining > 0) {
-        setTotalRestSeconds(Number(parsed.totalSeconds) || 60)
-        setRestSecondsLeft(remaining)
-        setIsRestActive(isRunning)
-        if (!restInfoRef.current && parsed.exerciseName) {
-          setRestInfo({
-            exerciseName: parsed.exerciseName,
-            setNumber: parsed.setNumber,
-            totalSets: parsed.totalSets,
-            isBetweenExercises: parsed.isBetweenExercises,
-            nextExerciseName: parsed.nextExerciseName,
-          })
-        }
-      } else {
-        localStorage.removeItem('fitwork_rest_timer')
-        setIsRestActive(false)
-        setRestSecondsLeft(0)
-      }
-    } catch {}
-  }, [view])
+  }, [isRestActive, restEndTime, totalRestSeconds, restInfo, view, pausedRestSyncKey])
 
   useEffect(() => {
     if (!restBurstEffect) return
@@ -2045,8 +2063,10 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         if (nextEx) {
           // ⏱️ 2 minutos (120s) de descanso entre ejercicios
           const targetRest = 120
+          restSyncReadyRef.current = true
           setTotalRestSeconds(targetRest)
           setRestSecondsLeft(targetRest)
+          setRestEndTime(Date.now() + targetRest * 1000)
           setIsRestActive(true)
           setRestInfo({
             exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
@@ -2060,14 +2080,18 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         } else {
           // 🎉 ¡Último set del último ejercicio completado! Todo el entrenamiento ha concluido.
           // No se inicia cronómetro de descanso porque ya se finalizó.
+          restSyncReadyRef.current = true
           setIsRestActive(false)
           setRestSecondsLeft(0)
+          setRestEndTime(null)
         }
       } else {
         // Serie completada dentro del mismo ejercicio (descanso más corto si es calentamiento)
         const targetRest = currentSet.isWarmup ? 45 : getExerciseRestSeconds(ex)
+        restSyncReadyRef.current = true
         setTotalRestSeconds(targetRest)
         setRestSecondsLeft(targetRest)
+        setRestEndTime(Date.now() + targetRest * 1000)
         setIsRestActive(true)
         setRestInfo({
           exerciseName: getExerciseName(ex?.exercise_id) || 'Ejercicio',
@@ -5380,8 +5404,10 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 type="button"
                 className="ios-rest-close-btn"
                 onClick={() => {
+                  restSyncReadyRef.current = true
                   setIsRestActive(false)
                   setRestSecondsLeft(0)
+                  setRestEndTime(null)
                 }}
                 aria-label="Cerrar reloj"
                 title="Cerrar reloj"
@@ -5435,7 +5461,15 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 type="button"
                 className="ios-rest-btn"
                 onClick={() => {
-                  setRestSecondsLeft(prev => Math.max(0, prev - 15))
+                  restSyncReadyRef.current = true
+                  const next = Math.max(0, restSecondsLeft - 15)
+                  setRestSecondsLeft(next)
+                  if (next <= 0) {
+                    setIsRestActive(false)
+                    setRestEndTime(null)
+                  } else if (isRestActive) {
+                    setRestEndTime(Date.now() + next * 1000)
+                  }
                   if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
                     const nextTarget = Math.max(15, (totalRestSeconds || 60) - 15)
                     setTotalRestSeconds(nextTarget)
@@ -5449,7 +5483,12 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 type="button"
                 className="ios-rest-btn"
                 onClick={() => {
-                  setRestSecondsLeft(prev => prev + 30)
+                  restSyncReadyRef.current = true
+                  const next = restSecondsLeft + 30
+                  setRestSecondsLeft(next)
+                  if (isRestActive) {
+                    setRestEndTime(Date.now() + next * 1000)
+                  }
                   if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
                     const nextTarget = Math.min(360, (totalRestSeconds || 60) + 30)
                     setTotalRestSeconds(nextTarget)
@@ -5462,7 +5501,12 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               <button
                 type="button"
                 className={`ios-rest-btn${!isRestActive ? ' active' : ''}`}
-                onClick={() => setIsRestActive(prev => !prev)}
+                onClick={() => {
+                  restSyncReadyRef.current = true
+                  const nextRunning = !isRestActive
+                  setIsRestActive(nextRunning)
+                  setRestEndTime(nextRunning && restSecondsLeft > 0 ? Date.now() + restSecondsLeft * 1000 : null)
+                }}
               >
                 {isRestActive ? (
                   <>
@@ -5478,8 +5522,10 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 type="button"
                 className="ios-rest-btn"
                 onClick={() => {
+                  restSyncReadyRef.current = true
                   setIsRestActive(false)
                   setRestSecondsLeft(0)
+                  setRestEndTime(null)
                 }}
               >
                 Saltar

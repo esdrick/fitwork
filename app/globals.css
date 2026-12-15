@@ -2220,7 +2220,7 @@ body.modal-open {
 }
 
 .global-workout-fab.is-timer {
-  padding: 0 20px 0 18px;
+  padding: 0 22px;
 }
 
 .global-workout-fab.is-urgent {
@@ -2258,35 +2258,43 @@ body.modal-open {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  transition:
+    max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .global-workout-fab.is-play .global-workout-fab-icon {
+  max-width: 34px;
+  opacity: 1;
   transform: translateX(2px) scale(1);
 }
 
 .global-workout-fab.is-timer .global-workout-fab-icon {
-  transform: translateX(0) scale(0.86);
+  max-width: 0;
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
 }
 
 .global-workout-fab-timer {
   display: inline-flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: 4px;
   overflow: hidden;
   white-space: nowrap;
   transition:
     max-width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.26s ease,
     transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .global-workout-fab.is-timer .global-workout-fab-timer {
   max-width: 92px;
-  margin-left: 10px;
+  margin-left: 0;
   opacity: 1;
   transform: translateX(0) scale(1);
 }

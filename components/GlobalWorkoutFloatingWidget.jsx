@@ -148,9 +148,9 @@ export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPa
         writeRestState(null)
         setRestState(null)
       } else {
-        setRestState(prev => (prev ? { ...prev, remainingSeconds: left } : null))
+        setRestState(prev => (prev && prev.remainingSeconds !== left ? { ...prev, remainingSeconds: left } : prev))
       }
-    }, 500)
+    }, 250)
     return () => clearInterval(id)
   }, [isWorkoutActive, restState?.isRunning, restState?.endTime])
 
@@ -192,7 +192,7 @@ export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPa
       aria-label={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
       title={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
     >
-      <span className="global-workout-fab-icon" aria-hidden="true">
+      <span className="global-workout-fab-icon" aria-hidden={hasRest}>
         <Play size={27} fill="currentColor" strokeWidth={2} />
       </span>
 
