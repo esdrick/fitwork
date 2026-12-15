@@ -1370,26 +1370,54 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   }, [autoResumeToken, routines, savedProgressMap, view])
 
   const discardProgress = (progress, explicitDateKey = null) => {
+    if (liveSyncTimerRef.current) {
+      clearTimeout(liveSyncTimerRef.current)
+      liveSyncTimerRef.current = null
+    }
     const dateKey = explicitDateKey || (progress?.targetDate
       ? new Date(progress.targetDate).toDateString()
       : new Date().toDateString())
     const targetKey = progress?.targetDate ? new Date(progress.targetDate).toDateString() : null
-    setSavedProgressMap(prev => {
-      const next = { ...prev }
-      delete next[dateKey]
-      if (targetKey) delete next[targetKey]
-      localStorage.setItem('workoutInProgress', JSON.stringify(next))
-      return next
-    })
+    const keysToRemove = new Set([dateKey])
+    if (targetKey) keysToRemove.add(targetKey)
+
+    let next = {}
     try {
+      const raw = localStorage.getItem('workoutInProgress')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object' && !('routineId' in parsed)) {
+          next = { ...parsed }
+        }
+      }
+    } catch {}
+
+    Object.entries(next).forEach(([k, val]) => {
+      if (
+        keysToRemove.has(k) ||
+        (progress?.routineId && val && String(val.routineId) === String(progress.routineId) &&
+          (!progress.sessionDay || val.sessionDay === progress.sessionDay))
+      ) {
+        keysToRemove.add(k)
+        delete next[k]
+      }
+    })
+
+    try {
+      if (Object.keys(next).length === 0) {
+        localStorage.removeItem('workoutInProgress')
+      } else {
+        localStorage.setItem('workoutInProgress', JSON.stringify(next))
+      }
       localStorage.removeItem('fitwork_rest_timer')
       window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
       window.dispatchEvent(new Event('fitwork-live-session-changed'))
     } catch {}
-    activeSessionService.remove(dateKey)
-    if (targetKey && targetKey !== dateKey) {
-      activeSessionService.remove(targetKey)
-    }
+
+    setSavedProgressMap(next)
+    keysToRemove.forEach((k) => {
+      activeSessionService.remove(k)
+    })
   }
 
   const dismissMissedDay = (dateKey, progress = null) => {
@@ -1407,7 +1435,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     const dateKey = workoutTargetDate
       ? new Date(workoutTargetDate).toDateString()
       : new Date().toDateString()
-    discardProgress({ targetDate: workoutTargetDate }, dateKey)
+    discardProgress(
+      { targetDate: workoutTargetDate, routineId: selectedRoutine?.id, sessionDay: activeWorkout?.session_day },
+      dateKey
+    )
+    setRestEndTime(null)
+    setIsRestActive(false)
+    setRestSecondsLeft(0)
     setActiveWorkout(null)
     setSelectedRoutine(null)
     setExerciseSets({})
