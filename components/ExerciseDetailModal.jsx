@@ -57,7 +57,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
   }
 
   return (
-    <div className="exercise-detail-overlay">
+    <div className="exercise-detail-overlay" role="dialog" aria-modal="true" aria-label={exercise.name}>
       <div className="exercise-detail-modal">
         {/* ─── HEADER DE NAVEGACIÓN ────────────────────────────────────── */}
         <div className="exercise-detail-header">

@@ -1065,6 +1065,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hist-badge-label { font-size: 9px; font-weight: 700; letter-spacing: 0.3px; margin-top: 2px; }
 .hist-info { flex: 1; min-width: 0; }
 .hist-title { font-size: 15px; font-weight: 700; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.hist-title > span:not(.hist-tag) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .hist-meta { font-size: 13px; color: var(--gray-500); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hist-date { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
 .hist-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.3px; padding: 1px 5px; border-radius: 4px; background: var(--surface-subtle); color: var(--gray-500); flex-shrink: 0; }
@@ -2745,6 +2746,22 @@ input:-webkit-autofill:active {
    this element's own top padding (not a non-sticky ancestor's), matching
    .nrc-top-bar's pattern: an ancestor's padding would be left behind the
    moment this starts sticking, snapping the header up under the notch. */
+.exercise-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  background: var(--black);
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: 0 16px 40px;
+}
+.exercise-detail-modal {
+  max-width: 520px;
+  margin: 0 auto;
+}
 .exercise-detail-header {
   display: flex;
   align-items: flex-start;
@@ -2754,9 +2771,7 @@ input:-webkit-autofill:active {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--black) 75%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--black);
 }
 .workout-detail-sticky-header {
   z-index: 100;

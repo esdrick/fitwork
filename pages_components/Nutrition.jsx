@@ -960,7 +960,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                 className={`pill-segmented-btn ${activeMainTab === 'diary' ? 'active' : ''}`}
               >
                 <Utensils size={15} style={{ flexShrink: 0 }} />
-                <span>Diario y macros</span>
+                <span>Diario</span>
               </button>
               <button
                 type="button"

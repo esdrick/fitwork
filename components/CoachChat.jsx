@@ -154,7 +154,7 @@ function RoutineUpdatedCard({ action, onNavigate }) {
               textOverflow: 'ellipsis',
             }}
           >
-            {action.name} · {action.day} · {action.exercise_count} ejercicios
+            {action.summary ? `${action.name} · ${action.summary}` : `${action.name} · ${action.day} · ${action.exercise_count} ejercicios`}
           </div>
         </div>
       </div>
@@ -167,6 +167,69 @@ function RoutineUpdatedCard({ action, onNavigate }) {
           background: 'none',
           border: 'none',
           color: 'var(--gold)',
+          fontSize: '11px',
+          fontWeight: 600,
+          cursor: 'pointer',
+          flexShrink: 0,
+          padding: '4px 0',
+        }}
+      >
+        Ver <ArrowRight size={11} />
+      </button>
+    </div>
+  )
+}
+
+function WorkoutLoggedCard({ action, onNavigate }) {
+  const isUpdate = action.type === 'workout_updated'
+  const accent = isUpdate ? 'var(--gold)' : 'var(--green)'
+  const bg = isUpdate ? 'rgba(212,175,55,0.08)' : 'rgba(39,174,96,0.08)'
+  const subtitle = isUpdate
+    ? (action.summary || 'Cambios guardados en tu sesión')
+    : `${(action.exercise_names || []).slice(0, 3).join(', ')}${(action.exercise_names?.length || 0) > 3 ? ` +${action.exercise_names.length - 3}` : ''} · ${action.total_sets} series`
+  return (
+    <div
+      style={{
+        marginLeft: '36px',
+        marginBottom: '8px',
+        padding: '10px 14px',
+        borderRadius: '12px',
+        border: `1px solid ${accent}`,
+        background: bg,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '10px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <Dumbbell size={15} color={accent} style={{ flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: accent }}>
+            {isUpdate ? 'Entrenamiento actualizado' : 'Entrenamiento registrado'}
+          </div>
+          <div
+            style={{
+              fontSize: '11px',
+              color: 'var(--gray-300)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {subtitle}
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={onNavigate}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '4px',
+          background: 'none',
+          border: 'none',
+          color: accent,
           fontSize: '11px',
           fontWeight: 600,
           cursor: 'pointer',
@@ -424,7 +487,10 @@ export default function CoachChat({ navigateTo }) {
       .chat(text, history, activeConvId)
       .then(({ response, actions, conversation_id }) => {
         setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-        if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+        if (actions?.some((a) => a.type === 'extra_workout_logged' || a.type === 'workout_logged' || a.type === 'workout_updated')) {
+          cacheRemove('workouts_w0')
+          cacheRemove('all_workouts_history')
+          cacheRemove('workouts')
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
           }
@@ -456,7 +522,10 @@ export default function CoachChat({ navigateTo }) {
       const history = newMessages.slice(1, -1).map((m) => ({ role: m.role, content: m.content }))
       const { response, actions, conversation_id } = await coachService.chat(text, history, activeConvId)
       setMessages((prev) => [...prev, { role: 'assistant', content: response, actions }])
-      if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+      if (actions?.some((a) => a.type === 'extra_workout_logged' || a.type === 'workout_logged' || a.type === 'workout_updated')) {
+        cacheRemove('workouts_w0')
+        cacheRemove('all_workouts_history')
+        cacheRemove('workouts')
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
         }
@@ -655,6 +724,15 @@ export default function CoachChat({ navigateTo }) {
                     />
                   ) : action.type === 'extra_workout_logged' ? (
                     <ExtraWorkoutLoggedCard
+                      key={j}
+                      action={action}
+                      onNavigate={() => {
+                        setOpen(false)
+                        navigateTo?.('workouts')
+                      }}
+                    />
+                  ) : (action.type === 'workout_logged' || action.type === 'workout_updated') ? (
+                    <WorkoutLoggedCard
                       key={j}
                       action={action}
                       onNavigate={() => {

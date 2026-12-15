@@ -33,7 +33,17 @@ const ACTION_CONFIG = {
   routine_updated: {
     icon: CheckCircle, label: 'Rutina actualizada', target: 'routines', cta: 'Ver',
     color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
-    subtitle: (a) => `${a.name} · ${a.day} · ${a.exercise_count} ejercicios`,
+    subtitle: (a) => a.summary ? `${a.name} · ${a.summary}` : `${a.name} · ${a.day} · ${a.exercise_count} ejercicios`,
+  },
+  workout_logged: {
+    icon: Dumbbell, label: 'Entrenamiento registrado', target: 'workouts', cta: 'Ver',
+    color: 'var(--green)', tint: 'rgba(48, 209, 88, 0.1)', border: 'rgba(48, 209, 88, 0.3)',
+    subtitle: (a) => `${(a.exercise_names || []).slice(0, 3).join(', ')}${(a.exercise_names?.length || 0) > 3 ? ` +${a.exercise_names.length - 3}` : ''} · ${a.total_sets} series`,
+  },
+  workout_updated: {
+    icon: Dumbbell, label: 'Entrenamiento actualizado', target: 'workouts', cta: 'Ver',
+    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    subtitle: (a) => a.summary || 'Cambios guardados en tu sesión',
   },
   nutrition_plan_created: {
     icon: CheckCircle, label: 'Plan de alimentación creado', target: 'nutrition', cta: 'Ver en Nutrición',
@@ -652,7 +662,10 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
       })
       const finalMessages = [...baseMessages, { role: 'assistant', content: response, actions }]
       setMessages(finalMessages)
-      if (actions?.some((a) => a.type === 'extra_workout_logged')) {
+      if (actions?.some((a) => a.type === 'extra_workout_logged' || a.type === 'workout_logged' || a.type === 'workout_updated')) {
+        cacheRemove('workouts_w0')
+        cacheRemove('all_workouts_history')
+        cacheRemove('workouts')
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('fitwork-workout-updated', { detail: actions }))
         }
