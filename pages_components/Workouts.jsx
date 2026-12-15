@@ -5289,32 +5289,30 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         </>
       ) : view === 'detail' ? (
-        <div className="nrc-large-title-block">
-          <div className="exercise-detail-header" style={{ alignItems: 'center' }}>
+        <div className="exercise-detail-header workout-detail-sticky-header" style={{ alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => { setShowDetailMenu(false); setView('list') }}
+            className="exercise-detail-back-btn"
+            title="Volver a sesiones"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div className="exercise-detail-title-wrapper">
+            <h2 className="exercise-detail-title">Detalle del entrenamiento</h2>
+          </div>
+          {workoutDetail ? (
             <button
               type="button"
-              onClick={() => { setShowDetailMenu(false); setView('list') }}
+              onClick={() => setShowDetailMenu(true)}
               className="exercise-detail-back-btn"
-              title="Volver a sesiones"
+              title="Más opciones"
             >
-              <ArrowLeft size={18} />
+              <MoreHorizontal size={18} />
             </button>
-            <div className="exercise-detail-title-wrapper">
-              <h2 className="exercise-detail-title">Detalle del entrenamiento</h2>
-            </div>
-            {workoutDetail ? (
-              <button
-                type="button"
-                onClick={() => setShowDetailMenu(true)}
-                className="exercise-detail-back-btn"
-                title="Más opciones"
-              >
-                <MoreHorizontal size={18} />
-              </button>
-            ) : (
-              <div style={{ width: 44, flexShrink: 0 }} />
-            )}
-          </div>
+          ) : (
+            <div style={{ width: 44, flexShrink: 0 }} />
+          )}
         </div>
       ) : null}
 

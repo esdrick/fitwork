@@ -951,7 +951,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
         </div>
 
         <PullToRefresh onRefresh={loadData}>
-          <main className="main-container" style={{ paddingTop: 8 }}>
+          <main className="main-container">
 
             <div className="pill-segmented">
               <button
@@ -981,27 +981,6 @@ export default function Nutrition({ navigateTo, initialTab }) {
                 <TrendingUp size={15} style={{ flexShrink: 0 }} />
                 <span>Tendencia</span>
               </button>
-            </div>
-
-            <div className="nrc-week-strip">
-              {weekDays.map((d, i) => {
-                const dStr = formatDate(d)
-                const isActive = dStr === formatDate(selectedDate)
-                const isToday = dStr === formatDate(new Date())
-                const hasMeals = weekMealDates.has(dStr)
-                return (
-                  <button
-                    key={dStr}
-                    type="button"
-                    onClick={() => setSelectedDate(d)}
-                    className={`nrc-week-day${isActive ? ' is-active' : ''}${isToday ? ' is-today' : ''}${hasMeals ? ' has-meals' : ''}`}
-                  >
-                    <span className="nrc-week-day-letter">{DAY_LETTERS[i]}</span>
-                    <span className="nrc-week-day-num">{d.getDate()}</span>
-                    <span className="nrc-week-day-dot" />
-                  </button>
-                )
-              })}
             </div>
 
             {activeMainTab === 'insights' ? (
@@ -1317,10 +1296,6 @@ export default function Nutrition({ navigateTo, initialTab }) {
                   </div>
                 ) : (
                   <div>
-                    <p style={{ fontSize: 13, color: 'var(--gray-500)', fontWeight: 600, textTransform: 'capitalize', marginBottom: 2 }}>
-                      {dateLabel}
-                    </p>
-
                     {/* HERO: Calorías y macros */}
                     <div className="nrc-cal-hero">
                       <div className="nrc-cal-hero-top">
@@ -1443,6 +1418,27 @@ export default function Nutrition({ navigateTo, initialTab }) {
                           </button>
                         )}
                       </div>
+                    </div>
+
+                    <div className="nrc-week-strip">
+                      {weekDays.map((d, i) => {
+                        const dStr = formatDate(d)
+                        const isActive = dStr === formatDate(selectedDate)
+                        const isToday = dStr === formatDate(new Date())
+                        const hasMeals = weekMealDates.has(dStr)
+                        return (
+                          <button
+                            key={dStr}
+                            type="button"
+                            onClick={() => setSelectedDate(d)}
+                            className={`nrc-week-day${isActive ? ' is-active' : ''}${isToday ? ' is-today' : ''}${hasMeals ? ' has-meals' : ''}`}
+                          >
+                            <span className="nrc-week-day-letter">{DAY_LETTERS[i]}</span>
+                            <span className="nrc-week-day-num">{d.getDate()}</span>
+                            <span className="nrc-week-day-dot" />
+                          </button>
+                        )
+                      })}
                     </div>
 
                     {/* Comidas del día: lista editorial minimalista Nike / Strava */}

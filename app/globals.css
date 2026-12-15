@@ -96,7 +96,6 @@ body {
   background: var(--black);
   color: var(--white);
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
 }
 
 h1, h2, h3, .card-title {
@@ -2751,12 +2750,32 @@ input:-webkit-autofill:active {
   align-items: flex-start;
   gap: 12px;
   padding: max(14px, env(safe-area-inset-top, 0px)) 0 10px;
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
   z-index: 20;
   background: color-mix(in srgb, var(--black) 75%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
+}
+.workout-detail-sticky-header {
+  z-index: 100;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 16px 10px;
+}
+@media (min-width: 640px) {
+  .workout-detail-sticky-header {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+@media (min-width: 768px) {
+  .workout-detail-sticky-header { max-width: 640px; }
+}
+@media (min-width: 1024px) {
+  .workout-detail-sticky-header { max-width: 760px; }
 }
 
 .exercise-detail-back-btn {
@@ -2872,9 +2891,10 @@ input:-webkit-autofill:active {
    scope block at the end of this section), so the whole system follows the
    existing [data-theme] toggle instead of being pinned to one palette. ─── */
 .nrc-top-bar {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
-  z-index: 50;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
