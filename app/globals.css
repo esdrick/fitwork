@@ -2170,18 +2170,164 @@ body.modal-open {
   background: #141416;
   border: 1px solid #2C2C2E;
   border-radius: 20px;
-  padding: 14px 16px;
+  padding: 12px 14px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  touch-action: pan-y;
   animation: iosTimerSpringUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.active-workout-view .ios-rest-timer-bar {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
 
 [data-theme="light"] .ios-rest-timer-bar {
   background: #FFFFFF;
   border: 1px solid #E5E7EB;
   box-shadow: 0 12px 32px rgba(15, 20, 25, 0.14), 0 2px 6px rgba(15, 20, 25, 0.06);
+}
+
+/* ─── GLOBAL FLOATING WORKOUT FAB (MORPHS FROM TIMER PILL TO PLAY) ───── */
+.global-workout-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(102px + env(safe-area-inset-bottom, 0px));
+  z-index: 990;
+  height: 64px;
+  min-width: 64px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--gold);
+  color: var(--btn-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(var(--gold-rgb), 0.34), 0 4px 12px rgba(0, 0, 0, 0.22);
+  transform-origin: right center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    padding 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.32s ease,
+    color 0.32s ease,
+    box-shadow 0.32s ease,
+    transform 0.16s ease;
+}
+
+.global-workout-fab.is-timer {
+  padding: 0 20px 0 18px;
+}
+
+.global-workout-fab.is-urgent {
+  background: var(--red);
+  color: #FFFFFF;
+  box-shadow: 0 10px 28px rgba(255, 69, 58, 0.38), 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.global-workout-fab.is-paused {
+  opacity: 0.9;
+}
+
+.global-workout-fab:active {
+  transform: scale(0.94);
+}
+
+.global-workout-fab.just-collapsed {
+  animation: globalFabSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes globalFabSettle {
+  0% {
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.global-workout-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.global-workout-fab.is-play .global-workout-fab-icon {
+  transform: translateX(2px) scale(1);
+}
+
+.global-workout-fab.is-timer .global-workout-fab-icon {
+  transform: translateX(0) scale(0.86);
+}
+
+.global-workout-fab-timer {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.global-workout-fab.is-timer .global-workout-fab-timer {
+  max-width: 92px;
+  margin-left: 10px;
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.global-workout-fab.is-play .global-workout-fab-timer {
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
+  transform: translateX(10px) scale(0.82);
+  pointer-events: none;
+}
+
+.global-workout-fab-digits {
+  font-family: var(--font);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.global-workout-fab-progress {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+[data-theme="light"] .global-workout-fab-progress,
+.global-workout-fab.is-urgent .global-workout-fab-progress {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.global-workout-fab-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: currentColor;
+  transition: width 0.5s linear;
 }
 
 @keyframes iosTimerSpringUp {

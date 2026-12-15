@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Play, Pause, X, CheckCircle2, ArrowUpRight } from 'lucide-react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Play } from 'lucide-react'
 
 const REST_STORAGE_KEY = 'fitwork_rest_timer'
 const WORKOUT_STORAGE_KEY = 'workoutInProgress'
@@ -102,9 +102,17 @@ function playFinishCue() {
   } catch {}
 }
 
+function formatClock(secs) {
+  const safe = Math.max(0, Math.floor(Number(secs) || 0))
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`
+}
+
 export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPage, onResumeWorkout }) {
   const [restState, setRestState] = useState(null)
   const [inProgress, setInProgress] = useState(null)
+  const [justCollapsed, setJustCollapsed] = useState(false)
+  const lastClockRef = useRef('00:00')
+  const prevHasRestRef = useRef(false)
 
   const syncAll = useCallback(() => {
     setRestState(readRestState())
@@ -146,179 +154,57 @@ export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPa
     return () => clearInterval(id)
   }, [isWorkoutActive, restState?.isRunning, restState?.endTime])
 
+  const hasRest = Boolean(restState && restState.remainingSeconds > 0)
+
+  if (hasRest) {
+    lastClockRef.current = formatClock(restState.remainingSeconds)
+  }
+
+  // Trigger subtle settle pulse when the timer pill smoothly collapses into the Play button
+  useEffect(() => {
+    let timerId
+    if (prevHasRestRef.current && !hasRest && inProgress) {
+      setJustCollapsed(true)
+      timerId = setTimeout(() => setJustCollapsed(false), 650)
+    }
+    prevHasRestRef.current = hasRest
+    return () => {
+      if (timerId) clearTimeout(timerId)
+    }
+  }, [hasRest, inProgress])
+
   // Don't duplicate while inside active workout execution or fullscreen coach chat
   if (isWorkoutActive || currentPage === 'coach') return null
+  if (!hasRest && !inProgress) return null
 
-  // 1. Active rest timer persists across all screens
-  if (restState && restState.remainingSeconds > 0) {
-    const secs = restState.remainingSeconds
-    const total = restState.totalSeconds || 60
-    const pct = Math.min(100, Math.max(0, (secs / total) * 100))
+  const secs = hasRest ? restState.remainingSeconds : 0
+  const total = hasRest ? (restState.totalSeconds || 60) : 60
+  const pct = hasRest ? Math.min(100, Math.max(0, (secs / total) * 100)) : 0
+  const isUrgent = hasRest && secs <= 5
+  const isPaused = hasRest && !restState.isRunning
+  const displayClock = hasRest ? formatClock(secs) : lastClockRef.current
 
-    const adjustRest = (delta) => {
-      const nextSecs = Math.max(0, secs + delta)
-      if (nextSecs <= 0) {
-        writeRestState(null)
-        setRestState(null)
-        return
-      }
-      const nextTotal = Math.max(total, nextSecs)
-      const next = { ...restState, remainingSeconds: nextSecs, totalSeconds: nextTotal }
-      writeRestState(next)
-      setRestState(readRestState())
-    }
+  return (
+    <button
+      type="button"
+      onClick={onResumeWorkout}
+      className={`global-workout-fab ${hasRest ? 'is-timer' : 'is-play'}${isUrgent ? ' is-urgent' : ''}${isPaused ? ' is-paused' : ''}${justCollapsed ? ' just-collapsed' : ''}`}
+      aria-label={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
+      title={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
+    >
+      <span className="global-workout-fab-icon" aria-hidden="true">
+        <Play size={27} fill="currentColor" strokeWidth={2} />
+      </span>
 
-    const togglePause = () => {
-      const next = { ...restState, isRunning: !restState.isRunning }
-      writeRestState(next)
-      setRestState(readRestState())
-    }
-
-    const dismissRest = () => {
-      writeRestState(null)
-      setRestState(null)
-    }
-
-    return (
-      <div className="ios-rest-timer-bar">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={onResumeWorkout}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              minWidth: 0,
-              flex: 1,
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-            title="Volver al entrenamiento"
-          >
-            {restState.isBetweenExercises ? (
-              <span className="ios-rest-badge between">
-                <CheckCircle2 size={12} /> Ejercicio completado
-              </span>
-            ) : (
-              <>
-                <span className="ios-rest-badge">
-                  <span style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: '50%',
-                    background: secs <= 5 ? 'var(--red)' : 'var(--gold)',
-                    flexShrink: 0,
-                  }} />
-                  Descanso {restState.setNumber ? `· ${restState.setNumber}/${restState.totalSets}` : ''}
-                </span>
-                <span style={{ color: 'var(--gray-600)', fontSize: 11 }}>·</span>
-                <span style={{
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  color: 'var(--white)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}>
-                  {restState.exerciseName}
-                </span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className="ios-rest-close-btn"
-            onClick={dismissRest}
-            aria-label="Cerrar reloj"
-            title="Cerrar reloj"
-          >
-            <X size={14} strokeWidth={2.2} />
-          </button>
-        </div>
-
-        <div
-          onClick={onResumeWorkout}
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', cursor: 'pointer' }}
-        >
-          <div style={{ flex: 1, height: '3px', background: 'var(--card-border)', borderRadius: '999px', overflow: 'hidden' }}>
-            <div style={{
-              height: '100%',
-              width: `${pct}%`,
-              background: secs <= 5 ? 'var(--red)' : 'var(--gold)',
-              borderRadius: '999px',
-              transition: 'width 0.5s linear, background 0.3s ease',
-            }} />
-          </div>
-          <div style={{
-            fontFamily: 'var(--font)',
-            fontSize: '32px',
-            fontWeight: 700,
-            lineHeight: 1,
-            color: secs <= 5 ? 'var(--red)' : 'var(--white)',
-            fontVariantNumeric: 'tabular-nums',
-            letterSpacing: '-0.04em',
-            flexShrink: 0,
-          }}>
-            {String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button type="button" className="ios-rest-btn" onClick={() => adjustRest(-15)}>
-            -15s
-          </button>
-          <button type="button" className="ios-rest-btn" onClick={() => adjustRest(30)}>
-            +30s
-          </button>
-          <button type="button" className={`ios-rest-btn${!restState.isRunning ? ' active' : ''}`} onClick={togglePause}>
-            {restState.isRunning ? <><Pause size={12} /> Pausar</> : <><Play size={12} fill="currentColor" /> Seguir</>}
-          </button>
-          <button type="button" className="ios-rest-btn active" onClick={onResumeWorkout}>
-            <span>Entreno</span>
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  // 2. When rest timer is finished (or inactive) and a workout is in progress:
-  //    sleek circular Play shortcut button in bottom-right corner
-  if (inProgress) {
-    return (
-      <button
-        type="button"
-        onClick={onResumeWorkout}
-        aria-label="Volver al entrenamiento en curso"
-        title="Volver al entrenamiento en curso"
-        style={{
-          position: 'fixed',
-          right: '16px',
-          bottom: 'calc(96px + env(safe-area-inset-bottom, 0px))',
-          zIndex: 990,
-          width: '52px',
-          height: '52px',
-          borderRadius: '50%',
-          border: 'none',
-          background: 'var(--gold)',
-          color: 'var(--btn-text)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 10px 28px rgba(0, 0, 0, 0.38)',
-          transition: 'transform 0.15s ease, opacity 0.15s ease',
-        }}
-      >
-        <Play size={22} fill="currentColor" style={{ marginLeft: '2px' }} />
-      </button>
-    )
-  }
-
-  return null
+      <span className="global-workout-fab-timer" aria-hidden={!hasRest}>
+        <span className="global-workout-fab-digits">{displayClock}</span>
+        <span className="global-workout-fab-progress">
+          <span
+            className="global-workout-fab-progress-fill"
+            style={{ width: `${pct}%` }}
+          />
+        </span>
+      </span>
+    </button>
+  )
 }
