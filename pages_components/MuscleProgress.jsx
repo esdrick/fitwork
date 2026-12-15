@@ -479,7 +479,6 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
       >
         <button onClick={() => navigateTo(previousPage || 'dashboard')} className="nrc-icon-btn" title="Volver">
           <ArrowLeft size={20} strokeWidth={1.5} />

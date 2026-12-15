@@ -908,7 +908,7 @@ export default function Routines({ navigateTo, onFormViewChange }) {
     >
       {view === 'list' ? (
         <>
-          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`} style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
             <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
               {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
             </button>
@@ -939,7 +939,7 @@ export default function Routines({ navigateTo, onFormViewChange }) {
         </>
       ) : (
         <>
-          <div className="nrc-top-bar is-compact" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+          <div className="nrc-top-bar is-compact">
             <button onClick={goToList} className="nrc-icon-btn" title="Cancelar">
               <ArrowLeft size={20} />
             </button>

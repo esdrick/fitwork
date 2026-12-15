@@ -136,7 +136,7 @@ export default function Exercises({ navigateTo }) {
 
   return (
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
-      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`} style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
         <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
           {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
         </button>

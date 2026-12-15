@@ -24,7 +24,7 @@ function PageSkeleton({ onRefresh }) {
     <PullToRefresh onRefresh={onRefresh}>
       <div className="app-container nrc-mono" style={{ opacity: 0.85 }}>
         {/* Top Bar Skeleton */}
-        <div className="nrc-top-bar" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+        <div className="nrc-top-bar">
           <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: '50%' }} />
           <div className="nrc-top-bar-actions">
             <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: '50%' }} />

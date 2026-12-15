@@ -500,7 +500,6 @@ export default function Dashboard({ navigateTo, onLogout }) {
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
       >
         <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
           {initials}
@@ -718,29 +717,23 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     </div>
 
                     {todayBurnedCalories > 0 && (
-                      <div
+                      <button
+                        type="button"
                         onClick={() => navigateTo('workouts')}
-                        style={{
-                          marginTop: 14,
-                          padding: '10px 14px',
-                          borderRadius: 12,
-                          background: 'var(--gold-tint)',
-                          border: '1px solid var(--gold-border)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: 14,
-                          cursor: 'pointer',
-                        }}
+                        className="card-cta"
+                        style={{ marginTop: 16 }}
                       >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--white)', fontWeight: 500 }}>
-                          <Flame className="w-4 h-4" style={{ color: 'var(--gold)' }} />
-                          Quemado hoy
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <Flame className="w-4 h-4" />
+                          <span>Quemado hoy</span>
                         </span>
-                        <span style={{ color: 'var(--gold)', fontWeight: 500 }}>
-                          {todayBurnedCalories} kcal · {todayActiveMinutes} min
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>
+                          <span style={{ color: 'var(--gray-400)', fontWeight: 500, fontSize: 13.5 }}>
+                            <strong style={{ color: 'var(--white)', fontWeight: 600 }}>{todayBurnedCalories} kcal</strong> · {todayActiveMinutes} min
+                          </span>
+                          <ChevronRight className="w-4 h-4" style={{ color: 'var(--gray-500)' }} />
                         </span>
-                      </div>
+                      </button>
                     )}
                   </div>
 

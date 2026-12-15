@@ -316,7 +316,7 @@ function EditAccountView({ user, latestWeight, onClose, onSave, onDelete, onLogo
 
   return (
     <>
-      <div className="nrc-top-bar is-compact" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+      <div className="nrc-top-bar is-compact">
         <button onClick={() => onClose(false)} className="nrc-icon-btn" title="Volver">
           <ArrowLeft size={20} strokeWidth={1.5} />
         </button>
@@ -511,7 +511,7 @@ export default function Profile({ navigateTo, onLogout, previousPage, onEditView
         <EditAccountView user={user} latestWeight={latestWeight} onClose={handleClose} onSave={updateUser} onDelete={deleteAccount} onLogout={onLogout} />
       ) : (
         <>
-          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`} style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
               <button onClick={() => navigateTo(previousPage || 'dashboard')} className="nrc-icon-btn" title="Volver">
                 <ArrowLeft size={20} strokeWidth={1.5} />
               </button>

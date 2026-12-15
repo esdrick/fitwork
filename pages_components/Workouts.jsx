@@ -361,8 +361,15 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   // small centered title in the sticky top bar, next to the avatar.
   const [titleCollapsed, setTitleCollapsed] = useState(false)
   useEffect(() => {
-    if (typeof window === 'undefined' || view !== 'list') return
-    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    if (typeof window === 'undefined' || (view !== 'list' && view !== 'active')) {
+      setTitleCollapsed(false)
+      return
+    }
+    const threshold = view === 'active' ? 68 : 36
+    const onScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0
+      setTitleCollapsed(y > threshold)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -1387,6 +1394,85 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     const newExId = parseInt(newExercise.id)
     const origId = currentActive.original_exercise_id || currentActive.exercise_id
     const isPermanent = !!swapModal.makePermanent
+
+    // Si el usuario eligió el mismo ejercicio que ya está en esta posición, solo cerrar
+    if (parseInt(currentActive.exercise_id) === newExId) {
+      setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })
+      return
+    }
+
+    // Si el ejercicio elegido ya existe en otra posición de la sesión actual,
+    // intercambiamos sus posiciones (y sus series) en lugar de duplicarlo.
+    const existingIdx = activeExercises.findIndex((ex, idx) => idx !== ei && parseInt(ex.exercise_id) === newExId)
+    if (existingIdx !== -1) {
+      const newActiveExercises = [...activeExercises]
+      const tmpEx = newActiveExercises[ei]
+      newActiveExercises[ei] = newActiveExercises[existingIdx]
+      newActiveExercises[existingIdx] = tmpEx
+      setActiveExercises(newActiveExercises)
+
+      const nextExerciseSets = {
+        ...exerciseSets,
+        [ei]: exerciseSets[existingIdx] || [],
+        [existingIdx]: exerciseSets[ei] || [],
+      }
+      setExerciseSets(nextExerciseSets)
+      setManualExpandedEx(prev => ({ ...prev, [ei]: true, [existingIdx]: false }))
+      persistProgress(nextExerciseSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
+
+      if (isPermanent && selectedRoutine?.id && !selectedRoutine.is_system) {
+        try {
+          const activeDayOfWeek = activeWorkout?.session_day || getDayOfWeek(workoutTargetDate || new Date())
+          const currentSchedule = { ...(selectedRoutine.schedule || {}) }
+          const dayList = [...(currentSchedule[activeDayOfWeek] || [])]
+          const rIdxA = dayList[ei] ? ei : dayList.findIndex(e => parseInt(e.exercise_id) === parseInt(origId))
+          const rIdxB = dayList.findIndex((e, idx) => idx !== rIdxA && parseInt(e.exercise_id) === newExId)
+
+          if (rIdxA !== -1 && rIdxB !== -1) {
+            const tmpDayEx = dayList[rIdxA]
+            dayList[rIdxA] = dayList[rIdxB]
+            dayList[rIdxB] = tmpDayEx
+            currentSchedule[activeDayOfWeek] = dayList
+
+            const updatedRoutine = { ...selectedRoutine, schedule: currentSchedule }
+            const payload = {
+              name: selectedRoutine.name,
+              description: JSON.stringify({
+                description: selectedRoutine.description || '',
+                schedule: currentSchedule,
+                day_descriptions: selectedRoutine.day_descriptions || {}
+              }),
+              day_of_week: selectedRoutine.day_of_week || 'monday',
+              exercise_ids: [],
+              is_public: !!selectedRoutine.is_public
+            }
+
+            await routineService.update(selectedRoutine.id, payload)
+            setSelectedRoutine(updatedRoutine)
+            setRoutines(prev => prev.map(r => r.id === selectedRoutine.id ? updatedRoutine : r))
+
+            const cached = cacheGet('routines_raw') || []
+            const updatedCache = cached.map(r => r.id === selectedRoutine.id ? { ...r, description: payload.description } : r)
+            cacheSet('routines_raw', updatedCache)
+
+            showActiveToast('Orden intercambiado permanentemente en la rutina')
+          } else {
+            showActiveToast('Orden intercambiado para esta sesión')
+          }
+        } catch (err) {
+          console.error('Error saving permanent routine swap:', err)
+          if (err.queued) {
+            showActiveToast('Cambio guardado en la rutina (se sincronizará online)')
+          }
+        }
+      } else {
+        showActiveToast('Orden intercambiado para esta sesión')
+      }
+
+      setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })
+      return
+    }
+
     const isSubstituted = !isPermanent && (newExId !== parseInt(origId))
 
     const updatedExercise = {
@@ -1904,19 +1990,61 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     })
   }
 
-  const getProgressiveOverloadSuggestion = (ex, lastPerf) => {
+  const getProgressiveOverloadSuggestion = (ex, lastPerf, currentSets = []) => {
     const unit = getExerciseUnit(ex)
     const isDb = isDumbbellExerciseName(getExerciseName(ex?.exercise_id))
     const { minReps, maxReps, isRange } = parseRepRange(ex?.reps)
+
+    const withLiveSessionOverride = (baseProg) => {
+      if (!Array.isArray(currentSets) || currentSets.length === 0) return baseProg
+      const workingSets = currentSets.filter(s => s && !s.isWarmup)
+      if (workingSets.length === 0) return baseProg
+
+      // Buscar el mayor peso efectivo introducido o completado en esta sesión
+      // (priorizando series completadas previas y también el peso aumentado en la serie activa)
+      let bestLiveWeight = 0
+      let bestLiveReps = null
+      let fromCompleted = false
+
+      for (const s of workingSets) {
+        const w = parseFloat(s.weight)
+        if (!Number.isFinite(w) || w <= 0) continue
+        const r = parseInt(s.reps, 10)
+        if (w > bestLiveWeight || (w === bestLiveWeight && s.completed && !fromCompleted)) {
+          bestLiveWeight = w
+          bestLiveReps = Number.isFinite(r) && r > 0 ? r : null
+          fromCompleted = Boolean(s.completed)
+        }
+      }
+
+      const baseTargetW = baseProg?.targetWeight != null ? parseFloat(baseProg.targetWeight) : null
+      if (bestLiveWeight > 0 && (baseTargetW === null || bestLiveWeight > baseTargetW)) {
+        const cleanWeight = Math.round(bestLiveWeight * 100) / 100
+        const targetReps = bestLiveReps ?? baseProg?.targetReps ?? (isRange ? minReps : maxReps)
+        return {
+          ...baseProg,
+          type: 'increase_weight',
+          title: fromCompleted ? 'Mantener nuevo peso' : 'Nuevo peso en sesión',
+          text: `Aplicar ${cleanWeight} ${unit}${targetReps ? ` × ${targetReps} reps` : ''} a las series pendientes.`,
+          targetWeight: cleanWeight,
+          targetReps,
+          actionLabel: (isRange && targetReps)
+            ? `Aplicar ${cleanWeight}${unit} × ${targetReps}`
+            : `Aplicar ${cleanWeight}${unit}`,
+        }
+      }
+      return baseProg
+    }
+
     if (!lastPerf || ((lastPerf.lastWeight === undefined || lastPerf.lastWeight === null || lastPerf.lastWeight === '') && !lastPerf.lastReps)) {
-      return {
+      return withLiveSessionOverride({
         type: 'initial',
         title: 'Primera sesión',
         text: 'Empieza con una carga moderada para calibrar tu esfuerzo (RPE 7–8).',
         targetWeight: null,
         targetReps: minReps,
         actionLabel: null,
-      }
+      })
     }
     const lastWeight = fromKg(parseFloat(lastPerf.lastWeight) || 0, unit)
     const lastReps = parseInt(lastPerf.lastReps) || 0
@@ -1934,66 +2062,66 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     if (isRange) {
       if (allHitMax && lastWeight > 0) {
         const nextWeight = Math.round((lastWeight + step) * 10) / 10
-        return {
+        return withLiveSessionOverride({
           type: 'increase_weight',
           title: 'Doble progresión: subir carga',
           text: `Completaste ${maxReps} reps en todo. Sube a ${nextWeight} ${unit} × ${minReps} reps.`,
           targetWeight: nextWeight,
           targetReps: minReps,
           actionLabel: `Aplicar ${nextWeight}${unit} × ${minReps}`,
-        }
+        })
       }
       if (minAchievedReps >= minReps) {
         const nextReps = Math.min(maxReps, minAchievedReps + 1)
-        return {
+        return withLiveSessionOverride({
           type: 'increase_reps',
           title: 'Doble progresión: subir reps',
           text: `Mantén ${lastWeight} ${unit} y busca ${nextReps} reps (rango ${minReps}–${maxReps}).`,
           targetWeight: lastWeight > 0 ? lastWeight : null,
           targetReps: nextReps,
           actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${nextReps}` : `Meta: ${nextReps} reps`,
-        }
+        })
       }
-      return {
+      return withLiveSessionOverride({
         type: 'consolidate',
         title: 'Consolidar rango',
         text: `Última vez: ${lastWeight} ${unit} × ${minAchievedReps}. Busca llegar a ${minReps} reps.`,
         targetWeight: lastWeight > 0 ? lastWeight : null,
         targetReps: minReps,
         actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${minReps}` : null,
-      }
+      })
     }
 
     if (lastReps >= maxReps) {
       const nextWeight = Math.round((lastWeight + step) * 10) / 10
       if (lastRpe <= 8 && lastWeight > 0) {
-        return {
+        return withLiveSessionOverride({
           type: 'increase_weight',
           title: 'Sobrecarga sugerida',
           text: `Meta hoy: ${nextWeight} ${unit} × ${maxReps} reps (+${step} ${unit} vs última sesión).`,
           targetWeight: nextWeight,
           targetReps: maxReps,
           actionLabel: `Aplicar ${nextWeight}${unit}`,
-        }
+        })
       } else {
-        return {
+        return withLiveSessionOverride({
           type: 'increase_reps',
           title: 'Sobrecarga en reps',
           text: `Mantén ${lastWeight} ${unit} y busca ${lastReps + 1} reps con técnica limpia.`,
           targetWeight: lastWeight > 0 ? lastWeight : null,
           targetReps: lastReps + 1,
           actionLabel: `Meta: ${lastReps + 1} reps`,
-        }
+        })
       }
     } else {
-      return {
+      return withLiveSessionOverride({
         type: 'consolidate',
         title: 'Consolidar carga',
         text: `Última vez: ${lastWeight} ${unit} × ${lastReps}. Hoy busca alcanzar ${maxReps} reps.`,
         targetWeight: lastWeight > 0 ? lastWeight : null,
         targetReps: maxReps,
         actionLabel: lastWeight > 0 ? `Usar ${lastWeight}${unit} × ${maxReps}` : null,
-      }
+      })
     }
   }
 
@@ -2002,7 +2130,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     setExerciseSets(p => {
       const cur = p[ei] || []
       const updated = cur.map(s => {
-        if (s.completed) return s
+        if (s.completed || s.isWarmup) return s
         return {
           ...s,
           weight: prog.targetWeight != null ? String(prog.targetWeight) : s.weight,
@@ -2409,7 +2537,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         })()}
 
         {/* Iniciar */}
-        <div className="dash-section" style={{ ...(todayProgress ? { paddingTop: 4 } : null), paddingBottom: 14 }}>
+        <div className="dash-section" style={{ paddingTop: 0, paddingBottom: 14 }}>
           {routines.length === 0 ? (
             <div className="empty"><p>Sin rutinas creadas</p><button className="btn" onClick={() => navigateTo('routines')}>Crear rutina</button></div>
           ) : !activeRoutineId ? (
@@ -3474,17 +3602,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             <span>{activeToast}</span>
           </div>
         )}
-        {/* ── Clean Flat Session Header (Conquer style) ── */}
-        <div style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          margin: '0 -16px 4px -16px',
-          padding: 'calc(10px + env(safe-area-inset-top, 0px)) 16px 0',
-          background: 'var(--header-bg)',
-        }}>
-          {/* Top utility row */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+        {/* ── Sticky Utility Bar: SESIONES · Timer · RPE + barra de progreso al minimizar ── */}
+        <div className={`active-session-topbar${titleCollapsed ? ' is-compact' : ''}`}>
+          <div className="active-session-topbar-row">
             <button
               type="button"
               onClick={pauseWorkout}
@@ -3562,9 +3682,16 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             </div>
           </div>
 
+          <div className="active-session-topbar-progress">
+            <div className="active-session-progress-fill" style={{ width: `${workoutPct}%` }} />
+          </div>
+        </div>
+
+        {/* ── Scrollable Session Hero (eyebrow + título + métricas + barra normal) ── */}
+        <div className="active-session-hero">
           {/* Status eyebrow: EN DIRECTO / DESFASADA / RETRO (sin duplicados) */}
           {(!!workoutStartTime || isPastDay || (activeWorkout?.session_day && activeWorkout.session_day !== getDayOfWeek(workoutTargetDate || new Date()))) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', marginBottom: '3px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', marginBottom: '3px' }}>
               {!!workoutStartTime && (
                 <>
                   <span
@@ -3658,20 +3785,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             </div>
           </div>
 
-          {/* Barra de progreso minimalista a todo el ancho */}
-          <div style={{
-            height: '2px',
-            width: 'calc(100% + 32px)',
-            margin: '14px -16px 0',
-            background: 'var(--card-border)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              height: '100%',
-              width: `${workoutPct}%`,
-              background: 'var(--gold)',
-              transition: 'width 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
-            }} />
+          <div className={`active-session-progress-track${titleCollapsed ? ' is-hidden' : ''}`}>
+            <div className="active-session-progress-fill" style={{ width: `${workoutPct}%` }} />
           </div>
         </div>
 
@@ -3698,7 +3813,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               const allDone = cardio ? (sets[0]?.completed) : (done >= targetSetsCount && done > 0 && sets.every(s => s.completed))
               const cardioEntry = sets[0] || { duration_minutes: ex.duration_minutes || 30, completed: false }
               const lastPerf = getLastPerformanceForExercise(ex.exercise_id)
-              const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf) : null
+              const prog = !cardio ? getProgressiveOverloadSuggestion(ex, lastPerf, sets) : null
               const exUnit = getExerciseUnit(ex)
               const volMult = getExerciseVolumeMultiplier(ex, ei)
               const todayVolKg = !cardio ? Math.round(sets.filter(s => s.completed && !s.isWarmup).reduce((acc, s) => acc + toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
@@ -3856,24 +3971,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                               </a>
                             </span>
                           </span>
-                          {ex.is_substituted && (
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontSize: '9.5px',
-                              fontWeight: 600,
-                              background: 'var(--surface-subtle)',
-                              color: 'var(--gray-300)',
-                              border: '1px solid var(--card-border)',
-                              padding: '1px 6px',
-                              borderRadius: '999px',
-                              whiteSpace: 'nowrap'
-                            }}>
-                              <ArrowLeftRight size={9} />
-                              Sustituto
-                            </span>
-                          )}
                         </div>
                       </div>
 
@@ -3968,6 +4065,22 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                 </span>
                               </>
                             )}
+                            {ex.is_substituted && (
+                              <>
+                                <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                <span style={{ color: 'var(--gray-500)', whiteSpace: 'nowrap' }}>
+                                  Sustituido
+                                </span>
+                              </>
+                            )}
+                            {!cardio && prog?.type === 'initial' && !allDone && (
+                              <>
+                                <span style={{ color: 'var(--gray-600)' }}>·</span>
+                                <span style={{ color: 'var(--gray-500)', whiteSpace: 'nowrap' }}>
+                                  1ª vez
+                                </span>
+                              </>
+                            )}
                             {volPct !== null && (
                               <>
                                 <span style={{ color: 'var(--gray-600)' }}>·</span>
@@ -4009,35 +4122,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                       }}
                     >
                       <div className="exercise-block-pad" style={{ paddingTop: '2px', paddingBottom: '12px' }}>
-                        {/* Row 3 (if substituted): Restore notice */}
-                        {ex.is_substituted && (
-                          <div style={{
-                            fontSize: '11px',
-                            color: 'var(--gray-400)',
-                            marginBottom: '6px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                          }}>
-                            <span>Original: {getExerciseName(ex.original_exercise_id)}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleRevertExercise(ei)}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: 'var(--gold)',
-                                fontSize: '11px',
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                                padding: 0
-                              }}
-                            >
-                              Restaurar
-                            </button>
-                          </div>
-                        )}
-
                         {/* Persistent per-exercise quick note */}
                         {openNoteIndex === ei ? (
                           <div style={{ marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4177,16 +4261,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             </div>
                           )
                         })()}
-
-                        {prog && !allDone && !prog.actionLabel && !!prog.text && (
-                          <div style={{
-                            marginBottom: '6px',
-                            fontSize: '12px',
-                            color: 'var(--gray-400)',
-                          }}>
-                            {prog.text}
-                          </div>
-                        )}
 
                   {cardio ? (
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', padding: '6px 0 2px' }}>
@@ -4498,6 +4572,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   <ArrowLeftRight size={17} />
                   <span>Sustituir ejercicio</span>
                 </button>
+                {optEx.is_substituted && (
+                  <button
+                    type="button"
+                    className="exercise-menu-item"
+                    onClick={() => {
+                      handleRevertExercise(exerciseOptionsIndex)
+                      setExerciseOptionsIndex(null)
+                    }}
+                  >
+                    <RotateCcw size={17} />
+                    <span>Restaurar ({getExerciseName(optEx.original_exercise_id)})</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="exercise-menu-item danger"
@@ -4638,7 +4725,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 ) : (
                   filteredSwapExercises.map(ex => {
                     const lastPerf = getLastPerformanceForExercise(ex.id)
-                    const isCurrentlySelected = swapModal.exerciseIndex !== null && activeExercises[swapModal.exerciseIndex]?.exercise_id === ex.id
+                    const isCurrentlySelected = swapModal.exerciseIndex !== null && parseInt(activeExercises[swapModal.exerciseIndex]?.exercise_id) === parseInt(ex.id)
+                    const isElsewhereInSession = !isCurrentlySelected && activeExercises.some(ae => parseInt(ae.exercise_id) === parseInt(ex.id))
                     return (
                       <div
                         key={ex.id}
@@ -4664,6 +4752,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
                               {ex.muscle_group}
                             </span>
+                            {isElsewhereInSession && (
+                              <span style={{ fontSize: 10, color: 'var(--gold)', background: 'var(--gold-tint)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
+                                En sesión · intercambiar orden
+                              </span>
+                            )}
                             {lastPerf ? (
                               <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
                                 <Clock size={11} />
@@ -4856,6 +4949,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
                               {ex.muscle_group}
                             </span>
+                            {isElsewhereInSession && (
+                              <span style={{ fontSize: 10, color: 'var(--gold)', background: 'var(--gold-tint)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
+                                En sesión · intercambiar orden
+                              </span>
+                            )}
                             {lastPerf ? (
                               <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
                                 <Clock size={11} />
@@ -5271,7 +5369,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         <>
           <div
             className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-            style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
           >
             <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
               {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
@@ -5370,7 +5467,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       })()}
 
       <PullToRefresh onRefresh={loadData} disabled={view !== 'list'}>
-      <main className="main-container" style={view === 'active' ? { paddingTop: 0 } : undefined}>
+      <main className={`main-container${view === 'active' ? ' active-workout-main' : ''}`} style={view === 'active' ? { paddingTop: 0 } : undefined}>
 
         {error && (
           <div className="error">

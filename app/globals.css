@@ -84,7 +84,6 @@
 }
 html, body { min-height: 100vh; }
 html {
-  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -137,7 +136,11 @@ section + section { margin-top: 48px; } /* aire entre secciones */
 .main-container {
   max-width: 520px;
   margin: 0 auto;
+  overflow-x: clip;
   padding: 24px max(16px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.main-container.active-workout-main {
+  overflow-x: visible;
 }
 @media (min-width: 640px) {
   .main-container {
@@ -2910,26 +2913,28 @@ input:-webkit-autofill:active {
   position: sticky;
   top: 0;
   z-index: 100;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   background: var(--black);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s ease;
-  /* The safe-area inset only pads the top, so it's set here (not split
-     between this rule and each page's inline style) to keep it the single
-     source of truth .nrc-sticky-title's own "top" below reads from — a
-     mismatch between the two is what pushed the back button visibly below
-     the centered title on notch-less viewports. padding-bottom must stay
-     in sync with .nrc-sticky-title's own "bottom" just below: at 0 the
-     avatar/back button/title sat flush against the bar's bottom border,
-     with all the safe-area breathing room stacked above them — reading as
-     stuck to the bottom on devices with a tall inset instead of looking
-     centered in the compact bar. */
+  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
   padding: max(16px, env(safe-area-inset-top, 0px)) 16px 10px;
 }
 .nrc-top-bar.is-compact {
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
+  padding-bottom: 8px;
+  background: color-mix(in srgb, var(--black) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
   border-bottom-color: var(--separator);
+}
+.nrc-top-bar.is-compact .nrc-avatar,
+.nrc-top-bar.is-compact .nrc-icon-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
 }
 /* On phones the top bar, title block and main-container all sit flush
    against the same 16px edge, so they look aligned even though only
@@ -2968,31 +2973,104 @@ input:-webkit-autofill:active {
   }
 }
 .nrc-sticky-title {
-  /* Spans exactly the bar's own content box (from the safe-area padding
-     down to its bottom padding) and centers the label inside with flex,
-     instead of "top: 50%" of the whole padded box — which, since the bar
-     has asymmetric padding, sat a few pixels above the flex-centered
-     back/avatar button rather than level with it. "bottom" must match
-     .nrc-top-bar's own padding-bottom above, not sit at 0. */
   position: absolute;
   top: max(16px, env(safe-area-inset-top, 0px));
-  right: 0;
+  right: 56px;
   bottom: 10px;
-  left: 0;
+  left: 56px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--white);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), top 0.2s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .nrc-top-bar.is-compact .nrc-sticky-title {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  bottom: 8px;
   opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Active workout sticky utility bar (SESIONES · Timer · RPE) + docked progress bar ── */
+.active-session-topbar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  margin: 0 -16px;
+  padding: max(10px, calc(env(safe-area-inset-top, 0px) + 6px)) 16px 8px;
+  background: var(--header-bg);
+  transition: padding 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+.active-session-topbar.is-compact {
+  padding-top: max(8px, calc(env(safe-area-inset-top, 0px) + 4px));
+  padding-bottom: 10px;
+  background: color-mix(in srgb, var(--black) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.active-session-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.active-session-topbar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--card-border);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.active-session-topbar.is-compact .active-session-topbar-progress {
+  opacity: 1;
+}
+.active-session-hero {
+  padding-top: 2px;
+  margin-bottom: 4px;
+}
+.active-session-progress-track {
+  height: 2.5px;
+  width: calc(100% + 32px);
+  margin: 14px -16px 0;
+  background: var(--card-border);
+  overflow: hidden;
+  transition: opacity 0.18s ease;
+}
+.active-session-progress-track.is-hidden {
+  opacity: 0;
+}
+.active-session-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 640px) {
+  .active-session-topbar {
+    margin: 0 -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .active-session-progress-track {
+    width: calc(100% + 48px);
+    margin: 14px -24px 0;
+  }
 }
 .nrc-large-title-block {
   padding: 4px 16px 0;
@@ -3028,6 +3106,7 @@ input:-webkit-autofill:active {
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.2s ease;
 }
 .nrc-top-bar-actions {
   display: flex;
@@ -3045,7 +3124,7 @@ input:-webkit-autofill:active {
   background: transparent;
   color: var(--white);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, width 0.2s cubic-bezier(0.22, 1, 0.36, 1), height 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   padding: 0;
 }
 .nrc-icon-btn:hover { background: var(--surface-hover); }
@@ -3841,8 +3920,8 @@ input:-webkit-autofill:active {
   overflow: hidden;
 }
 [data-theme="light"] .nrc-live-card {
-  background: #111111;
-  border-color: #111111;
+  background: #F5F5F5;
+  border-color: var(--card-border);
   box-shadow: none;
 }
 .nrc-live-row {
@@ -3930,14 +4009,24 @@ input:-webkit-autofill:active {
   transition: width 0.25s ease;
 }
 [data-theme="light"] .nrc-live-label {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--gray-500);
   opacity: 1;
 }
 [data-theme="light"] .nrc-live-dot {
-  background: #FFFFFF;
+  background: var(--gold);
 }
 [data-theme="light"] .nrc-live-title {
-  color: #FFFFFF;
+  color: #111111;
+}
+[data-theme="light"] .nrc-live-cta {
+  background: var(--gold);
+  color: var(--btn-text);
+}
+[data-theme="light"] .nrc-live-progress-track {
+  background: rgba(15, 20, 25, 0.10);
+}
+[data-theme="light"] .nrc-live-progress-fill {
+  background: var(--gold);
 }
 .nrc-live-cta:hover { opacity: 0.88; }
 .nrc-live-cta:active { transform: scale(0.96); }
@@ -3958,12 +4047,13 @@ input:-webkit-autofill:active {
 }
 .nrc-live-dismiss:hover { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
 [data-theme="light"] .nrc-live-dismiss {
-  color: rgba(255, 255, 255, 0.72);
+  background: rgba(15, 20, 25, 0.06);
+  color: var(--gray-500);
   opacity: 1;
 }
 [data-theme="light"] .nrc-live-dismiss:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #FFFFFF;
+  background: rgba(15, 20, 25, 0.12);
+  color: #111111;
 }
 
 /* ─── Exercise overflow menu (BottomSheet list items) ───────────────────── */

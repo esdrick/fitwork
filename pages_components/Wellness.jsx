@@ -504,7 +504,7 @@ export default function Wellness({ navigateTo }) {
   if (loading && !todayLog) {
     return (
       <div className="app-container">
-        <div className="nrc-top-bar" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+        <div className="nrc-top-bar">
           <button onClick={() => navigateTo('dashboard')} className="nrc-icon-btn" title="Volver">
             <ArrowLeft size={20} strokeWidth={1.5} />
           </button>
@@ -520,7 +520,6 @@ export default function Wellness({ navigateTo }) {
     <div className="app-container">
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}
       >
         <button onClick={() => navigateTo('dashboard')} className="nrc-icon-btn" title="Volver">
           <ArrowLeft size={20} strokeWidth={1.5} />
