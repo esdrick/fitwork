@@ -6258,8 +6258,8 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .nrc-plan-card.is-active {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold-border);
+  border-color: #FDD209;
+  box-shadow: 0 0 0 1px rgba(253, 210, 9, 0.35);
 }
 .nrc-plan-active-badge {
   position: absolute;
@@ -6271,8 +6271,8 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--gold);
-  color: var(--btn-text);
+  background: #FDD209;
+  color: #000000;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -6302,7 +6302,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: rgba(255, 255, 255, 0.82);
 }
 .nrc-plan-card-title {
   font-family: var(--font);
@@ -6328,8 +6328,8 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   align-self: flex-start;
   padding: 9px 16px;
   border-radius: 999px;
-  background: var(--gold);
-  color: var(--btn-text);
+  background: #FFFFFF;
+  color: #000000;
   font-size: 12.5px;
   font-weight: 700;
   border: none;
