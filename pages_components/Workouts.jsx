@@ -315,7 +315,7 @@ const SwipeableSetRow = ({ canDelete, onDelete, label = 'Eliminar', ariaLabel = 
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPage }) {
+export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPage, autoResumeToken = 0 }) {
   const { user } = useAuth()
   const [workouts, setWorkouts] = useState(() => cacheGet('workouts_w0') || [])
   const [routines, setRoutines] = useState(() => {
@@ -694,11 +694,15 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
 
   useEffect(() => {
     let interval = null
-    if (isRestActive) {
+    if (isRestActive && view === 'active') {
       interval = setInterval(() => {
         setRestSecondsLeft(prev => {
           if (prev <= 1) {
             setIsRestActive(false)
+            try {
+              localStorage.removeItem('fitwork_rest_timer')
+              window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+            } catch {}
             playRestEndAlert()
 
             const phrases = [
@@ -729,7 +733,67 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     return () => {
       if (interval) clearInterval(interval)
     }
-  }, [isRestActive])
+  }, [isRestActive, view])
+
+  // Sincroniza el reloj de descanso con localStorage para que siga activo en todas las pantallas
+  useEffect(() => {
+    if (typeof window === 'undefined' || view !== 'active') return
+    try {
+      if (restSecondsLeft > 0) {
+        localStorage.setItem('fitwork_rest_timer', JSON.stringify({
+          remainingSeconds: restSecondsLeft,
+          totalSeconds: totalRestSeconds || 60,
+          isRunning: Boolean(isRestActive),
+          endTime: isRestActive ? (Date.now() + restSecondsLeft * 1000) : null,
+          exerciseName: restInfo?.exerciseName || 'En curso',
+          setNumber: restInfo?.setNumber || null,
+          totalSets: restInfo?.totalSets || null,
+          isBetweenExercises: Boolean(restInfo?.isBetweenExercises),
+          nextExerciseName: restInfo?.nextExerciseName || null,
+          updatedAt: Date.now(),
+        }))
+      } else {
+        localStorage.removeItem('fitwork_rest_timer')
+      }
+      window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+    } catch {}
+  }, [restSecondsLeft, totalRestSeconds, isRestActive, restInfo, view])
+
+  // Al volver a view === 'active', recuperar el estado actualizado del reloj global
+  useEffect(() => {
+    if (typeof window === 'undefined' || view !== 'active') return
+    try {
+      const raw = localStorage.getItem('fitwork_rest_timer')
+      if (!raw) {
+        setIsRestActive(false)
+        setRestSecondsLeft(0)
+        return
+      }
+      const parsed = JSON.parse(raw)
+      const isRunning = Boolean(parsed?.isRunning)
+      const remaining = isRunning && parsed?.endTime
+        ? Math.max(0, Math.ceil((Number(parsed.endTime) - Date.now()) / 1000))
+        : Math.max(0, Math.round(Number(parsed?.remainingSeconds) || 0))
+      if (remaining > 0) {
+        setTotalRestSeconds(Number(parsed.totalSeconds) || 60)
+        setRestSecondsLeft(remaining)
+        setIsRestActive(isRunning)
+        if (!restInfoRef.current && parsed.exerciseName) {
+          setRestInfo({
+            exerciseName: parsed.exerciseName,
+            setNumber: parsed.setNumber,
+            totalSets: parsed.totalSets,
+            isBetweenExercises: parsed.isBetweenExercises,
+            nextExerciseName: parsed.nextExerciseName,
+          })
+        }
+      } else {
+        localStorage.removeItem('fitwork_rest_timer')
+        setIsRestActive(false)
+        setRestSecondsLeft(0)
+      }
+    } catch {}
+  }, [view])
 
   useEffect(() => {
     if (!restBurstEffect) return
@@ -771,6 +835,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     all[dateKey] = saved
     localStorage.setItem('workoutInProgress', JSON.stringify(all))
     setSavedProgressMap(all)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('fitwork-live-session-changed'))
+    }
 
     // Espejo best-effort en Supabase para poder reanudar desde otro dispositivo.
     // localStorage sigue siendo la fuente de verdad inmediata/offline; esto es un respaldo debounced.
@@ -1246,6 +1313,44 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     setView('active')
   }
 
+  // Reanudar automáticamente cuando el usuario toca el acceso directo global (Play o reloj flotante)
+  const lastHandledResumeTokenRef = useRef(0)
+  useEffect(() => {
+    if (!autoResumeToken || autoResumeToken === lastHandledResumeTokenRef.current) return
+    if (view === 'active') {
+      lastHandledResumeTokenRef.current = autoResumeToken
+      return
+    }
+    if (routines.length === 0) return
+
+    const todayKey = new Date().toDateString()
+    let target = savedProgressMap[todayKey] || null
+    if (!target) {
+      const entries = Object.values(savedProgressMap || {}).filter(p => p && p.routineId)
+      if (entries.length > 0) {
+        entries.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime())
+        target = entries[0]
+      }
+    }
+    if (!target) {
+      try {
+        const raw = localStorage.getItem('workoutInProgress')
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (parsed) {
+            if ('routineId' in parsed) target = parsed
+            else target = parsed[todayKey] || Object.values(parsed).find(p => p && p.routineId) || null
+          }
+        }
+      } catch {}
+    }
+
+    if (target) {
+      lastHandledResumeTokenRef.current = autoResumeToken
+      restoreProgress(target)
+    }
+  }, [autoResumeToken, routines, savedProgressMap, view])
+
   const discardProgress = (progress, explicitDateKey = null) => {
     const dateKey = explicitDateKey || (progress?.targetDate
       ? new Date(progress.targetDate).toDateString()
@@ -1258,6 +1363,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       localStorage.setItem('workoutInProgress', JSON.stringify(next))
       return next
     })
+    try {
+      localStorage.removeItem('fitwork_rest_timer')
+      window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+      window.dispatchEvent(new Event('fitwork-live-session-changed'))
+    } catch {}
     activeSessionService.remove(dateKey)
     if (targetKey && targetKey !== dateKey) {
       activeSessionService.remove(targetKey)
@@ -2329,6 +2439,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         localStorage.setItem('workoutInProgress', JSON.stringify(next))
         return next
       })
+      try {
+        localStorage.removeItem('fitwork_rest_timer')
+        window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+        window.dispatchEvent(new Event('fitwork-live-session-changed'))
+      } catch {}
       activeSessionService.remove(dateKey)
       await loadData(false, true)
       setWorkoutSummaryModal({ isOpen: false, data: null })
@@ -2346,6 +2461,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           localStorage.setItem('workoutInProgress', JSON.stringify(next))
           return next
         })
+        try {
+          localStorage.removeItem('fitwork_rest_timer')
+          window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+          window.dispatchEvent(new Event('fitwork-live-session-changed'))
+        } catch {}
         activeSessionService.remove(dateKey)
         setWorkoutSummaryModal({ isOpen: false, data: null })
         setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
@@ -4998,52 +5118,86 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
 
         {showManualTimer && (
           <div className="modal-overlay" onClick={() => setShowManualTimer(false)}>
-            <div className="modal" style={{ maxWidth: 360, display: 'flex', flexDirection: 'column', gap: 16 }} onClick={e => e.stopPropagation()}>
-              <div className="modal-header" style={{ marginBottom: 0 }}>
-                <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
-                  <Timer size={16} color="var(--gold)" />
-                  Cronómetro manual
-                </h2>
-                <button type="button" onClick={() => setShowManualTimer(false)} className="icon-btn"><X size={18} /></button>
+            <div
+              className="modal"
+              style={{
+                maxWidth: 360,
+                background: 'var(--black)',
+                border: '1px solid var(--card-border)',
+                borderRadius: 24,
+                padding: '22px 20px 20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 18,
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: '0.09em',
+                  textTransform: 'uppercase',
+                  color: 'var(--gray-400)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}>
+                  <span style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    background: manualTimerRunning ? 'var(--gold)' : 'var(--gray-500)',
+                  }} />
+                  Cronómetro
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowManualTimer(false)}
+                  className="ios-rest-close-btn"
+                  aria-label="Cerrar cronómetro"
+                >
+                  <X size={15} strokeWidth={2.2} />
+                </button>
               </div>
 
-              <div style={{ textAlign: 'center', padding: '12px 0' }}>
-                <div style={{ fontFamily: 'var(--font-body)', fontSize: '48px', fontWeight: 800, color: manualTimerRunning ? 'var(--gold)' : 'var(--white)', letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ textAlign: 'center', padding: '6px 0 4px' }}>
+                <div style={{
+                  fontFamily: 'var(--font)',
+                  fontSize: '56px',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  color: 'var(--white)',
+                  letterSpacing: '-0.04em',
+                  fontVariantNumeric: 'tabular-nums',
+                }}>
                   {String(Math.floor(manualTimerElapsed / 60)).padStart(2, '0')}:{String(manualTimerElapsed % 60).padStart(2, '0')}
                 </div>
-                <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 4 }}>
-                  Útil para planchas, isométricos, descansos libres o cardio
+                <p style={{ fontSize: 12.5, color: 'var(--gray-500)', marginTop: 8 }}>
+                  Planchas, isométricos o descansos libres
                 </p>
               </div>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
                   onClick={() => setManualTimerRunning(p => !p)}
-                  className="btn"
-                  style={{
-                    flex: 2,
-                    background: manualTimerRunning ? 'rgba(var(--gold-rgb), 0.2)' : 'var(--gold)',
-                    color: manualTimerRunning ? 'var(--gold)' : 'var(--black)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6
-                  }}
+                  className={`nrc-pill-btn${manualTimerRunning ? ' secondary' : ''}`}
+                  style={{ flex: 2, height: 44 }}
                 >
-                  {manualTimerRunning ? <><Pause size={16} /> Pausar</> : <><Play size={16} fill="currentColor" /> Iniciar</>}
+                  {manualTimerRunning ? <><Pause size={15} /> Pausar</> : <><Play size={15} fill="currentColor" /> Iniciar</>}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setManualTimerRunning(false); setManualTimerElapsed(0); }}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                  className="nrc-pill-btn secondary"
+                  style={{ flex: 1, height: 44 }}
                 >
-                  <RotateCcw size={15} /> 00:00
+                  <RotateCcw size={14} /> 00:00
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                 {[
                   { label: '30s', sec: 30 },
                   { label: '1m', sec: 60 },
@@ -5056,14 +5210,15 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     onClick={() => { setManualTimerElapsed(sec); setManualTimerRunning(true); }}
                     style={{
                       cursor: 'pointer',
-                      background: 'var(--gray-800)',
-                      border: '1px solid var(--gray-700)',
-                      borderRadius: 6,
-                      padding: '6px 4px',
-                      color: 'var(--gold)',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      textAlign: 'center'
+                      height: 34,
+                      background: 'var(--surface-subtle)',
+                      border: '1px solid var(--card-border)',
+                      borderRadius: 9999,
+                      color: 'var(--white)',
+                      fontWeight: 600,
+                      fontSize: 12.5,
+                      textAlign: 'center',
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   >
                     {label}
@@ -5187,22 +5342,30 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         {/* Floating Rest Countdown Bar (iOS Style) */}
         {(isRestActive || restSecondsLeft > 0) && (
           <div className="ios-rest-timer-bar">
-            {/* Top Row: Info Badge + Close Button (X in top-right) */}
+            {/* Top Row: Minimalist eyebrow + close */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
                 {restInfo?.isBetweenExercises ? (
                   <span className="ios-rest-badge between">
-                    <Sparkles size={13} /> ¡Ejercicio completado!
+                    <CheckCircle2 size={12} /> Ejercicio completado
                   </span>
                 ) : (
                   <>
                     <span className="ios-rest-badge">
-                      <Timer size={13} /> Descanso {restInfo?.setNumber ? `· Serie ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
+                      <span style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--gold)',
+                        flexShrink: 0,
+                      }} />
+                      Descanso {restInfo?.setNumber ? `· ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
                     </span>
+                    <span style={{ color: 'var(--gray-600)', fontSize: 11 }}>·</span>
                     <span style={{
-                      fontSize: '13.5px',
+                      fontSize: '12.5px',
                       fontWeight: 600,
-                      color: 'var(--text-secondary)',
+                      color: 'var(--white)',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis'
@@ -5213,7 +5376,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 )}
               </div>
 
-              {/* Top-Right Close 'X' Button */}
               <button
                 type="button"
                 className="ios-rest-close-btn"
@@ -5224,63 +5386,51 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 aria-label="Cerrar reloj"
                 title="Cerrar reloj"
               >
-                <X size={15} strokeWidth={2.5} />
+                <X size={14} strokeWidth={2.2} />
               </button>
             </div>
 
-            {restInfo?.isBetweenExercises && (restInfo?.nextExerciseName || restInfo?.motivationalQuote) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {restInfo?.nextExerciseName && (
-                  <div style={{
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    color: 'var(--text-primary)',
-                    lineHeight: 1.3,
-                  }}>
-                    <span style={{ color: 'var(--gray-400)', fontWeight: 500 }}>Siguiente: </span>
-                    {restInfo.nextExerciseName}
-                  </div>
-                )}
-                {restInfo?.motivationalQuote && (
-                  <div style={{
-                    fontSize: '13.5px',
-                    fontWeight: 600,
-                    color: 'var(--gray-400)',
-                    lineHeight: 1.3,
-                  }}>
-                    {restInfo.motivationalQuote}
-                  </div>
-                )}
+            {restInfo?.isBetweenExercises && restInfo?.nextExerciseName && (
+              <div style={{
+                fontSize: '13.5px',
+                fontWeight: 600,
+                color: 'var(--white)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}>
+                <span style={{ color: 'var(--gray-500)', fontWeight: 500 }}>Siguiente: </span>
+                {restInfo.nextExerciseName}
               </div>
             )}
 
-            {/* Middle Row: Progress Line + Tabular Digits */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', marginTop: '2px' }}>
-              <div style={{ flex: 1, height: '6px', background: 'var(--surface-subtle)', borderRadius: '999px', overflow: 'hidden' }}>
+            {/* Middle Row: Razor-thin progress + crisp tabular countdown */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px' }}>
+              <div style={{ flex: 1, height: '3px', background: 'var(--card-border)', borderRadius: '999px', overflow: 'hidden' }}>
                 <div style={{
                   height: '100%',
                   width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
-                  background: restSecondsLeft <= 5 ? 'var(--danger, #ef4444)' : 'var(--gold)',
+                  background: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--gold)',
                   borderRadius: '999px',
                   transition: 'width 1s linear, background 0.3s ease'
                 }} />
               </div>
               <div style={{
-                fontFamily: 'var(--font-body)',
+                fontFamily: 'var(--font)',
                 fontSize: '34px',
-                fontWeight: 800,
+                fontWeight: 700,
                 lineHeight: 1,
-                color: restSecondsLeft <= 5 ? 'var(--danger, #ef4444)' : 'var(--white)',
+                color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--white)',
                 fontVariantNumeric: 'tabular-nums',
-                letterSpacing: '-0.8px',
+                letterSpacing: '-0.04em',
                 flexShrink: 0
               }}>
                 {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
               </div>
             </div>
 
-            {/* Bottom Row: Compact iOS Controls (-15s, +30s, Pausar/Seguir, Saltar) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+            {/* Bottom Row: Sleek Pill Controls */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
                 type="button"
                 className="ios-rest-btn"
@@ -5311,16 +5461,16 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </button>
               <button
                 type="button"
-                className={`ios-rest-btn ${isRestActive ? 'active' : ''}`}
+                className={`ios-rest-btn${!isRestActive ? ' active' : ''}`}
                 onClick={() => setIsRestActive(prev => !prev)}
               >
                 {isRestActive ? (
                   <>
-                    <Pause size={12} style={{ marginRight: '4px' }} /> Pausar
+                    <Pause size={12} /> Pausar
                   </>
                 ) : (
                   <>
-                    <Play size={12} style={{ marginRight: '4px' }} /> Seguir
+                    <Play size={12} fill="currentColor" /> Seguir
                   </>
                 )}
               </button>

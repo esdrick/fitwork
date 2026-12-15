@@ -2159,34 +2159,34 @@ body.modal-open {
 /* ─── MODERN iOS REST TIMER & DYNAMIC ISLAND ALERT ───────────────────── */
 .ios-rest-timer-bar {
   position: fixed;
-  bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   margin: 0 auto;
   z-index: 999;
-  width: calc(100% - 20px);
+  width: calc(100% - 24px);
   max-width: 520px;
   box-sizing: border-box;
-  background: rgba(24, 24, 28, 0.96);
-  border: 1px solid var(--card-border-hover);
-  border-radius: 22px;
-  padding: 16px 18px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background: #141416;
+  border: 1px solid #2C2C2E;
+  border-radius: 20px;
+  padding: 14px 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  animation: iosTimerSpringUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: iosTimerSpringUp 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="light"] .ios-rest-timer-bar {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(60, 60, 67, 0.14);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 12px 32px rgba(15, 20, 25, 0.14), 0 2px 6px rgba(15, 20, 25, 0.06);
 }
 
 @keyframes iosTimerSpringUp {
   0% {
-    transform: translateY(16px) scale(0.96);
+    transform: translateY(14px) scale(0.97);
     opacity: 0;
   }
   100% {
@@ -2198,28 +2198,24 @@ body.modal-open {
 .ios-rest-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
+  gap: 6px;
+  font-size: 11px;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgba(var(--gold-rgb), 0.12);
-  color: var(--gold);
-  letter-spacing: 0.3px;
+  color: var(--gray-400);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   flex-shrink: 0;
 }
 
 .ios-rest-badge.between {
-  background: rgba(52, 199, 89, 0.14);
-  color: #34C759;
+  color: var(--green);
 }
 
 .ios-rest-close-btn {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
   border-radius: 50%;
   border: none;
   background: var(--surface-subtle);
@@ -2228,34 +2224,37 @@ body.modal-open {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
   flex-shrink: 0;
   padding: 0;
 }
 
 .ios-rest-close-btn:hover,
 .ios-rest-close-btn:active {
-  background: var(--surface);
-  color: var(--text-primary);
+  background: var(--surface-hover);
+  color: var(--white);
   transform: scale(0.94);
 }
 
 .ios-rest-btn {
   flex: 1;
-  min-height: 44px;
-  padding: 11px 12px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
   background: var(--surface-subtle);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 500;
+  border-radius: 9999px;
+  color: var(--white);
+  font-size: 12.5px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   user-select: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .ios-rest-btn:active {
@@ -2263,9 +2262,9 @@ body.modal-open {
 }
 
 .ios-rest-btn.active {
-  background: var(--gold-tint);
-  border-color: var(--gold-border);
-  color: var(--gold);
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--btn-text);
 }
 
 /* iOS Live Activity Alert replacing the rest timer at the bottom when rest finishes */
@@ -2289,18 +2288,18 @@ body.modal-open {
   width: 100%;
   max-width: 440px;
   padding: 12px 16px;
-  background: rgba(28, 28, 32, 0.98);
-  border: 1.5px solid rgba(var(--gold-rgb), 0.38);
+  background: #141416;
+  border: 1px solid #2C2C2E;
   border-radius: 20px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   box-sizing: border-box;
   animation: iosIslandSpring 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 [data-theme="light"] .ios-rest-hud-island {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1.5px solid rgba(var(--gold-rgb), 0.36);
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16), 0 3px 10px rgba(15, 23, 42, 0.08);
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 14px 36px rgba(15, 20, 25, 0.14), 0 3px 10px rgba(15, 20, 25, 0.06);
 }
 
 @keyframes iosIslandSpring {

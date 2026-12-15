@@ -381,203 +381,180 @@ export function WorkoutSummaryModal({
         position: 'fixed',
         inset: 0,
         zIndex: 99995,
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        backgroundColor: 'rgba(0, 0, 0, 0.72)',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-end',
         justifyContent: 'center',
-        padding: '16px',
+        padding: '12px 12px calc(12px + env(safe-area-inset-bottom, 0px))',
         overflowY: 'auto',
-        animation: 'fadeSummaryIn 0.25s ease'
+        animation: 'fadeSummaryIn 0.2s ease',
       }}
     >
-      <ConfettiCanvas active={isOpen} duration={3000} particleCount={50} />
+      <ConfettiCanvas active={isOpen} duration={2800} particleCount={45} />
 
       <div
         className="workout-summary-modal"
         style={{
           width: '100%',
           maxWidth: '480px',
-          maxHeight: '90vh',
-          background: 'var(--gray-900, #111111)',
-          border: '1px solid var(--gray-700, #252525)',
-          borderRadius: '16px',
-          padding: '24px 20px 20px',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)',
+          maxHeight: '88vh',
+          background: 'var(--black)',
+          border: '1px solid var(--card-border)',
+          borderRadius: '24px',
+          padding: '22px 20px 18px',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
-          animation: 'scaleSummaryIn 0.25s ease'
+          margin: 'auto 0',
+          animation: 'scaleSummaryIn 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         {/* Scrollable container */}
-        <div style={{ overflowY: 'auto', paddingRight: '2px', display: 'flex', flexDirection: 'column' }}>
-          
-          {/* Header */}
-          <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-            <div
-              style={{
-                width: '46px',
-                height: '46px',
-                borderRadius: '12px',
-                background: 'var(--gold-tint)',
-                border: '1px solid var(--gold-border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--gold)',
-                margin: '0 auto 10px'
-              }}
-            >
-              <Trophy size={22} />
+        <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+          {/* Minimalist Nike Run Header */}
+          <div style={{ marginBottom: '18px' }}>
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '11px',
+              fontWeight: 700,
+              letterSpacing: '0.09em',
+              textTransform: 'uppercase',
+              color: 'var(--gray-500)',
+              marginBottom: '6px',
+            }}>
+              <span style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: 'var(--green)',
+                flexShrink: 0,
+              }} />
+              <span>Sesión completada</span>
             </div>
 
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '28px',
-                letterSpacing: '1.5px',
-                color: 'var(--white)',
-                lineHeight: 1.1,
-                margin: '0 0 4px'
-              }}
-            >
-              ENTRENAMIENTO COMPLETADO
+            <h1 style={{
+              fontFamily: 'var(--font)',
+              fontSize: '24px',
+              fontWeight: 700,
+              letterSpacing: '-0.03em',
+              color: 'var(--white)',
+              lineHeight: 1.15,
+              margin: 0,
+            }}>
+              {routineName || 'Entrenamiento libre'}
             </h1>
-
-            <div style={{ fontSize: '13px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-              <span style={{ color: 'var(--gold)', fontWeight: 600 }}>{routineName || 'Sesión libre'}</span>
-              <span>·</span>
-              <span>{duration || 0} min</span>
-            </div>
           </div>
 
           {/* Notice if session was left open or registered across days */}
           {wasDurationAdjusted && (
             <div style={{
-              background: 'rgba(234, 179, 8, 0.1)',
-              border: '1px solid rgba(234, 179, 8, 0.3)',
-              borderRadius: '10px',
-              padding: '10px 12px',
-              marginBottom: '14px',
-              fontSize: '11.5px',
-              color: 'var(--gold, #eab308)',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '8px',
-              lineHeight: 1.4
+              borderLeft: '2px solid var(--gold)',
+              padding: '2px 0 2px 10px',
+              marginBottom: '16px',
+              fontSize: '12px',
+              color: 'var(--gray-400)',
+              lineHeight: 1.45,
             }}>
-              <Clock size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Ajuste automático de sesión:</strong> La rutina estuvo abierta por un período prolongado o en días desfasados. Estimamos <strong>{duration} min</strong>, pero puedes ajustarla libremente aquí abajo.
-              </div>
+              Sesión abierta de forma prolongada. Estimamos <strong style={{ color: 'var(--white)' }}>{duration} min</strong>, puedes ajustarla abajo.
             </div>
           )}
 
-          {/* Metrics Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              background: 'var(--gray-800, #1a1a1a)',
-              border: '1px solid var(--gray-700, #252525)',
-              borderRadius: '10px',
-              padding: '12px 6px',
-              marginBottom: '14px',
-              textAlign: 'center'
-            }}
-          >
+          {/* Flat 4-column Metrics Strip (matches Workouts/Dashboard) */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+            borderTop: '1px solid var(--card-border)',
+            borderBottom: '1px solid var(--card-border)',
+            padding: '14px 0',
+            marginBottom: '16px',
+            textAlign: 'center',
+            fontVariantNumeric: 'tabular-nums',
+          }}>
             <div>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                TIEMPO
+              <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.02em' }}>
+                {duration || 0}<span style={{ fontSize: '11px', color: 'var(--gray-500)', fontWeight: 500, marginLeft: 2 }}>m</span>
               </div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)' }}>
-                {duration || 0} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>min</span>
-              </div>
-            </div>
-
-            <div style={{ borderLeft: '1px solid var(--gray-700, #252525)' }}>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                VOLUMEN
-              </div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)' }}>
-                {totalVolumeKg > 0 ? totalVolumeKg.toLocaleString() : '0'} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>kg</span>
+              <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.07em', marginTop: '3px' }}>
+                Tiempo
               </div>
             </div>
 
-            <div style={{ borderLeft: '1px solid var(--gray-700, #252525)' }}>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                SERIES
+            <div style={{ borderLeft: '1px solid var(--card-border)' }}>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.02em' }}>
+                {totalVolumeKg > 0 ? totalVolumeKg.toLocaleString() : '0'}
               </div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--white)' }}>
-                {completedSets} <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>/{totalSets}</span>
+              <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.07em', marginTop: '3px' }}>
+                Kg vol.
               </div>
             </div>
 
-            <div style={{ borderLeft: '1px solid var(--gray-700, #252525)' }}>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
-                RACHA
+            <div style={{ borderLeft: '1px solid var(--card-border)' }}>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.02em' }}>
+                {completedSets}<span style={{ fontSize: '11px', color: 'var(--gray-500)', fontWeight: 500 }}>/{totalSets}</span>
               </div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--gold)' }}>
-                Día {weekWorkoutCount} 🔥
+              <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.07em', marginTop: '3px' }}>
+                Series
+              </div>
+            </div>
+
+            <div style={{ borderLeft: '1px solid var(--card-border)' }}>
+              <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--white)', letterSpacing: '-0.02em' }}>
+                {weekWorkoutCount}
+              </div>
+              <div style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.07em', marginTop: '3px' }}>
+                Semana
               </div>
             </div>
           </div>
 
-          {/* Duration Editor Card */}
+          {/* Flat Duration Editor Section */}
           <div style={{
-            background: 'var(--gray-800, #1a1a1a)',
-            border: '1px solid var(--gray-700, #252525)',
-            borderRadius: '10px',
-            padding: '12px 14px',
+            paddingBottom: '16px',
             marginBottom: '16px',
+            borderBottom: '1px solid var(--card-border)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '10px'
+            gap: '12px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-              <div>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-300)', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <Clock size={13} style={{ color: 'var(--gold)' }} />
-                  <span>DURACIÓN TOTAL</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                  Tiempo que duraste haciendo la rutina
-                </div>
-              </div>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--white)' }}>
+                Duración
+              </span>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <button
                   type="button"
                   onClick={() => setDuration(prev => Math.max(5, (parseInt(prev, 10) || 60) - 5))}
                   style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '8px',
-                    background: 'var(--gray-700, #2a2a2a)',
-                    border: '1px solid var(--gray-600, #3a3a3a)',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '9999px',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--card-border)',
                     color: 'var(--white)',
                     cursor: 'pointer',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '12px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
                   }}
                   title="Restar 5 minutos"
                 >
-                  -5
+                  −5
                 </button>
 
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
-                  background: 'var(--gray-900, #111)',
-                  border: '1px solid rgba(234, 179, 8, 0.4)',
-                  borderRadius: '8px',
-                  padding: '3px 8px',
-                  gap: '4px'
+                  background: 'var(--surface-subtle)',
+                  border: '1px solid var(--card-border)',
+                  borderRadius: '9999px',
+                  padding: '4px 12px',
+                  gap: '3px',
                 }}>
                   <input
                     type="number"
@@ -592,36 +569,36 @@ export function WorkoutSummaryModal({
                       if (!duration || duration < 1) setDuration(60)
                     }}
                     style={{
-                      width: '44px',
+                      width: '38px',
                       background: 'transparent',
                       border: 'none',
                       color: 'var(--white)',
-                      fontSize: '15px',
-                      fontWeight: 800,
+                      fontSize: '14px',
+                      fontWeight: 700,
                       textAlign: 'center',
                       outline: 'none',
-                      fontVariantNumeric: 'tabular-nums'
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                   />
-                  <span style={{ fontSize: '11px', color: 'var(--gold)', fontWeight: 700 }}>min</span>
+                  <span style={{ fontSize: '12px', color: 'var(--gray-500)', fontWeight: 500 }}>min</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setDuration(prev => Math.min(360, (parseInt(prev, 10) || 0) + 5))}
                   style={{
-                    width: '30px',
-                    height: '30px',
-                    borderRadius: '8px',
-                    background: 'var(--gray-700, #2a2a2a)',
-                    border: '1px solid var(--gray-600, #3a3a3a)',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '9999px',
+                    background: 'var(--surface-subtle)',
+                    border: '1px solid var(--card-border)',
                     color: 'var(--white)',
                     cursor: 'pointer',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '12px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    justifyContent: 'center',
                   }}
                   title="Sumar 5 minutos"
                 >
@@ -630,96 +607,89 @@ export function WorkoutSummaryModal({
               </div>
             </div>
 
-            {/* Quick chips presets */}
+            {/* Sleek Pill Presets */}
             <div style={{ display: 'flex', gap: '6px' }}>
-              {[30, 45, 60, 75, 90, 120].map(mins => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => setDuration(mins)}
-                  style={{
-                    flex: 1,
-                    padding: '4px 0',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    border: duration === mins ? '1px solid var(--gold)' : '1px solid var(--gray-700, #2a2a2a)',
-                    background: duration === mins ? 'rgba(234, 179, 8, 0.2)' : 'var(--gray-700, #252525)',
-                    color: duration === mins ? 'var(--gold)' : 'var(--gray-300)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  {mins >= 60 ? `${mins / 60 === 1 ? '1' : mins / 60 === 2 ? '2' : mins + 'm'}${mins % 60 === 0 ? 'h' : ''}` : `${mins}m`}
-                </button>
-              ))}
+              {[30, 45, 60, 75, 90, 120].map(mins => {
+                const isSel = duration === mins
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => setDuration(mins)}
+                    style={{
+                      flex: 1,
+                      height: '30px',
+                      borderRadius: '9999px',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: isSel ? '1px solid var(--white)' : '1px solid var(--card-border)',
+                      background: isSel ? 'var(--white)' : 'transparent',
+                      color: isSel ? 'var(--black)' : 'var(--gray-400)',
+                      transition: 'all 0.15s ease',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {mins >= 60 ? `${mins / 60 === 1 ? '1' : mins / 60 === 2 ? '2' : mins + 'm'}${mins % 60 === 0 ? 'h' : ''}` : `${mins}m`}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          {/* Exercise Breakdown List */}
+          {/* Flat Exercise Breakdown List */}
           {exerciseBreakdown.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  DESGLOSE DE EJERCICIOS
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                  Ejercicios
                 </span>
-                <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 600 }}>
-                  {exerciseBreakdown.length} ejercicios
+                <span style={{ fontSize: '12px', color: 'var(--gray-500)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                  {exerciseBreakdown.length}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {exerciseBreakdown.map((item, idx) => (
                   <div
                     key={idx}
                     style={{
-                      background: 'var(--gray-800, #1a1a1a)',
-                      border: '1px solid var(--gray-700, #252525)',
-                      borderRadius: '8px',
-                      padding: '10px 12px',
+                      padding: '10px 0',
+                      borderBottom: idx < exerciseBreakdown.length - 1 ? '1px solid var(--card-border)' : 'none',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '10px'
+                      gap: '12px',
                     }}
                   >
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.name}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                        {item.setsCount} series {item.muscleGroup ? `· ${item.muscleGroup}` : ''}
+                      <div style={{ fontSize: '12px', color: 'var(--gray-500)', marginTop: '2px' }}>
+                        {item.setsCount} series{item.muscleGroup ? ` · ${item.muscleGroup}` : ''}
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                       {item.isCardio ? (
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--gold)' }}>
+                        <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--white)' }}>
                           {item.cardioMinutes} min
                         </span>
                       ) : item.maxWeight ? (
                         <div>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--gold)' }}>
-                            {item.maxWeight} kg {item.maxReps ? `× ${item.maxReps}` : ''}
+                          <div style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--white)' }}>
+                            {item.maxWeight} kg{item.maxReps ? ` × ${item.maxReps}` : ''}
                           </div>
                           {item.volume > 0 && (
-                            <div style={{ fontSize: '10px', color: 'var(--gray-400)' }}>
-                              Vol: {item.volume.toLocaleString()} kg
+                            <div style={{ fontSize: '11px', color: 'var(--gray-500)' }}>
+                              {item.volume.toLocaleString()} kg vol.
                             </div>
                           )}
                         </div>
                       ) : (
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            color: '#4ade80',
-                            fontSize: '12px',
-                            fontWeight: 700
-                          }}
-                        >
-                          <CheckCircle2 size={13} /> Completado
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--green)', fontSize: '12.5px', fontWeight: 600 }}>
+                          <CheckCircle2 size={13} /> Listo
                         </span>
                       )}
                     </div>
@@ -730,42 +700,64 @@ export function WorkoutSummaryModal({
           )}
         </div>
 
-        {/* Footer Buttons */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '10px',
-            paddingTop: '16px',
-            marginTop: '14px',
-            borderTop: '1px solid var(--gray-800, #1a1a1a)'
-          }}
-        >
+        {/* Minimalist Pill Footer Buttons */}
+        <div style={{
+          display: 'flex',
+          gap: '10px',
+          paddingTop: '16px',
+          marginTop: '12px',
+          borderTop: '1px solid var(--card-border)',
+        }}>
           <button
             type="button"
             onClick={onCancel}
             disabled={isSaving}
-            className="btn btn-secondary"
-            style={{ flex: 1 }}
+            style={{
+              flex: 1,
+              height: '46px',
+              borderRadius: '9999px',
+              border: '1px solid var(--card-border)',
+              background: 'var(--surface-subtle)',
+              color: 'var(--white)',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: isSaving ? 'not-allowed' : 'pointer',
+              opacity: isSaving ? 0.5 : 1,
+            }}
           >
-            VOLVER
+            Volver
           </button>
 
           <button
             type="button"
             onClick={() => onConfirmSave(parseInt(duration, 10) || 60)}
             disabled={isSaving}
-            className="btn"
-            style={{ flex: 1.2 }}
+            style={{
+              flex: 1.4,
+              height: '46px',
+              borderRadius: '9999px',
+              border: 'none',
+              background: 'var(--gold)',
+              color: 'var(--btn-text)',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: isSaving ? 'not-allowed' : 'pointer',
+              opacity: isSaving ? 0.6 : 1,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+            }}
           >
             {isSaving ? (
               <>
-                <RotateCcw size={16} style={{ animation: 'spin 1s linear infinite' }} />
-                <span>GUARDANDO...</span>
+                <RotateCcw size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                <span>Guardando...</span>
               </>
             ) : (
               <>
-                <CheckCircle2 size={16} />
-                <span>GUARDAR</span>
+                <CheckCircle2 size={15} />
+                <span>Guardar entreno</span>
               </>
             )}
           </button>

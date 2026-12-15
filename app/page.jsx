@@ -16,6 +16,7 @@ import CoachChatPage from '@/pages_components/CoachChatPage'
 import WeeklySummary from '@/pages_components/WeeklySummary'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
+import GlobalWorkoutFloatingWidget from '@/components/GlobalWorkoutFloatingWidget'
 import { Dumbbell, Home, Calendar, Apple, Sparkles, Database, RefreshCw, LogOut, ShieldAlert } from 'lucide-react'
 import { useHaptic } from '@/hooks/useHaptic'
 
@@ -395,6 +396,7 @@ export default function MainPage() {
   const [summaryWeekOffset, setSummaryWeekOffset] = useState(0)
   const [summaryOriginPage, setSummaryOriginPage] = useState('dashboard')
   const [coachInitialPrompt, setCoachInitialPrompt] = useState('')
+  const [resumeWorkoutToken, setResumeWorkoutToken] = useState(0)
 
   // Desactivar restauración automática de scroll del navegador para evitar que recuerde posiciones desfasadas
   useEffect(() => {
@@ -419,6 +421,16 @@ export default function MainPage() {
       clearTimeout(timer)
     }
   }, [currentPage])
+
+  const handleResumeActiveWorkout = () => {
+    setResumeWorkoutToken(t => t + 1)
+    if (currentPage !== 'workouts') {
+      setPreviousPage(currentPage)
+      setCurrentPage('workouts')
+      setIsRoutineFormActive(false)
+      setIsProfileEditActive(false)
+    }
+  }
 
   const navigateTo = (page, options = {}) => {
     if (page === 'weekly_summary') {
@@ -467,7 +479,7 @@ export default function MainPage() {
   let page
   switch (currentPage) {
     case 'workouts':
-      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} previousPage={previousPage} />
+      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} previousPage={previousPage} autoResumeToken={resumeWorkoutToken} />
       break
     case 'routines':
       page = <Routines navigateTo={navigateTo} onLogout={logout} onFormViewChange={setIsRoutineFormActive} />
@@ -536,6 +548,11 @@ export default function MainPage() {
           navigateTo={navigateTo}
         />
       )}
+      <GlobalWorkoutFloatingWidget
+        isWorkoutActive={isWorkoutActive}
+        currentPage={currentPage}
+        onResumeWorkout={handleResumeActiveWorkout}
+      />
       <OfflineBanner />
     </>
   )
