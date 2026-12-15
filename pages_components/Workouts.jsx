@@ -5050,7 +5050,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </button>
               <button
                 type="button"
-                className={`nrc-pill-btn${!activeWorkout?.id && workoutPct < 100 ? ' finish-subtle' : ''}`}
+                className="nrc-pill-btn"
                 onClick={handleRequestFinish}
                 disabled={saving}
                 style={{ flex: 1.4 }}

@@ -12,7 +12,7 @@
   /* Dark mode (default) — iOS system dark palette + brand gold */
   --black: #000000; --gray-900: #1C1C1E; --gray-800: #2C2C2E; --gray-700: #3A3A3C;
   --gray-600: #48484A; --gray-500: #636366; --gray-400: #8E8E93; --gray-300: #C7C7CC;
-  --white: #FFFFFF; --gold: #FDD209; --gold-dim: #E6BE00; --gold-rgb: 253, 210, 9; --gold-tint: rgba(253, 210, 9, 0.12); --gold-border: rgba(253, 210, 9, 0.28); --btn-text: #000000; --red: #FF453A; --green: #30D158; --amber: #FBBF24;
+  --white: #FFFFFF; --gold: #FDD209; --gold-dim: #E6BE00; --gold-rgb: 253, 210, 9; --gold-tint: rgba(253, 210, 9, 0.14); --gold-border: rgba(253, 210, 9, 0.32); --btn-text: #000000; --red: #FF453A; --green: #30D158; --amber: #FBBF24;
 
   /* Fuente nativa del sistema (San Francisco en iOS) */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
@@ -256,7 +256,7 @@ section + section { margin-top: 48px; } /* aire entre secciones */
 .card-link { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--card-border); color: var(--gold); font-size: 14px; font-weight: 500; cursor: pointer; transition: color var(--transition); }
 .card-link:hover { color: var(--white); }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 11px 20px; border-radius: var(--radius-sm); border: 1px solid var(--gold); background: var(--gold); color: var(--btn-text); font-family: var(--font); font-size: var(--fs-btn); font-weight: 500; cursor: pointer; transition: transform var(--transition), filter var(--transition); letter-spacing: -0.01em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 11px 20px; border-radius: var(--radius-sm); border: 1px solid var(--gold); background: var(--gold); color: var(--btn-text); font-family: var(--font); font-size: var(--fs-btn); font-weight: 600; cursor: pointer; transition: transform var(--transition), filter var(--transition); letter-spacing: -0.01em; }
 .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
@@ -296,7 +296,7 @@ section + section { margin-top: 48px; } /* aire entre secciones */
   color: var(--btn-text);
   font-family: var(--font);
   font-size: var(--fs-btn);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: transform var(--transition), filter var(--transition);
   letter-spacing: -0.01em;
@@ -412,6 +412,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .pill-segmented-btn.active {
   background: var(--gold);
   color: var(--btn-text);
+  font-weight: 600;
 }
 .pill-segmented-count {
   font-size: 12px;
@@ -425,6 +426,10 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .pill-segmented-btn.active .pill-segmented-count {
   background: rgba(0, 0, 0, 0.16);
   color: var(--btn-text);
+}
+[data-theme="light"] .pill-segmented-btn.active .pill-segmented-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
 }
 @media (max-width: 400px) {
   .pill-segmented-btn {
@@ -482,7 +487,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hide-mobile { display: none !important; }
 @media (min-width: 640px) { .hide-mobile { display: flex !important; } }
 
-.btn.btn-full { background: var(--gold); border-color: var(--gold); color: var(--btn-text); }
+.btn.btn-full:not(.btn-secondary) { background: var(--gold); border-color: var(--gold); color: var(--btn-text); }
 .btn.btn-full:hover { filter: brightness(1.06); }
 .btn-content { display: flex; align-items: center; gap: 16px; flex: 1; }
 .btn-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--gray-800); display: flex; align-items: center; justify-content: center; color: var(--gold); }
@@ -1853,10 +1858,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 }
 .active-workout-view .nrc-pill-btn.secondary {
   padding: 14px 16px;
-}
-.active-workout-view .nrc-pill-btn.finish-subtle {
-  background: var(--white);
-  color: var(--black);
 }
 
 .empty-sub { font-size: 14px; color: var(--gray-500); margin-top: 4px; text-wrap: pretty; }
@@ -3301,19 +3302,31 @@ input:-webkit-autofill:active {
 .nrc-program-card-manage-btn.nrc-hero-cover-highlight:hover {
   background: rgba(255, 255, 255, 0.22);
 }
-/* Botón principal "Iniciar entrenamiento" de esta tarjeta: blanco en modo
-   claro; en modo oscuro conserva var(--gold) (amarillo) de .nrc-pill-btn. */
+/* Botón principal "Iniciar entrenamiento": usa var(--gold) en ambos temas (amarillo en oscuro, azul en claro). */
 [data-theme="light"] .nrc-pill-btn.nrc-hero-cover-cta {
-  background: #FFFFFF;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
 }
-/* Entrenamiento: en modo oscuro usa fondo negro liso (.nrc-hero-noir-bg)
-   con texto blanco y botones translúcidos; en modo claro usa fondo blanco
-   con texto oscuro y acentos claros para no verse tan pesada. */
+/* Entrenamiento: misma geometría, borde y tipografía en ambos temas para que
+   la card no cambie de tamaño al alternar modo oscuro y modo claro. */
+.nrc-hero-noir {
+  box-shadow: none;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+}
 .nrc-hero-noir-bg {
   position: absolute;
   inset: 0;
-  background: #000000;
+  background: var(--card-bg);
+}
+.nrc-hero-noir .nrc-hero-cover-eyebrow {
+  color: var(--gray-400);
+  opacity: 1;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.nrc-hero-noir .nrc-hero-cover-title {
+  letter-spacing: -0.025em;
 }
 .nrc-hero-noir-motivation {
   font-size: 12px;
@@ -3321,23 +3334,14 @@ input:-webkit-autofill:active {
   margin: 0;
   line-height: 1.45;
 }
-[data-theme="light"] .nrc-hero-noir {
-  box-shadow: none;
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-}
 [data-theme="light"] .nrc-hero-noir .nrc-hero-noir-bg {
   background: #F5F5F5;
 }
 [data-theme="light"] .nrc-hero-noir .nrc-hero-cover-eyebrow {
   color: var(--gray-500);
-  opacity: 1;
-  font-size: 11px;
-  letter-spacing: 0.1em;
 }
 [data-theme="light"] .nrc-hero-noir .nrc-hero-cover-title {
   color: #111111;
-  letter-spacing: -0.025em;
 }
 [data-theme="light"] .nrc-hero-noir .nrc-hero-cover-desc,
 [data-theme="light"] .nrc-hero-noir .nrc-hero-noir-motivation {
@@ -3359,8 +3363,8 @@ input:-webkit-autofill:active {
   color: var(--gray-300);
 }
 [data-theme="light"] .nrc-hero-noir .nrc-pill-btn.nrc-hero-cover-cta {
-  background: #111111;
-  color: #FFFFFF;
+  background: var(--gold);
+  color: var(--btn-text);
 }
 .nrc-hero-noir .nrc-pill-btn.nrc-hero-cover-cta.is-secondary {
   background: transparent;
@@ -4994,11 +4998,11 @@ input:-webkit-autofill:active {
   --gray-500: #71717A;
   --gray-400: #71717A;
   --gray-300: #3F3F46;
-  --gold: #111111;
-  --gold-dim: #000000;
-  --gold-rgb: 17, 17, 17;
-  --gold-tint: rgba(17, 17, 17, 0.06);
-  --gold-border: rgba(17, 17, 17, 0.16);
+  --gold: #0066FF;
+  --gold-dim: #0052CC;
+  --gold-rgb: 0, 102, 255;
+  --gold-tint: rgba(0, 102, 255, 0.10);
+  --gold-border: rgba(0, 102, 255, 0.28);
   --btn-text: #FFFFFF;
   --red: #DC2626;
   --green: #16A34A;
@@ -5120,13 +5124,13 @@ body.nrc-mono-active .floating-bottom-nav {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 [data-theme="light"] body.nrc-mono-active .center-action-btn {
-  background: #111111;
-  color: #FFFFFF;
+  background: var(--gold);
+  color: var(--btn-text);
   border-color: #FFFFFF;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
 }
 [data-theme="light"] body.nrc-mono-active .center-action-btn svg {
-  color: #FFFFFF;
+  color: var(--btn-text);
 }
 body.nrc-mono-active .nav-tab-btn.active,
 body.nrc-mono-active .nav-tab-btn.active .nav-tab-label {
@@ -5175,8 +5179,8 @@ body.nrc-mono-active .nav-tab-btn.active svg {
 .nrc-public-sheet-hero {
   position: relative;
   flex-shrink: 0;
-  background: #FACC15;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
   padding: 10px 24px 20px;
 }
 [data-theme="light"] .nrc-public-sheet-hero {
@@ -5323,13 +5327,14 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  background: #FACC15;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 [data-theme="light"] .nrc-public-sheet-cta {
-  background: #111111;
-  color: #FFFFFF;
+  background: var(--gold);
+  color: var(--btn-text);
+  border: none;
 }
 .nrc-public-sheet-cta:hover { opacity: 0.88; }
 .nrc-public-sheet-cta:active { transform: scale(0.97); }
@@ -5582,13 +5587,13 @@ body.nrc-mono-active .nav-tab-btn.active svg {
 .nrc-confirm-btn:active { transform: scale(0.97); }
 .nrc-confirm-btn.primary {
   border: none;
-  background: #FFFFFF;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
 }
 [data-theme="light"] .nrc-confirm-text { color: rgba(0,0,0,0.75); }
 [data-theme="light"] .nrc-confirm-text strong { color: #000000; }
 [data-theme="light"] .nrc-confirm-btn { border-color: rgba(0,0,0,0.25); color: #000000; }
-[data-theme="light"] .nrc-confirm-btn.primary { background: #000000; color: #FFFFFF; }
+[data-theme="light"] .nrc-confirm-btn.primary { background: var(--gold); border-color: var(--gold); color: var(--btn-text); }
 
 /* ─── ROUTINE DETAIL SHEET (components/RoutineDetailSheet.jsx, vaul) ─────
    90vh drawer shared by "Mis rutinas" and "Comunidad": photo hero with the
@@ -6297,7 +6302,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #FDD209;
+  color: var(--gold);
 }
 .nrc-plan-card-title {
   font-family: var(--font);
@@ -6323,8 +6328,8 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   align-self: flex-start;
   padding: 9px 16px;
   border-radius: 999px;
-  background: #FFFFFF;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
   font-size: 12.5px;
   font-weight: 700;
   border: none;
@@ -6350,12 +6355,12 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-family: var(--font);
   font-size: 22px;
   font-weight: 800;
-  background: #FACC15;
-  color: #000000;
+  background: var(--gold);
+  color: var(--btn-text);
 }
 [data-theme="light"] .nrc-profile-avatar {
-  background: #111111;
-  color: #FFFFFF;
+  background: var(--gold);
+  color: var(--btn-text);
 }
 .nrc-profile-name {
   font-family: var(--font-display);
