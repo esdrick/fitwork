@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
+import { Drawer } from 'vaul'
 import {
-  X, Flame, Clock, MapPin, Video, Star, Sparkles,
-  RotateCcw, Edit3, Check, ExternalLink, Calendar,
+  X, Star,
+  ExternalLink,
   Footprints, Bike, PlayCircle, Zap, Waves, Trophy, Heart, Activity, Trash2,
-  Dumbbell, ChevronDown, ChevronUp
+  Dumbbell, ChevronDown
 } from 'lucide-react'
 import { workoutService } from '@/services/workouts'
 import {
@@ -82,6 +83,7 @@ export default function ExtraWorkoutModal({
   weightKg = DEFAULT_WEIGHT_KG,
   initialWorkout = null,
   defaultDate = null,
+  container = null,
 }) {
   const isEditing = Boolean(initialWorkout?.id)
 
@@ -158,7 +160,13 @@ export default function ExtraWorkoutModal({
 
   const ytThumb = useMemo(() => getYouTubeThumbnail(videoUrl), [videoUrl])
 
-  if (!isOpen) return null
+  const paceColumn = useMemo(() => {
+    if (calcResult.speedKmh === null) return null
+    if (activityType === 'cycling') {
+      return { value: calcResult.speedKmh, label: 'KM/H' }
+    }
+    return { value: formatPace(calcResult.paceMinPerKm).replace(' min/km', ''), label: 'MIN/KM' }
+  }, [calcResult, activityType])
 
   const applyFavorite = (fav) => {
     setActivityType(fav.activity_type || 'other')
@@ -273,638 +281,353 @@ export default function ExtraWorkoutModal({
     }
   }
 
+  const metricColumns = [
+    {
+      key: 'duration',
+      label: 'MIN',
+      input: (
+        <input
+          type="number"
+          min="1"
+          max="600"
+          required
+          value={durationMinutes}
+          onChange={e => setDurationMinutes(e.target.value)}
+          placeholder="30"
+          className="extra-sheet-metric-input"
+        />
+      ),
+    },
+    activityMeta.supportsDistance && {
+      key: 'distance',
+      label: 'KM',
+      input: (
+        <input
+          type="text"
+          inputMode="decimal"
+          value={distanceKm}
+          onChange={e => {
+            const val = e.target.value
+            if (/^[0-9]*[.,]?[0-9]*$/.test(val)) setDistanceKm(val)
+          }}
+          placeholder="0"
+          className="extra-sheet-metric-input"
+        />
+      ),
+    },
+    paceColumn && {
+      key: 'pace',
+      label: paceColumn.label,
+      input: <span className="extra-sheet-metric-value">{paceColumn.value}</span>,
+    },
+  ].filter(Boolean)
+
   return (
-    <div
-      className="modal-overlay"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(0, 0, 0, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-      }}
-      onClick={onClose}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="ios-glass-modal"
-        style={{
-          width: '100%',
-          maxWidth: 500,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          borderRadius: 22,
-          padding: 24,
-        }}
-      >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              background: 'var(--gold-tint)',
-              border: '1px solid var(--gold-border)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--gold)',
-              flexShrink: 0,
-            }}>
-              <Flame size={20} />
-            </div>
-            <div>
-              <h3 style={{ margin: 0, color: 'var(--white)' }}>
-                {isEditing ? 'Editar actividad extra' : 'Registrar actividad extra'}
-              </h3>
-              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--gray-400)' }}>
-                Suma a tu día, estadísticas y calorías quemadas
-              </p>
-            </div>
+    <Drawer.Root open={isOpen} onOpenChange={(next) => { if (!next) onClose?.() }} container={container}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="extra-sheet-overlay" />
+        <Drawer.Content className="extra-sheet-content" aria-describedby={undefined}>
+          <div className="extra-sheet-handle-bar">
+            <div className="extra-sheet-handle" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            style={{
-              background: 'var(--fill)',
-              border: 'none',
-              borderRadius: '50%',
-              width: 32,
-              height: 32,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--gray-400)',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            <X size={16} />
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="extra-sheet-close">
+            <X size={18} strokeWidth={1.75} />
           </button>
-        </div>
 
-        {/* Favoritos guardados */}
-        {!isEditing && favorites.length > 0 && (
-          <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5, textTransform: 'uppercase' }}>
-              <Star size={12} style={{ color: 'var(--gold)' }} />
-              Tus favoritos
-            </div>
-            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
-              {favorites.map(fav => (
-                <div
-                  key={fav.id}
-                  onClick={() => applyFavorite(fav)}
-                  style={{
-                    flexShrink: 0,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '7px 12px',
-                    borderRadius: 999,
-                    background: 'var(--surface-subtle)',
-                    border: '1px solid var(--gold-border)',
-                    color: 'var(--white)',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ color: 'var(--gold)', display: 'flex' }}>
-                    {getActivityIcon(fav.activity_type, 13)}
-                  </span>
-                  <span>{fav.title}</span>
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>{fav.duration_minutes}m</span>
-                  <button
-                    type="button"
-                    onClick={(e) => removeFavorite(fav.id, e)}
-                    title="Quitar favorito"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--gray-500)',
-                      cursor: 'pointer',
-                      padding: 0,
-                      display: 'flex',
-                    }}
-                  >
-                    <Trash2 size={11} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* Selector de actividad */}
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, textTransform: 'uppercase' }}>
-              Tipo de actividad
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
-              {ACTIVITY_TYPES.map(act => {
-                const selected = activityType === act.id
-                return (
-                  <button
-                    key={act.id}
-                    type="button"
-                    onClick={() => setActivityType(act.id)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 5,
-                      padding: '10px 4px',
-                      borderRadius: 12,
-                      background: selected ? 'var(--gold-tint)' : 'var(--surface-subtle)',
-                      border: `1px solid ${selected ? 'var(--gold)' : 'var(--card-border)'}`,
-                      color: selected ? 'var(--gold)' : 'var(--gray-300)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <span style={{ display: 'flex' }}>{getActivityIcon(act.id, 17)}</span>
-                    <span style={{ fontSize: 11, fontWeight: selected ? 600 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
-                      {act.shortLabel}
-                    </span>
-                  </button>
-                )
-              })}
+          {/* Header */}
+          <div className="extra-sheet-header">
+            <div style={{ minWidth: 0 }}>
+              <Drawer.Title className="extra-sheet-title">
+                {isEditing ? 'Editar actividad extra' : 'Registrar actividad extra'}
+              </Drawer.Title>
+              <Drawer.Description className="extra-sheet-subtitle">
+                Suma a tu día y a tus calorías quemadas
+              </Drawer.Description>
             </div>
           </div>
 
-          {/* Métricas principales */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: activityMeta.supportsDistance ? '1fr 1fr 1.15fr' : '1.15fr 1fr',
-            gap: 10,
-          }}>
-            {/* Duración */}
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 14,
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--card-border)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              minHeight: 62,
-            }}>
-              <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
-                <Clock size={12} style={{ color: 'var(--gold)' }} />
-                Duración
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                <input
-                  type="number"
-                  min="1"
-                  max="600"
-                  required
-                  value={durationMinutes}
-                  onChange={e => setDurationMinutes(e.target.value)}
-                  placeholder="30"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--white)',
-                    fontSize: 17,
-                    fontWeight: 700,
-                    width: '100%',
-                    outline: 'none',
-                    padding: 0,
-                    fontFamily: 'inherit',
-                  }}
-                />
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>min</span>
-              </div>
-            </div>
-
-            {/* Distancia (si aplica) */}
-            {activityMeta.supportsDistance && (
-              <div style={{
-                padding: '10px 14px',
-                borderRadius: 14,
-                background: 'var(--surface-subtle)',
-                border: '1px solid var(--card-border)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                minHeight: 62,
-              }}>
-                <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
-                  <MapPin size={12} style={{ color: 'var(--gold)' }} />
-                  Distancia
+          <div className="extra-sheet-body">
+            {/* Favoritos guardados */}
+            {!isEditing && favorites.length > 0 && (
+              <div className="extra-sheet-section">
+                <div className="extra-sheet-label extra-sheet-label-inline">
+                  <Star size={11} className="extra-sheet-accent-icon" />
+                  Tus favoritos
                 </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={distanceKm}
-                    onChange={e => {
-                      const val = e.target.value
-                      if (/^[0-9]*[.,]?[0-9]*$/.test(val)) {
-                        setDistanceKm(val)
-                      }
-                    }}
-                    placeholder="0"
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--white)',
-                      fontSize: 17,
-                      fontWeight: 700,
-                      width: '100%',
-                      outline: 'none',
-                      padding: 0,
-                      fontFamily: 'inherit',
-                    }}
-                  />
-                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-400)' }}>km</span>
+                <div className="extra-sheet-chip-row">
+                  {favorites.map(fav => (
+                    <div
+                      key={fav.id}
+                      onClick={() => applyFavorite(fav)}
+                      className="extra-sheet-fav-chip"
+                    >
+                      <span className="extra-sheet-accent-icon" style={{ display: 'flex' }}>
+                        {getActivityIcon(fav.activity_type, 13)}
+                      </span>
+                      <span>{fav.title}</span>
+                      <span className="extra-sheet-fav-dur">{fav.duration_minutes}m</span>
+                      <button
+                        type="button"
+                        onClick={(e) => removeFavorite(fav.id, e)}
+                        title="Quitar favorito"
+                        className="extra-sheet-fav-remove"
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* Fecha */}
-            <div style={{
-              padding: '10px 14px',
-              borderRadius: 14,
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--card-border)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              minHeight: 62,
-            }}>
-              <div style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4, textTransform: 'uppercase' }}>
-                <Calendar size={12} style={{ color: 'var(--gold)' }} />
-                Fecha
+            <form id="extra-activity-form" onSubmit={handleSubmit} noValidate className="extra-sheet-form">
+              {/* 1. Selector de actividad */}
+              <div className="extra-sheet-block">
+                <div className="extra-sheet-label">Tipo de actividad</div>
+                <div className="extra-sheet-chip-row">
+                  {ACTIVITY_TYPES.map(act => {
+                    const selected = activityType === act.id
+                    return (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => setActivityType(act.id)}
+                        className={selected ? 'extra-sheet-act-chip extra-sheet-act-chip-active' : 'extra-sheet-act-chip'}
+                      >
+                        <span className="extra-sheet-act-icon">{getActivityIcon(act.id, 14)}</span>
+                        {act.shortLabel}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-              <input
-                type="date"
-                value={dateStr}
-                onChange={e => setDateStr(e.target.value)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--white)',
-                  fontSize: 14,
-                  fontWeight: 600,
-                  width: '100%',
-                  outline: 'none',
-                  padding: 0,
-                  fontFamily: 'inherit',
-                }}
-              />
-            </div>
-          </div>
 
-          {/* Ritmo y velocidad si hay distancia */}
-          {calcResult.speedKmh !== null && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '9px 14px',
-              borderRadius: 12,
-              background: 'var(--surface-subtle)',
-              border: '1px solid var(--card-border)',
-              fontSize: 12,
-              color: 'var(--gray-300)',
-            }}>
-              <span>Ritmo: <strong style={{ color: 'var(--gold)' }}>{formatPace(calcResult.paceMinPerKm)}</strong></span>
-              <span>Velocidad: <strong style={{ color: 'var(--white)' }}>{calcResult.speedKmh} km/h</strong></span>
-            </div>
-          )}
-
-          {/* Intensidad percibida (iOS Segmented Control) */}
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.5px', color: 'var(--gray-400)', marginBottom: 8, textTransform: 'uppercase' }}>
-              Intensidad
-            </div>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-              background: 'var(--fill)',
-              padding: 3,
-              borderRadius: 11,
-            }}>
-              {INTENSITY_LEVELS.map(lvl => {
-                const active = intensity === lvl.id
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => setIntensity(lvl.id)}
-                    style={{
-                      padding: '8px 4px',
-                      borderRadius: 8,
-                      fontSize: 12.5,
-                      fontWeight: active ? 600 : 500,
-                      background: active ? 'var(--gold)' : 'transparent',
-                      color: active ? 'var(--btn-text)' : 'var(--gray-400)',
-                      border: 'none',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {lvl.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Bloque de Calorías Quemadas */}
-          <div style={{
-            padding: '14px 16px',
-            borderRadius: 14,
-            background: 'var(--surface-subtle)',
-            border: '1px solid var(--card-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-          }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gold)', textTransform: 'uppercase' }}>
-                <Flame size={12} />
-                Calorías estimadas
+              {/* 2. Métricas protagonistas: Duración / Distancia / Ritmo */}
+              <div className="extra-sheet-metrics">
+                {metricColumns.map(col => (
+                  <div key={col.key} className="extra-sheet-metric-item">
+                    <div className="extra-sheet-metric-top">
+                      {col.input}
+                    </div>
+                    <div className="extra-sheet-metric-label">{col.label}</div>
+                  </div>
+                ))}
               </div>
-              {isManualCalories ? (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 6 }}>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10000"
-                    value={manualCalories}
-                    onChange={e => setManualCalories(e.target.value)}
-                    className="input"
-                    style={{ width: 96, height: 36, fontSize: 16, fontWeight: 700, color: 'var(--gold)', padding: '4px 10px' }}
-                  />
-                  <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>kcal (manual)</span>
+
+              {/* 3. Intensidad: mismos chips deportivos que tipo de actividad */}
+              <div className="extra-sheet-block">
+                <div className="extra-sheet-label">Intensidad</div>
+                <div className="extra-sheet-intensity-grid" role="radiogroup" aria-label="Intensidad">
+                  {INTENSITY_LEVELS.map(lvl => {
+                    const active = intensity === lvl.id
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setIntensity(lvl.id)}
+                        className={active ? 'extra-sheet-act-chip extra-sheet-act-chip-active extra-sheet-intensity-chip' : 'extra-sheet-act-chip extra-sheet-intensity-chip'}
+                      >
+                        {lvl.label}
+                      </button>
+                    )
+                  })}
                 </div>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-                  <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--white)', fontFamily: 'var(--font-display)', letterSpacing: '-0.4px' }}>
-                    ~{calcResult.calories}
-                  </span>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--gold)' }}>kcal</span>
-                  <span style={{ fontSize: 11, color: 'var(--gray-400)', marginLeft: 4 }}>
-                    ({calcResult.weightUsed} kg · MET {calcResult.met})
-                  </span>
-                </div>
-              )}
-            </div>
+              </div>
 
-            <div>
-              {isManualCalories ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsManualCalories(false)
-                    setManualCalories('')
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    background: 'var(--card-bg)',
-                    border: '1px solid var(--card-border)',
-                    borderRadius: 10,
-                    color: 'var(--gold)',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: '7px 11px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <RotateCcw size={12} /> Auto
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsManualCalories(true)
-                    setManualCalories(String(calcResult.calories || 0))
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    background: 'var(--card-bg)',
-                    border: '1px solid var(--card-border)',
-                    borderRadius: 10,
-                    color: 'var(--gray-300)',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    padding: '7px 11px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Edit3 size={12} /> Manual
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Expander para detalles opcionales */}
-          <div style={{
-            borderRadius: 14,
-            border: '1px solid var(--card-border)',
-            background: 'var(--surface-subtle)',
-            overflow: 'hidden',
-          }}>
-            <button
-              type="button"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              style={{
-                width: '100%',
-                padding: '13px 14px',
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--white)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Video size={15} style={{ color: 'var(--gold)' }} />
-                Más detalles
-                {(videoUrl || notes || title) && (
-                  <span style={{
-                    padding: '2px 7px',
-                    borderRadius: 999,
-                    fontSize: 10,
-                    fontWeight: 600,
-                    background: 'var(--gold-tint)',
-                    color: 'var(--gold)',
-                    border: '1px solid var(--gold-border)',
-                  }}>
-                    Con datos
-                  </span>
-                )}
-              </span>
-              <ChevronDown size={16} style={{ color: 'var(--gray-400)', transform: showAdvanced ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-            </button>
-
-            {showAdvanced && (
-              <div style={{
-                padding: '14px',
-                borderTop: '1px solid var(--separator)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}>
-                {/* Título opcional */}
-                <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
-                    Título personalizado (opcional)
-                  </label>
+              {/* 4. Filas editoriales separadas por líneas finas */}
+              <div className="extra-sheet-rows">
+                {/* Fecha */}
+                <div className="extra-sheet-date-row">
+                  <span className="extra-sheet-date-label">Fecha</span>
                   <input
-                    type="text"
-                    value={title}
-                    onChange={e => setTitle(e.target.value)}
-                    placeholder={`Por defecto: ${activityMeta.defaultTitle}`}
-                    className="input"
-                    style={{ width: '100%', height: 40, fontSize: 14, padding: '8px 12px' }}
+                    type="date"
+                    value={dateStr}
+                    onChange={e => setDateStr(e.target.value)}
+                    className="profile-edit-input extra-sheet-date-input"
                   />
                 </div>
 
-                {/* Enlace de vídeo opcional */}
-                <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
-                    Enlace de vídeo (YouTube)
-                  </label>
-                  <input
-                    type="url"
-                    value={videoUrl}
-                    onChange={e => setVideoUrl(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="input"
-                    style={{ width: '100%', height: 40, fontSize: 14, padding: '8px 12px' }}
-                  />
-                  {ytThumb && (
-                    <a
-                      href={videoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        marginTop: 8,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: 8,
-                        borderRadius: 10,
-                        background: 'var(--card-bg)',
-                        border: '1px solid var(--card-border)',
-                        textDecoration: 'none',
-                        color: 'var(--white)',
-                      }}
-                    >
-                      <img
-                        src={ytThumb}
-                        alt="Miniatura de YouTube"
-                        style={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 6 }}
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 600 }}>Vídeo vinculado</div>
-                        <div style={{ fontSize: 11, color: 'var(--gray-400)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {videoUrl}
-                        </div>
+                {/* Calorías estimadas */}
+                <div className="extra-sheet-calories-row">
+                  <div className="extra-sheet-calories-main">
+                    <div className="extra-sheet-calories-eyebrow">
+                      {isManualCalories ? 'Calorías' : 'Calorías estimadas'}
+                    </div>
+                    {isManualCalories ? (
+                      <div className="extra-sheet-calories-value-row">
+                        <input
+                          type="number"
+                          min="0"
+                          max="10000"
+                          value={manualCalories}
+                          onChange={e => setManualCalories(e.target.value)}
+                          className="extra-sheet-calories-input"
+                        />
+                        <span className="extra-sheet-calories-unit">kcal</span>
                       </div>
-                      <ExternalLink size={14} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                    </a>
+                    ) : (
+                      <>
+                        <div className="extra-sheet-calories-value-row">
+                          <span className="extra-sheet-calories-num">~{calcResult.calories}</span>
+                          <span className="extra-sheet-calories-unit">kcal</span>
+                        </div>
+                        <div className="extra-sheet-calories-meta">
+                          {calcResult.weightUsed} kg · MET {calcResult.met}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isManualCalories) {
+                        setIsManualCalories(false)
+                        setManualCalories('')
+                      } else {
+                        setIsManualCalories(true)
+                        setManualCalories(String(calcResult.calories || 0))
+                      }
+                    }}
+                    className={isManualCalories ? 'extra-sheet-manual-btn extra-sheet-manual-btn-active' : 'extra-sheet-manual-btn'}
+                  >
+                    {isManualCalories ? 'Auto' : 'Manual'}
+                  </button>
+                </div>
+
+                {/* Acordeón limpio: Más detalles */}
+                <div className="extra-sheet-accordion">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvanced(!showAdvanced)}
+                    className="extra-sheet-accordion-btn"
+                    aria-expanded={showAdvanced}
+                  >
+                    <span className="extra-sheet-accordion-left">
+                      <span>Más detalles</span>
+                      {(videoUrl || notes || title) && (
+                        <span className="extra-sheet-accordion-badge">Con datos</span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={1.75}
+                      className={showAdvanced ? 'extra-sheet-accordion-chevron extra-sheet-accordion-chevron-open' : 'extra-sheet-accordion-chevron'}
+                    />
+                  </button>
+
+                  {showAdvanced && (
+                    <div className="extra-sheet-accordion-panel">
+                      {/* Título opcional */}
+                      <div className="extra-sheet-field">
+                        <label className="extra-sheet-field-label">
+                          Título personalizado (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={title}
+                          onChange={e => setTitle(e.target.value)}
+                          placeholder={`Por defecto: ${activityMeta.defaultTitle}`}
+                          className="extra-sheet-input"
+                        />
+                      </div>
+
+                      {/* Enlace de vídeo opcional */}
+                      <div className="extra-sheet-field">
+                        <label className="extra-sheet-field-label">
+                          Enlace de vídeo (YouTube)
+                        </label>
+                        <input
+                          type="url"
+                          value={videoUrl}
+                          onChange={e => setVideoUrl(e.target.value)}
+                          placeholder="https://www.youtube.com/watch?v=..."
+                          className="extra-sheet-input"
+                        />
+                        {ytThumb && (
+                          <a
+                            href={videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="extra-sheet-yt-preview"
+                          >
+                            <img
+                              src={ytThumb}
+                              alt="Miniatura de YouTube"
+                              className="extra-sheet-yt-thumb"
+                            />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div className="extra-sheet-yt-title">Vídeo vinculado</div>
+                              <div className="extra-sheet-yt-url">{videoUrl}</div>
+                            </div>
+                            <ExternalLink size={14} className="extra-sheet-accent-icon" style={{ flexShrink: 0 }} />
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Notas opcionales */}
+                      <div className="extra-sheet-field">
+                        <label className="extra-sheet-field-label">
+                          Notas (opcional)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={notes}
+                          onChange={e => setNotes(e.target.value)}
+                          placeholder="Sensaciones, ruta, etc..."
+                          className="extra-sheet-input extra-sheet-textarea"
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
 
-                {/* Notas opcionales */}
-                <div>
-                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, letterSpacing: '0.4px', color: 'var(--gray-400)', marginBottom: 6, textTransform: 'uppercase' }}>
-                    Notas (opcional)
+                {/* Guardar como favorito: control limpio y directo, sin icono decorativo */}
+                {!isEditing && (
+                  <label className="extra-sheet-fav-toggle">
+                    <span className="extra-sheet-fav-text">
+                      Guardar en favoritos para repetir con 1 clic
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={saveAsFavorite}
+                      onChange={e => setSaveAsFavorite(e.target.checked)}
+                      className="extra-sheet-switch"
+                    />
                   </label>
-                  <textarea
-                    rows={2}
-                    value={notes}
-                    onChange={e => setNotes(e.target.value)}
-                    placeholder="Sensaciones, ruta, etc..."
-                    className="input"
-                    style={{ width: '100%', resize: 'none', fontSize: 14, padding: '10px 12px' }}
-                  />
-                </div>
+                )}
               </div>
-            )}
+
+              {error && (
+                <div className="extra-sheet-error">
+                  {error}
+                </div>
+              )}
+            </form>
           </div>
 
-          {/* Guardar como favorito */}
-          {!isEditing && (
-            <label style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 12.5,
-              color: 'var(--gray-300)',
-              cursor: 'pointer',
-              userSelect: 'none',
-              padding: '2px 0',
-            }}>
-              <input
-                type="checkbox"
-                checked={saveAsFavorite}
-                onChange={e => setSaveAsFavorite(e.target.checked)}
-                style={{ accentColor: 'var(--gold)', width: 16, height: 16 }}
-              />
-              <Star size={14} style={{ color: 'var(--gold)' }} />
-              Guardar en favoritos para repetir con 1 clic
-            </label>
-          )}
-
-          {error && (
-            <div style={{
-              padding: '10px 12px',
-              borderRadius: 10,
-              background: 'rgba(255, 59, 48, 0.12)',
-              border: '1px solid rgba(255, 59, 48, 0.3)',
-              color: 'var(--red)',
-              fontSize: 12.5,
-            }}>
-              {error}
-            </div>
-          )}
-
-          {/* Botones de acción */}
-          <div style={{ display: 'flex', gap: 10, marginTop: 2 }}>
+          {/* Botones de acción: acabado sobrio y deportivo con margen inferior generoso */}
+          <div className="extra-sheet-footer">
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-secondary"
-              style={{ flex: 1, height: 44, fontSize: 13.5 }}
+              className="extra-sheet-btn-cancel"
             >
               Cancelar
             </button>
             <button
               type="submit"
+              form="extra-activity-form"
               disabled={saving}
-              className="btn"
-              style={{ flex: 2, height: 44, fontSize: 13.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              className="extra-sheet-btn-primary"
             >
-              <Check size={16} />
               {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Registrar actividad'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   )
 }

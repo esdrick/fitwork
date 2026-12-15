@@ -22,57 +22,114 @@ import { useHaptic } from '@/hooks/useHaptic'
 function PageSkeleton({ onRefresh }) {
   return (
     <PullToRefresh onRefresh={onRefresh}>
-      <div className="app-container" style={{ opacity: 0.85 }}>
-        {/* Header Skeleton */}
-        <header className="app-header">
-          <div className="app-header-row">
-            <div className="app-header-brand" />
-            <div className="skeleton-box" style={{ width: 28, height: 28, borderRadius: 999 }} />
-            <div className="app-header-actions">
-              <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: 999 }} />
-              <div className="skeleton-box" style={{ width: 80, height: 28, borderRadius: 20 }} />
+      <div className="app-container nrc-mono" style={{ opacity: 0.85 }}>
+        {/* Top Bar Skeleton */}
+        <div className="nrc-top-bar" style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 0px))' }}>
+          <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: '50%' }} />
+          <div className="nrc-top-bar-actions">
+            <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: '50%' }} />
+          </div>
+        </div>
+
+        {/* Large Title Block Skeleton */}
+        <div className="nrc-large-title-block">
+          <div className="nrc-large-title-row">
+            <div>
+              <div className="skeleton-box" style={{ width: 150, height: 28, borderRadius: 6, marginTop: 10, marginBottom: 8 }} />
+              <div className="skeleton-box" style={{ width: 110, height: 15, borderRadius: 4 }} />
+            </div>
+            <div className="nrc-quick-links">
+              <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
+              <span className="nrc-quick-dot" />
+              <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
             </div>
           </div>
-        </header>
+        </div>
 
         <main className="main-container">
-          {/* Title Skeleton */}
-          <div style={{ marginBottom: 20 }}>
-            <div className="skeleton-box" style={{ width: 90, height: 12, borderRadius: 4, marginBottom: 8 }} />
-            <div className="skeleton-box" style={{ width: 200, height: 28, borderRadius: 6, marginBottom: 6 }} />
-            <div className="skeleton-box" style={{ width: 240, height: 14, borderRadius: 4 }} />
-          </div>
-
-          {/* Hero Section Skeleton (flat) */}
-          <div className="dash-section" style={{ paddingTop: 8 }}>
-            <div className="skeleton-box" style={{ width: 120, height: 14, borderRadius: 99, marginBottom: 12 }} />
-            <div className="skeleton-box" style={{ width: '70%', height: 24, borderRadius: 6, marginBottom: 10 }} />
-            <div className="skeleton-box" style={{ width: '50%', height: 14, borderRadius: 4, marginBottom: 18 }} />
-            <div className="skeleton-box" style={{ width: '100%', height: 42, borderRadius: 12 }} />
-          </div>
-
-          {/* Flat KPI Strip Skeleton */}
-          <div className="bento-kpi-grid">
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} className="bento-kpi-tile">
-                <div className="skeleton-box" style={{ width: 64, height: 12, borderRadius: 4 }} />
-                <div className="skeleton-box" style={{ width: 48, height: 22, borderRadius: 4 }} />
-                <div className="skeleton-box" style={{ width: 80, height: 10, borderRadius: 4 }} />
+          <div className="bento-stack">
+            {/* Hero Grid Skeleton: Program Card + Today State Card */}
+            <div className="bento-hero-grid">
+              <div className="nrc-program-card">
+                <div style={{ padding: 24, minHeight: 108, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+                  <div className="skeleton-box" style={{ width: 110, height: 12, borderRadius: 99 }} />
+                  <div className="skeleton-box" style={{ width: '70%', height: 26, borderRadius: 6 }} />
+                </div>
+                <div className="nrc-program-card-bottom">
+                  <div className="nrc-carousel-day-dots">
+                    {Array.from({ length: 7 }).map((_, i) => (
+                      <div key={i} className="skeleton-box" style={{ width: 24, height: 24, borderRadius: '50%' }} />
+                    ))}
+                  </div>
+                  <div className="skeleton-box" style={{ width: '60%', height: 13, borderRadius: 4 }} />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <div className="skeleton-box" style={{ flex: 1, height: 46, borderRadius: 999 }} />
+                    <div className="skeleton-box" style={{ width: 46, height: 46, borderRadius: 999 }} />
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
 
-          {/* Flat Sections Skeletons */}
-          {[1, 2].map(i => (
-            <div key={i} className={`dash-section${i === 2 ? ' no-border' : ''}`}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <div className="skeleton-box" style={{ width: 140, height: 16, borderRadius: 4 }} />
-                <div className="skeleton-box" style={{ width: 60, height: 16, borderRadius: 99 }} />
+              <div className="today-state-card">
+                <div>
+                  <div className="skeleton-box" style={{ width: 110, height: 16, borderRadius: 4, marginBottom: 14 }} />
+                  <div className="state-rings-grid">
+                    {[1, 2, 3].map(i => (
+                      <div key={i} className="state-ring-item">
+                        <div className="skeleton-box" style={{ width: 54, height: 54, borderRadius: '50%' }} />
+                        <div className="skeleton-box" style={{ width: 60, height: 12, borderRadius: 4, marginTop: 10 }} />
+                        <div className="skeleton-box" style={{ width: 44, height: 11, borderRadius: 4, marginTop: 4 }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 28 }}>
+                  <div className="skeleton-box" style={{ width: 90, height: 16, borderRadius: 4, marginBottom: 14 }} />
+                  <div className="nrc-week-strip" style={{ marginTop: 0 }}>
+                    {Array.from({ length: 7 }).map((_, i) => (
+                      <div key={i} className="nrc-week-day">
+                        <div className="skeleton-box" style={{ width: 16, height: 10, borderRadius: 2 }} />
+                        <div className="skeleton-box" style={{ width: 32, height: 32, borderRadius: '50%' }} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="skeleton-box" style={{ width: '100%', height: 42, borderRadius: 12, marginTop: 12 }} />
+                </div>
               </div>
-              <div className="skeleton-box" style={{ width: '85%', height: 14, borderRadius: 4, marginBottom: 8 }} />
-              <div className="skeleton-box" style={{ width: '65%', height: 14, borderRadius: 4 }} />
             </div>
-          ))}
+
+            {/* Metrics 2x2 Grid Skeleton */}
+            <div className="nrc-metric-grid2x2">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="nrc-metric-tile">
+                  <div className="nrc-metric-tile-head">
+                    <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
+                    <div className="skeleton-box" style={{ width: 20, height: 20, borderRadius: 4 }} />
+                  </div>
+                  <div className="skeleton-box" style={{ width: 56, height: 20, borderRadius: 4, marginTop: 10 }} />
+                  <div className="skeleton-box" style={{ width: 90, height: 12, borderRadius: 4, marginTop: 4 }} />
+                </div>
+              ))}
+            </div>
+
+            {/* Muscle Map / Records Split Grid Skeleton */}
+            <div className="dash-split-grid">
+              {[1, 2].map(i => (
+                <div key={i} className="dash-compact-card">
+                  <div className="dash-card-head">
+                    <div className="skeleton-box" style={{ width: 140, height: 16, borderRadius: 4 }} />
+                    <div className="skeleton-box" style={{ width: 84, height: 30, borderRadius: 999 }} />
+                  </div>
+                  {[1, 2, 3].map(j => (
+                    <div key={j} style={{ marginBottom: 12 }}>
+                      <div className="skeleton-box" style={{ width: '100%', height: 13, borderRadius: 4, marginBottom: 6 }} />
+                      <div className="skeleton-box" style={{ width: '100%', height: 6, borderRadius: 99 }} />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         </main>
       </div>
     </PullToRefresh>
@@ -264,7 +321,7 @@ function BottomNavBar({ currentTab, navigateTo }) {
 
   const leftTabs = [
     { id: 'dashboard', label: 'Inicio', icon: Home },
-    { id: 'workouts', label: 'Training', icon: Dumbbell },
+    { id: 'workouts', label: 'Entreno', icon: Dumbbell },
   ]
   const rightTabs = [
     { id: 'routines', label: 'Rutinas', icon: Calendar },

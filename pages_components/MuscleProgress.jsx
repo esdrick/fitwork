@@ -892,14 +892,27 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
 
           {/* Modal de Detalle de Ejercicio si se pulsa uno */}
           {viewingExercise && (
-            <ExerciseDetailModal
-              exercise={viewingExercise}
-              onClose={() => setViewingExercise(null)}
-              onAskCoach={() => {
-                setViewingExercise(null)
-                navigateTo('coach')
+            <div
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 10000,
+                background: 'var(--black)',
+                overflowY: 'auto',
+                padding: '0 16px 40px',
               }}
-            />
+            >
+              <div style={{ maxWidth: '520px', margin: '0 auto' }}>
+                <ExerciseDetailModal
+                  exercise={viewingExercise}
+                  onClose={() => setViewingExercise(null)}
+                  onAskCoach={() => {
+                    setViewingExercise(null)
+                    navigateTo('coach')
+                  }}
+                />
+              </div>
+            </div>
           )}
           </>
           )}

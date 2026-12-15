@@ -428,7 +428,7 @@ export default function Exercises({ navigateTo }) {
               zIndex: 10000,
               background: 'var(--black)',
               overflowY: 'auto',
-              padding: '16px 16px 40px',
+              padding: '0 16px 40px',
             }}
           >
             <div style={{ maxWidth: '520px', margin: '0 auto' }}>
