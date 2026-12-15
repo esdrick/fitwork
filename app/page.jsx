@@ -446,6 +446,7 @@ export default function MainPage() {
     }
     setPreviousPage(currentPage)
     setCurrentPage(page)
+    setResumeWorkoutToken(0)
     setIsWorkoutActive(false)
     setIsRoutineFormActive(false)
     setIsProfileEditActive(false)
