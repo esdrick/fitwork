@@ -61,15 +61,14 @@ function readInProgressWorkout() {
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return null
-    const entries = 'routineId' in parsed ? [parsed] : Object.values(parsed)
     const todayKey = new Date().toDateString()
-    if (!('routineId' in parsed) && parsed[todayKey]?.routineId) {
-      return parsed[todayKey]
+    if ('routineId' in parsed) {
+      const refDate = parsed.targetDate || parsed.updatedAt
+      if (refDate && new Date(refDate).toDateString() !== todayKey) return null
+      return parsed.routineId ? parsed : null
     }
-    const valid = entries.filter(p => p && p.routineId)
-    if (valid.length === 0) return null
-    valid.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime())
-    return valid[0]
+    const todayEntry = parsed[todayKey]
+    return todayEntry && todayEntry.routineId ? todayEntry : null
   } catch {
     return null
   }

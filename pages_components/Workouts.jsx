@@ -1344,20 +1344,17 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     const todayKey = new Date().toDateString()
     let target = savedProgressMap[todayKey] || null
     if (!target) {
-      const entries = Object.values(savedProgressMap || {}).filter(p => p && p.routineId)
-      if (entries.length > 0) {
-        entries.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime())
-        target = entries[0]
-      }
-    }
-    if (!target) {
       try {
         const raw = localStorage.getItem('workoutInProgress')
         if (raw) {
           const parsed = JSON.parse(raw)
           if (parsed) {
-            if ('routineId' in parsed) target = parsed
-            else target = parsed[todayKey] || Object.values(parsed).find(p => p && p.routineId) || null
+            if ('routineId' in parsed) {
+              const refDate = parsed.targetDate || parsed.updatedAt
+              if (!refDate || new Date(refDate).toDateString() === todayKey) target = parsed
+            } else {
+              target = parsed[todayKey]?.routineId ? parsed[todayKey] : null
+            }
           }
         }
       } catch {}
@@ -2491,18 +2488,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         })
       }
       const dateKey = (workoutTargetDate || new Date()).toDateString()
-      setSavedProgressMap(prev => {
-        const next = { ...prev }
-        delete next[dateKey]
-        localStorage.setItem('workoutInProgress', JSON.stringify(next))
-        return next
-      })
-      try {
-        localStorage.removeItem('fitwork_rest_timer')
-        window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
-        window.dispatchEvent(new Event('fitwork-live-session-changed'))
-      } catch {}
-      activeSessionService.remove(dateKey)
+      discardProgress(
+        { targetDate: workoutTargetDate, routineId: selectedRoutine?.id, sessionDay: activeWorkout?.session_day },
+        dateKey
+      )
+      setRestEndTime(null)
+      setIsRestActive(false)
+      setRestSecondsLeft(0)
       await loadData(false, true)
       setWorkoutSummaryModal({ isOpen: false, data: null })
       setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
@@ -2513,18 +2505,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     } catch (err) {
       if (err.queued) {
         const dateKey = (workoutTargetDate || new Date()).toDateString()
-        setSavedProgressMap(prev => {
-          const next = { ...prev }
-          delete next[dateKey]
-          localStorage.setItem('workoutInProgress', JSON.stringify(next))
-          return next
-        })
-        try {
-          localStorage.removeItem('fitwork_rest_timer')
-          window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
-          window.dispatchEvent(new Event('fitwork-live-session-changed'))
-        } catch {}
-        activeSessionService.remove(dateKey)
+        discardProgress(
+          { targetDate: workoutTargetDate, routineId: selectedRoutine?.id, sessionDay: activeWorkout?.session_day },
+          dateKey
+        )
+        setRestEndTime(null)
+        setIsRestActive(false)
+        setRestSecondsLeft(0)
         setWorkoutSummaryModal({ isOpen: false, data: null })
         setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       } else {
