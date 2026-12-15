@@ -3656,28 +3656,30 @@ input:-webkit-autofill:active {
 .nrc-metric-strip-item {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  padding: 0 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
   border-right: 1px solid var(--separator);
   min-width: 0;
+  text-align: center;
 }
-.nrc-metric-strip-item:first-child { padding-left: 0; }
-.nrc-metric-strip-item:last-child { border-right: none; padding-right: 0; }
+.nrc-metric-strip-item:last-child { border-right: none; }
 .nrc-metric-strip-top {
   display: flex;
-  align-items: baseline;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 .nrc-metric-strip-icon {
-  color: var(--gray-500);
+  color: var(--gold);
   display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
 }
 .nrc-metric-strip-value {
   font-family: var(--font);
-  font-size: clamp(24px, 6.5vw, 30px);
+  font-size: clamp(22px, 6vw, 28px);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--white);
@@ -3695,7 +3697,7 @@ input:-webkit-autofill:active {
   text-overflow: ellipsis;
   white-space: nowrap;
   width: 100%;
-  text-align: left;
+  text-align: center;
 }
 
 .nrc-coach-card {

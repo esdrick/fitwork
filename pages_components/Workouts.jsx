@@ -2323,15 +2323,16 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     return (
       <div style={{display:'flex',flexDirection:'column',gap:'20px'}}>
 
-        {/* Stats: resumen compacto estilo Nike minimalista */}
+        {/* Stats: resumen compacto centrado */}
         <div className="nrc-metric-strip">
           {[
-            { label: 'Entrenos', value: stats.totalWorkouts },
-            { label: 'Series', value: stats.totalSets },
-            { label: 'Tiempo', value: formatDuration(stats.totalDuration) },
+            { icon: <Dumbbell size={18} strokeWidth={1.8} />, label: 'Entrenos', value: stats.totalWorkouts },
+            { icon: <Flame size={18} strokeWidth={1.8} />, label: 'Series', value: stats.totalSets },
+            { icon: <Clock size={18} strokeWidth={1.8} />, label: 'Tiempo', value: formatDuration(stats.totalDuration) },
           ].map((s, i) => (
             <div key={i} className="nrc-metric-strip-item">
               <div className="nrc-metric-strip-top">
+                <span className="nrc-metric-strip-icon">{s.icon}</span>
                 <span className="nrc-metric-strip-value">{s.value}</span>
               </div>
               <div className="nrc-metric-strip-label">{s.label}</div>
