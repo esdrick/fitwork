@@ -522,7 +522,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
       } else {
         window.removeEventListener('resize', updateViewport)
       }
-      document.body.style.overflow = prevOverflow
+      document.body.style.overflow = prevOverflow === 'hidden' ? '' : prevOverflow
     }
   }, [])
 

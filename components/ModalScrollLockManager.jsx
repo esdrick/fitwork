@@ -3,6 +3,13 @@
 import { useEffect } from 'react'
 import { getBaseThemeColor, setThemeColorMeta } from '@/context/ThemeContext'
 
+const MODAL_LOCK_SELECTOR = [
+  '.modal-overlay:not([data-no-scroll-lock="true"])',
+  '.ios-glass-modal',
+  '[role="dialog"]:not([data-state="closed"]):not([data-no-scroll-lock="true"])',
+  '[aria-modal="true"]:not([data-state="closed"]):not([data-no-scroll-lock="true"])',
+].join(', ')
+
 const BACKDROP_OVERLAY_SELECTOR = [
   '[data-vaul-overlay]:not([data-state="closed"])',
   '.modal-overlay',
@@ -40,26 +47,54 @@ export default function ModalScrollLockManager() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
 
     let isLocked = false
-    let prevOverflow = ''
-    let prevTouchAction = ''
+
+    const unlockBodyScroll = () => {
+      document.body.classList.remove('modal-open')
+      // Do not clobber fullscreen CoachChatPage's own viewport lock while it's mounted
+      const isCoachOpen = Boolean(document.querySelector('.coach-shell'))
+      if (!isCoachOpen) {
+        if (document.body.style.overflow === 'hidden') {
+          document.body.style.overflow = ''
+        }
+        if (document.documentElement.style.overflow === 'hidden') {
+          document.documentElement.style.overflow = ''
+        }
+        if (document.documentElement.style.overscrollBehavior === 'none') {
+          document.documentElement.style.overscrollBehavior = ''
+        }
+        if (document.body.style.position === 'fixed') {
+          const topVal = parseInt(document.body.style.top || '0', 10)
+          document.body.style.position = ''
+          document.body.style.top = ''
+          document.body.style.left = ''
+          document.body.style.right = ''
+          document.body.style.width = ''
+          if (Number.isFinite(topVal) && topVal < 0) {
+            window.scrollTo(0, Math.abs(topVal))
+          }
+        }
+      }
+      if (document.body.style.touchAction === 'none') {
+        document.body.style.touchAction = ''
+      }
+      if (document.body.style.pointerEvents === 'none') {
+        document.body.style.pointerEvents = ''
+      }
+    }
 
     const updateState = () => {
-      const modalElements = document.querySelectorAll(
-        '.modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"]'
-      )
+      const modalElements = document.querySelectorAll(MODAL_LOCK_SELECTOR)
       const hasOpenModal = modalElements.length > 0
 
       if (hasOpenModal && !isLocked) {
         isLocked = true
-        prevOverflow = document.body.style.overflow
-        prevTouchAction = document.body.style.touchAction
         document.body.classList.add('modal-open')
         document.body.style.overflow = 'hidden'
-      } else if (!hasOpenModal && isLocked) {
-        isLocked = false
-        document.body.classList.remove('modal-open')
-        document.body.style.overflow = prevOverflow || ''
-        document.body.style.touchAction = prevTouchAction || ''
+      } else if (!hasOpenModal) {
+        if (isLocked || document.body.classList.contains('modal-open') || document.body.style.overflow === 'hidden' || document.body.style.position === 'fixed' || document.body.style.pointerEvents === 'none') {
+          isLocked = false
+          unlockBodyScroll()
+        }
       }
 
       const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark'

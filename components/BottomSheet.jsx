@@ -30,14 +30,14 @@ export default function BottomSheet({ isOpen, onClose, title, children }) {
     body.style.overflow = 'hidden'
 
     return () => {
-      html.style.overflow = prevHtmlOverflow
-      html.style.overscrollBehavior = prevHtmlOverscroll
-      body.style.position = prevBodyPosition
-      body.style.top = prevBodyTop
-      body.style.left = prevBodyLeft
-      body.style.right = prevBodyRight
-      body.style.width = prevBodyWidth
-      body.style.overflow = prevBodyOverflow
+      html.style.overflow = prevHtmlOverflow === 'hidden' ? '' : prevHtmlOverflow
+      html.style.overscrollBehavior = prevHtmlOverscroll === 'none' ? '' : prevHtmlOverscroll
+      body.style.position = prevBodyPosition === 'fixed' ? '' : prevBodyPosition
+      body.style.top = prevBodyPosition === 'fixed' ? '' : prevBodyTop
+      body.style.left = prevBodyPosition === 'fixed' ? '' : prevBodyLeft
+      body.style.right = prevBodyPosition === 'fixed' ? '' : prevBodyRight
+      body.style.width = prevBodyPosition === 'fixed' ? '' : prevBodyWidth
+      body.style.overflow = prevBodyOverflow === 'hidden' ? '' : prevBodyOverflow
       window.scrollTo(0, scrollY)
     }
   }, [isOpen])

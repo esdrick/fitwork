@@ -26,7 +26,7 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
       // Ignore if a modal/sheet is open anywhere
       if (
         document.body.classList.contains('modal-open') ||
-        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"]')
+        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"]:not([data-state="closed"]), [aria-modal="true"]:not([data-state="closed"])')
       ) {
         isPulling.current = false
         return
@@ -54,7 +54,7 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
 
       if (
         document.body.classList.contains('modal-open') ||
-        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"], [aria-modal="true"]')
+        document.querySelector('.modal-overlay, .ios-glass-modal, [role="dialog"]:not([data-state="closed"]), [aria-modal="true"]:not([data-state="closed"])')
       ) {
         isPulling.current = false
         pullDistRef.current = 0

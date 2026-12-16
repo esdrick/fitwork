@@ -2168,6 +2168,7 @@ body.modal-open {
   width: calc(100% - 24px);
   max-width: 520px;
   box-sizing: border-box;
+  touch-action: pan-y;
   background: #141416;
   border: 1px solid #2C2C2E;
   border-radius: 20px;
