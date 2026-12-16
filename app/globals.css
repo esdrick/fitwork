@@ -3078,9 +3078,7 @@ input:-webkit-autofill:active {
 .nrc-top-bar.is-compact {
   padding-top: max(8px, env(safe-area-inset-top, 0px));
   padding-bottom: 8px;
-  background: color-mix(in srgb, var(--black) 84%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  background: var(--black);
   border-bottom-color: var(--separator);
 }
 .nrc-top-bar.is-compact .nrc-avatar,
@@ -3168,9 +3166,7 @@ input:-webkit-autofill:active {
 .active-session-topbar.is-compact {
   padding-top: max(8px, calc(env(safe-area-inset-top, 0px) + 4px));
   padding-bottom: 10px;
-  background: color-mix(in srgb, var(--black) 86%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
+  background: var(--header-bg);
 }
 .active-session-topbar-row {
   display: flex;
@@ -5211,10 +5207,25 @@ input:-webkit-autofill:active {
     transform: translateX(2px);
   }
 }
+.session-sheet-day-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .session-sheet-day-name {
   font-size: 15px;
   font-weight: 600;
   color: var(--white);
+}
+.session-sheet-day-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green);
+  letter-spacing: 0.01em;
 }
 .session-sheet-day-right {
   display: inline-flex;

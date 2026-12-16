@@ -7,11 +7,12 @@ const ThemeContext = createContext()
 // Exact background hex matching globals.css --black and --header-bg
 const THEME_COLORS = { light: '#FFFFFF', dark: '#000000' }
 
-function applyThemeMeta(themeName) {
-  if (typeof document === 'undefined') return
+let lastAppliedMetaColor = null
 
-  const isDark = themeName === 'dark'
-  const color = isDark ? THEME_COLORS.dark : THEME_COLORS.light
+export function setThemeColorMeta(color) {
+  if (typeof document === 'undefined' || !color) return
+  if (lastAppliedMetaColor === color) return
+  lastAppliedMetaColor = color
 
   // 1. Remove all existing theme-color meta tags so iOS WebKit fully re-evaluates
   document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove())
@@ -35,6 +36,21 @@ function applyThemeMeta(themeName) {
   metaDark.media = '(prefers-color-scheme: dark)'
   metaDark.content = color
   document.head.appendChild(metaDark)
+}
+
+export function getBaseThemeColor(themeName) {
+  return themeName === 'dark' ? THEME_COLORS.dark : THEME_COLORS.light
+}
+
+function applyThemeMeta(themeName) {
+  if (typeof document === 'undefined') return
+
+  const isDark = themeName === 'dark'
+  const color = getBaseThemeColor(themeName)
+
+  // Force re-apply on explicit theme change
+  lastAppliedMetaColor = null
+  setThemeColorMeta(color)
 
   // 5. Set color-scheme on root element
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'

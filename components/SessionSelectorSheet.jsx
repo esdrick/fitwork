@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Drawer } from 'vaul'
-import { X, ChevronRight } from 'lucide-react'
+import { X, ChevronRight, Check } from 'lucide-react'
 
 // `isOpen` goes false the instant the parent closes the sheet, but vaul needs
 // a render or two with the old content still in place to play its slide-down
@@ -27,10 +27,27 @@ export default function SessionSelectorSheet({
   const display = isOpen ? data : cached
   if (!display) return null
 
-  const { routine, pendingSessions, todayDayName, todayEx, isTodayRest } = display
-  const todayMuscles = !isTodayRest ? getMuscleGroups(todayEx) : []
+  const {
+    routine,
+    pendingSessions,
+    todayDayName,
+    todayEx,
+    isTodayRest,
+    isTodayCompleted = false,
+    completedSessionDays = [],
+  } = display
+  const completedSet = new Set(completedSessionDays)
+  const showTodayPriority = !isTodayRest && !isTodayCompleted
+  const todayMuscles = showTodayPriority ? getMuscleGroups(todayEx) : []
   const routineDays = (daysOfWeek || []).filter(d => (routine?.schedule?.[d.value] || []).length > 0)
-  const hasPrioritySessions = (pendingSessions?.length > 0) || !isTodayRest
+  const hasPrioritySessions = (pendingSessions?.length > 0) || showTodayPriority
+  const subtitle = isTodayRest
+    ? 'Hoy es día de descanso. Puedes adelantar o recuperar una sesión.'
+    : isTodayCompleted
+      ? (pendingSessions?.length > 0
+          ? 'Ya realizaste la sesión de hoy antes esta semana. Tienes sesiones pendientes por recuperar.'
+          : 'Ya realizaste la sesión programada para hoy esta semana. Puedes adelantar o repetir otra.')
+      : 'Tienes sesiones anteriores pendientes. ¿Cuál deseas realizar hoy?'
 
   return (
     <Drawer.Root open={isOpen} onOpenChange={(next) => { if (!next) onClose?.() }} container={container}>
@@ -47,9 +64,7 @@ export default function SessionSelectorSheet({
           <div className="session-sheet-header">
             <Drawer.Title className="session-sheet-title">Seleccionar sesión</Drawer.Title>
             <Drawer.Description className="session-sheet-subtitle">
-              {isTodayRest
-                ? 'Hoy es día de descanso. Puedes adelantar o recuperar una sesión.'
-                : 'Tienes sesiones anteriores pendientes. ¿Cuál deseas realizar hoy?'}
+              {subtitle}
             </Drawer.Description>
           </div>
 
@@ -90,7 +105,7 @@ export default function SessionSelectorSheet({
                   )
                 })}
 
-                {!isTodayRest && (
+                {showTodayPriority && (
                   <button
                     type="button"
                     className="session-sheet-row"
@@ -124,6 +139,7 @@ export default function SessionSelectorSheet({
                 <div className="session-sheet-day-list">
                   {routineDays.map(d => {
                     const exs = routine?.schedule?.[d.value] || []
+                    const isDone = completedSet.has(d.value)
                     return (
                       <button
                         key={d.value}
@@ -131,7 +147,15 @@ export default function SessionSelectorSheet({
                         className="session-sheet-day-row"
                         onClick={() => onSelectSession(d.value)}
                       >
-                        <span className="session-sheet-day-name">{d.label}</span>
+                        <span className="session-sheet-day-left">
+                          <span className="session-sheet-day-name">{d.label}</span>
+                          {isDone && (
+                            <span className="session-sheet-day-done">
+                              <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                              Lista
+                            </span>
+                          )}
+                        </span>
                         <span className="session-sheet-day-right">
                           <span className="session-sheet-day-count">
                             {exs.length} {exs.length === 1 ? 'ejercicio' : 'ejercicios'}

@@ -408,7 +408,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     pendingSessions: [],
     todayDayName: '',
     todayEx: [],
-    isTodayRest: false
+    isTodayRest: false,
+    isTodayCompleted: false,
+    completedSessionDays: []
   })
   const [deleteConfirmModal, setDeleteConfirmModal] = useState({
     isOpen: false,
@@ -1207,16 +1209,28 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     const todayDayName = getDayOfWeek(new Date())
     const todayEx = routine.schedule?.[todayDayName] || []
     const isTodayRest = todayEx.length === 0
-    const pendingSessions = getPendingSessionsForToday(routine)
+    const queue = getWeeklyRoutineQueue(routine, getCurrentWeekWorkouts(), 0)
+    const completedSessionDays = Array.from(queue.completedSessionDays || [])
+    const isTodayCompleted = queue.completedSessionDays?.has(todayDayName) || false
+    const pendingSessions = queue.queuedSessions.map(qs => ({
+      date: qs.date,
+      dayName: qs.dayName,
+      label: qs.label,
+      exercises: qs.plannedExercises,
+      count: qs.exerciseCount,
+      muscleGroups: getMuscleGroups(qs.plannedExercises)
+    }))
 
-    if (pendingSessions.length > 0 || isTodayRest) {
+    if (pendingSessions.length > 0 || isTodayRest || isTodayCompleted) {
       setSessionSelectorModal({
         isOpen: true,
         routine,
         pendingSessions,
         todayDayName,
         todayEx,
-        isTodayRest
+        isTodayRest,
+        isTodayCompleted,
+        completedSessionDays
       })
       return
     }
@@ -5740,9 +5754,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           isOpen={sessionSelectorModal.isOpen}
           data={sessionSelectorModal}
           container={monoRoot}
-          onClose={() => setSessionSelectorModal({ isOpen: false, routine: null, pendingSessions: [], todayDayName: '', todayEx: [], isTodayRest: false })}
+          onClose={() => setSessionSelectorModal({ isOpen: false, routine: null, pendingSessions: [], todayDayName: '', todayEx: [], isTodayRest: false, isTodayCompleted: false, completedSessionDays: [] })}
           onSelectSession={(dayName) => {
-            setSessionSelectorModal({ isOpen: false, routine: null, pendingSessions: [], todayDayName: '', todayEx: [], isTodayRest: false })
+            setSessionSelectorModal({ isOpen: false, routine: null, pendingSessions: [], todayDayName: '', todayEx: [], isTodayRest: false, isTodayCompleted: false, completedSessionDays: [] })
             startWorkout(sessionSelectorModal.routine, new Date(), dayName)
           }}
           getMuscleGroups={getMuscleGroups}

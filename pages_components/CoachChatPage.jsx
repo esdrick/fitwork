@@ -758,8 +758,6 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           display: flex; align-items: center; gap: 10px;
           padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
           background: var(--header-bg);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
           flex-shrink: 0;
           z-index: 10;
         }
