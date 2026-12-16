@@ -2937,7 +2937,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     {workouts.map(w => {
                       const extra = isExtraWorkout(w)
                       const kcal = getWorkoutCalories(w, userWeightKg)
-                      const dayLabel = getDayLabel(getDayOfWeek(new Date(w.date)))
                       const sessionLabel = extra
                         ? getWorkoutDisplayTitle(w, routines)
                         : (exMuscleGroups(w.exercises).join(', ') || getWorkoutDisplayTitle(w, routines))
@@ -2961,7 +2960,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                               <span className="hist-badge-label">{badgeLabel}</span>
                             </div>
                             <div className="hist-info">
-                              <div className="hist-title">{dayLabel} · {sessionLabel}</div>
+                              <div className="hist-title">{sessionLabel}</div>
                               <div className="hist-meta">{metaParts.join(' · ')}</div>
                               <div className="hist-date">{cap(formatDate(w.date))}</div>
                             </div>
@@ -2981,8 +2980,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           const missedDateKey = missed.date.toDateString()
                           const missedProgress = savedProgressMap[missedDateKey]
                           const hasSavedForDay = !!missedProgress
-                          const dayLabel = getDayLabel(missed.dayName)
-                          const sessionLabel = exMuscleGroups(missed.plannedExercises).join(', ') || missed.routine?.name || ''
+                          const sessionLabel = exMuscleGroups(missed.plannedExercises).join(', ') || missed.routine?.name || getDayLabel(missed.dayName)
                           return (
                             <SwipeableSetRow
                               key={missedDateKey || i}
@@ -3001,7 +2999,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                 </div>
                                 <div className="hist-info">
                                   <div className="hist-title">
-                                    <span>{dayLabel}{sessionLabel ? ` · ${sessionLabel}` : ''}</span>
+                                    <span>{sessionLabel}</span>
                                     {hasSavedForDay && <span className="hist-tag">EN PROCESO</span>}
                                   </div>
                                   <div className="hist-meta">{missed.count} ejercicios planificados</div>
@@ -3028,7 +3026,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           </div>
                           <div className="hist-info">
                             <div className="hist-title">
-                              <span>{displacedToday.label}</span>
+                              <span>{exMuscleGroups(displacedToday.plannedExercises).join(', ') || activeRoutine?.name || displacedToday.label}</span>
                               <span className="hist-tag">EN COLA</span>
                             </div>
                             <div className="hist-meta">{displacedToday.exerciseCount} ejercicios planificados</div>

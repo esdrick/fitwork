@@ -321,6 +321,19 @@ export default function WeeklySummary({
     return getExerciseCatalogEntry(id, embeddedEx)?.name || 'Ejercicio'
   }
 
+  const getWorkoutMuscleGroups = (exList) => {
+    if (!exList?.length) return []
+    const seen = new Set()
+    exList.forEach((we) => {
+      const cat = getExerciseCatalogEntry(we.exercise_id, we.exercise)
+      const mg = cat?.muscle_group
+      if (mg) seen.add(mg)
+    })
+    return [...seen]
+  }
+
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
+
   const backTarget =
     previousPage && previousPage !== 'weekly_summary' && previousPage !== 'coach'
       ? previousPage
@@ -483,9 +496,9 @@ export default function WeeklySummary({
                 </div>
               </div>
 
-              {/* Sesiones registradas: filas nativas .workout-row sin card envolvente */}
+              {/* Sesiones registradas: mismo formato que Historial semanal en Entrenos */}
               <div className="dash-section no-border" style={{ padding: '18px 0 0' }}>
-                <div className="dash-card-head" style={{ marginBottom: 8 }}>
+                <div className="dash-card-head" style={{ marginBottom: 12 }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <Calendar size={15} />
                     <span>Sesiones registradas ({weekWorkouts.length})</span>
@@ -501,7 +514,7 @@ export default function WeeklySummary({
                     </p>
                   </div>
                 ) : (
-                  <div>
+                  <div className="hist-rows">
                     {weekWorkouts.map((w) => {
                       const extra = isExtraWorkout(w)
                       const kcal = getWorkoutCalories(w, userWeightKg)
@@ -515,52 +528,42 @@ export default function WeeklySummary({
                       const speedStr = dist > 0 && mins > 0 && w.activity_type === 'cycling'
                         ? `${Math.round((dist / (mins / 60)) * 10) / 10} km/h`
                         : null
+                      const sessionLabel = extra
+                        ? getWorkoutDisplayTitle(w, routines)
+                        : (getWorkoutMuscleGroups(wExList).join(', ') || getWorkoutDisplayTitle(w, routines))
+                      const metaParts = [`${mins} min`]
+                      if (dist > 0) metaParts.push(`${dist} km`)
+                      if (paceStr) metaParts.push(paceStr)
+                      else if (speedStr) metaParts.push(speedStr)
+                      if (kcal > 0) metaParts.push(`${kcal} kcal`)
+                      const badgeVal = extra ? (kcal > 0 ? kcal : mins) : (w.total_sets || 0)
+                      const badgeLabel = extra ? (kcal > 0 ? 'KCAL' : 'MIN') : 'SERIES'
 
                       return (
-                        <div key={w.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
+                        <div key={w.id}>
                           <div
-                            className="workout-row"
-                            onClick={() => setExpandedWorkoutId(isExpanded ? null : w.id)}
-                            style={{ borderBottom: 'none', padding: '12px 0' }}
+                            className="hist-row"
+                            onClick={() => wExList.length > 0 && setExpandedWorkoutId(isExpanded ? null : w.id)}
+                            style={{ cursor: wExList.length > 0 ? 'pointer' : 'default' }}
                           >
-                            <div className="workout-icon" style={extra ? { color: 'var(--gold)' } : undefined}>
-                              {extra ? getActivityIcon(w.activity_type, 18) : <Trophy size={17} />}
+                            <div className="hist-badge done">
+                              <span className="hist-badge-num">{badgeVal}</span>
+                              <span className="hist-badge-label">{badgeLabel}</span>
                             </div>
-                            <div className="workout-info" style={{ minWidth: 0 }}>
-                              <div className="exercise-row-name">
-                                {getWorkoutDisplayTitle(w, routines)}
-                              </div>
-                              <div className="workout-meta">
-                                {formatDate(w.date)} · {formatDuration(w.duration_minutes)}
-                                {dist > 0 ? ` · ${dist} km` : ''}
-                                {paceStr ? ` · ${paceStr}` : speedStr ? ` · ${speedStr}` : ''}
-                                {kcal > 0 ? ` · 🔥 ${kcal} kcal` : ''}
-                              </div>
+                            <div className="hist-info">
+                              <div className="hist-title">{sessionLabel}</div>
+                              <div className="hist-meta">{metaParts.join(' · ')}</div>
+                              <div className="hist-date">{cap(formatDate(w.date))}</div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                              <div className="exercise-row-stats" style={{ marginRight: 0 }}>
-                                {extra ? (
-                                  <>
-                                    <div className="workout-sets" style={{ color: 'var(--gold)' }}>{kcal > 0 ? `${kcal}` : '--'}</div>
-                                    <div className="workout-excount">kcal</div>
-                                  </>
-                                ) : (
-                                  <>
-                                    <div className="workout-sets">{w.total_sets || 0}</div>
-                                    <div className="workout-excount">{w.exercise_count || 0} ejerc.</div>
-                                  </>
-                                )}
-                              </div>
-                              {wExList.length > 0 && (
-                                isExpanded
-                                  ? <ChevronUp size={15} style={{ color: 'var(--gray-500)' }} />
-                                  : <ChevronDown size={15} style={{ color: 'var(--gray-500)' }} />
-                              )}
-                            </div>
+                            {wExList.length > 0 && (
+                              isExpanded
+                                ? <ChevronUp size={16} className="hist-chevron" />
+                                : <ChevronDown size={16} className="hist-chevron" />
+                            )}
                           </div>
 
                           {isExpanded && wExList.length > 0 && (
-                            <div style={{ padding: '0 0 12px 52px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                            <div style={{ padding: '0 0 12px 62px', display: 'flex', flexDirection: 'column', gap: 5 }}>
                               {wExList.map((we, idx) => {
                                 const sets = we.sets || we.workout_sets || []
                                 const catEx = getExerciseCatalogEntry(we.exercise_id, we.exercise)

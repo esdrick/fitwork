@@ -55,6 +55,16 @@ const PILLAR_ICONS = {
 
 const PILLAR_RADAR_SCORE = { up: 100, stable: 62, down: 28 }
 
+const DAY_ABBR = {
+  monday: 'L',
+  tuesday: 'M',
+  wednesday: 'X',
+  thursday: 'J',
+  friday: 'V',
+  saturday: 'S',
+  sunday: 'D',
+}
+
 function ScoreRing({ score = 0, color = 'var(--gold)', size = 58, strokeWidth = 5 }) {
   const safeVal = Math.max(0, Math.min(100, Number(score) || 0))
   const r = (size - strokeWidth * 2) / 2
@@ -229,48 +239,53 @@ export default function WeeklySummaryCard({
           </div>
         </div>
 
-        {/* Tira nativa .calendar-grid idéntica a Dashboard */}
-        <div className="calendar-grid">
+        {/* Tira semanal estilo Nutrición / Dashboard (.nrc-week-strip) */}
+        <div className="nrc-week-strip" style={{ marginTop: 4, marginBottom: 4 }}>
           {dayBreakdown.map((d) => {
             const isCompleted = d.status === 'completed'
             const isMissed = d.status === 'missed'
             const isOverdue = d.status === 'overdue'
             const isPlannedPending = d.status === 'today_pending' || d.status === 'upcoming'
             const isExtra = d.status === 'extra'
+            const showExtraDot = isExtra || (d.hasExtra && !isExtra)
+            const showPlannedDot = isPlannedPending || isOverdue
+            const hasAnyDot = isCompleted || showExtraDot || showPlannedDot || isMissed
             const dayNum = d.date ? new Date(d.date).getDate() : ''
 
             return (
               <div
                 key={d.dayName}
-                className={`calendar-day ${d.isToday ? 'today' : ''}`}
-                style={
-                  isMissed
-                    ? { borderColor: 'rgba(255, 69, 58, 0.35)' }
-                    : isCompleted
-                      ? { borderColor: 'rgba(48, 209, 88, 0.35)' }
-                      : isExtra
-                        ? { borderColor: 'rgba(212, 175, 55, 0.38)' }
-                        : undefined
-                }
+                className={`nrc-week-day${d.isToday ? ' is-today' : ''}`}
+                style={{ cursor: 'default' }}
               >
-                <p className="calendar-day-label">{d.label.substring(0, 2)}</p>
-                <p className="calendar-day-number">{dayNum}</p>
-                <div className="calendar-dots">
-                  {isCompleted && <div className="calendar-dot workout" />}
-                  {(isExtra || (d.hasExtra && !isExtra)) && (
-                    <div
-                      className="calendar-dot"
-                      style={{ background: 'var(--gold)' }}
+                <span className="nrc-week-day-letter">
+                  {DAY_ABBR[d.dayName] || d.label.substring(0, 1)}
+                </span>
+                <span className="nrc-week-day-num">{dayNum}</span>
+                <span className="nrc-week-day-dots">
+                  {isCompleted && (
+                    <span
+                      className="nrc-week-day-dot"
+                      style={{ opacity: 1, background: 'var(--green)' }}
                     />
                   )}
-                  {(isPlannedPending || isOverdue) && <div className="calendar-dot pending" />}
+                  {showExtraDot && (
+                    <span
+                      className="nrc-week-day-dot"
+                      style={{ opacity: 1, background: 'var(--gold)' }}
+                    />
+                  )}
+                  {showPlannedDot && (
+                    <span className="nrc-week-day-dot is-workout-pending" />
+                  )}
                   {isMissed && (
-                    <div
-                      className="calendar-dot"
-                      style={{ background: 'var(--red)' }}
+                    <span
+                      className="nrc-week-day-dot"
+                      style={{ opacity: 1, background: 'var(--red)' }}
                     />
                   )}
-                </div>
+                  {!hasAnyDot && <span className="nrc-week-day-dot" />}
+                </span>
               </div>
             )
           })}
