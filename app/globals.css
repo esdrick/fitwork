@@ -9552,17 +9552,21 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 }
 
 .fitness-active-theme .footer-actions .btn-secondary,
-[data-theme="light"] .fitness-active-theme .footer-actions .btn-secondary {
-  background: rgba(24, 32, 10, 0.72) !important;
+.fitness-active-theme .footer-actions .nrc-pill-btn.secondary,
+[data-theme="light"] .fitness-active-theme .footer-actions .btn-secondary,
+[data-theme="light"] .fitness-active-theme .footer-actions .nrc-pill-btn.secondary {
+  background: rgba(24, 34, 8, 0.72) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
   backdrop-filter: blur(24px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   color: #FFFFFF !important;
   box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.55) !important;
 }
 
 .fitness-active-theme .footer-actions .btn:not(.btn-secondary),
-[data-theme="light"] .fitness-active-theme .footer-actions .btn:not(.btn-secondary) {
+.fitness-active-theme .footer-actions .nrc-pill-btn:not(.secondary),
+[data-theme="light"] .fitness-active-theme .footer-actions .btn:not(.btn-secondary),
+[data-theme="light"] .fitness-active-theme .footer-actions .nrc-pill-btn:not(.secondary) {
   box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.50) !important;
 }
 
@@ -10353,23 +10357,23 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* iOS PWA Edge-to-Edge Blurred Top Bar (extends behind status bar via safe-area-inset-top) */
+/* Solid Sticky Top Bar (matches iOS status bar cleanly with zero blur seam) */
 .nrc-top-bar,
 .app-header {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: 0 !important;
   padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
-  background: rgba(0, 0, 0, 0.68) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
-  backdrop-filter: blur(28px) saturate(200%) !important;
+  background: #000000 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 [data-theme="light"] .nrc-top-bar,
 [data-theme="light"] .app-header {
-  background: rgba(242, 242, 247, 0.72) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
-  backdrop-filter: blur(28px) saturate(200%) !important;
+  background: #F2F2F7 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .nrc-top-bar .nrc-sticky-title {
