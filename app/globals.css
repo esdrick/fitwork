@@ -9605,6 +9605,97 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   background: rgba(181, 255, 0, 0.16) !important;
 }
 
+/* iOS Live Activity Minimalist Rest Timer Pill */
+.ios-rest-timer-bar.ios-live-timer-pill,
+[data-theme="light"] .ios-rest-timer-bar.ios-live-timer-pill,
+.fitness-active-theme .ios-rest-timer-bar.ios-live-timer-pill {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 12px 18px 12px 14px !important;
+  border-radius: 32px !important;
+  background: rgba(12, 16, 5, 0.94) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+  backdrop-filter: blur(26px) saturate(190%) !important;
+  border: 1px solid rgba(181, 255, 0, 0.16) !important;
+  box-shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.65) !important;
+  overflow: hidden;
+}
+
+.ios-live-timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ios-live-timer-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms var(--spring-css), opacity 140ms ease;
+}
+
+.ios-live-timer-circle:active {
+  transform: scale(0.90);
+}
+
+.ios-live-timer-circle.is-accent {
+  background: rgba(181, 255, 0, 0.18);
+  color: var(--fitness-lime);
+}
+
+.ios-live-timer-circle.is-close {
+  background: rgba(255, 255, 255, 0.13);
+  color: #FFFFFF;
+}
+
+.ios-live-timer-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ios-live-timer-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(181, 255, 0, 0.85);
+  letter-spacing: -0.01em;
+}
+
+.ios-live-timer-digits {
+  font-size: 38px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fitness-lime);
+}
+
+.ios-live-timer-hairline {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 2px;
+  background: rgba(181, 255, 0, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ios-live-timer-hairline-fill {
+  height: 100%;
+  transition: width 1s linear, background-color 0.25s ease;
+}
+
 /* Remove remaining outlines on outer Workouts cards (.nrc-live-card, .nrc-program-card, .nrc-plan-card) */
 [data-theme="dark"] .nrc-live-card,
 [data-theme="dark"] .nrc-program-card:not(.nrc-hero-cover),

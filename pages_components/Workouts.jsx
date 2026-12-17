@@ -457,6 +457,18 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
 
   const { theme, toggleTheme } = useTheme()
 
+  // Auto-scroll directly to the current active set when entering/resuming an active workout
+  useEffect(() => {
+    if (view !== 'active') return
+    const timer = setTimeout(() => {
+      const target = document.querySelector('.set-active-band')
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }
+    }, 220)
+    return () => clearTimeout(timer)
+  }, [view, autoResumeToken])
+
   // Apple Fitness dark mode for the active workout session (even when app is in Apple Salud light mode)
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -5450,173 +5462,60 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         )}
 
-        {/* Floating Rest Countdown Bar (iOS Style) */}
+        {/* Floating Rest Countdown Bar (iOS Live Activity Minimalist Pill) */}
         {(isRestActive || restSecondsLeft > 0) && (
-          <div className="ios-rest-timer-bar">
-            {/* Top Row: Minimalist eyebrow + close */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
-                {restInfo?.isBetweenExercises ? (
-                  <span className="ios-rest-badge between">
-                    <CheckCircle2 size={12} /> Ejercicio completado
-                  </span>
-                ) : (
-                  <>
-                    <span className="ios-rest-badge">
-                      <span style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        background: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--gold)',
-                        flexShrink: 0,
-                      }} />
-                      Descanso {restInfo?.setNumber ? `· ${restInfo.setNumber}/${restInfo.totalSets}` : ''}
-                    </span>
-                    <span style={{ color: 'var(--gray-600)', fontSize: 11 }}>·</span>
-                    <span style={{
-                      fontSize: '12.5px',
-                      fontWeight: 600,
-                      color: 'var(--white)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
-                    }}>
-                      {restInfo?.exerciseName || 'En curso'}
-                    </span>
-                  </>
-                )}
-              </div>
-
+          <div className="ios-rest-timer-bar ios-live-timer-pill">
+            <div className="ios-live-timer-controls">
               <button
                 type="button"
-                className="ios-rest-close-btn"
-                onClick={() => {
-                  restSyncReadyRef.current = true
-                  setIsRestActive(false)
-                  setRestSecondsLeft(0)
-                  setRestEndTime(null)
-                }}
-                aria-label="Cerrar reloj"
-                title="Cerrar reloj"
-              >
-                <X size={14} strokeWidth={2.2} />
-              </button>
-            </div>
-
-            {restInfo?.isBetweenExercises && restInfo?.nextExerciseName && (
-              <div style={{
-                fontSize: '13.5px',
-                fontWeight: 600,
-                color: 'var(--white)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}>
-                <span style={{ color: 'var(--gray-500)', fontWeight: 500 }}>Siguiente: </span>
-                {restInfo.nextExerciseName}
-              </div>
-            )}
-
-            {/* Middle Row: Razor-thin progress + crisp tabular countdown */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px' }}>
-              <div style={{ flex: 1, height: '3px', background: 'var(--card-border)', borderRadius: '999px', overflow: 'hidden' }}>
-                <div style={{
-                  height: '100%',
-                  width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
-                  background: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--gold)',
-                  borderRadius: '999px',
-                  transition: 'width 1s linear, background 0.3s ease'
-                }} />
-              </div>
-              <div style={{
-                fontFamily: 'var(--font)',
-                fontSize: '34px',
-                fontWeight: 700,
-                lineHeight: 1,
-                color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--white)',
-                fontVariantNumeric: 'tabular-nums',
-                letterSpacing: '-0.04em',
-                flexShrink: 0
-              }}>
-                {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
-              </div>
-            </div>
-
-            {/* Bottom Row: Sleek Pill Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                className="ios-rest-btn"
-                onClick={() => {
-                  restSyncReadyRef.current = true
-                  const next = Math.max(0, restSecondsLeft - 15)
-                  setRestSecondsLeft(next)
-                  if (next <= 0) {
-                    setIsRestActive(false)
-                    setRestEndTime(null)
-                  } else if (isRestActive) {
-                    setRestEndTime(Date.now() + next * 1000)
-                  }
-                  if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
-                    const nextTarget = Math.max(15, (totalRestSeconds || 60) - 15)
-                    setTotalRestSeconds(nextTarget)
-                    saveExercisePref(restInfo.exerciseRef, { restSeconds: nextTarget })
-                  }
-                }}
-              >
-                -15s
-              </button>
-              <button
-                type="button"
-                className="ios-rest-btn"
-                onClick={() => {
-                  restSyncReadyRef.current = true
-                  const next = restSecondsLeft + 30
-                  setRestSecondsLeft(next)
-                  if (isRestActive) {
-                    setRestEndTime(Date.now() + next * 1000)
-                  }
-                  if (!restInfo?.isBetweenExercises && !restInfo?.isWarmupRest && restInfo?.exerciseRef) {
-                    const nextTarget = Math.min(360, (totalRestSeconds || 60) + 30)
-                    setTotalRestSeconds(nextTarget)
-                    saveExercisePref(restInfo.exerciseRef, { restSeconds: nextTarget })
-                  }
-                }}
-              >
-                +30s
-              </button>
-              <button
-                type="button"
-                className={`ios-rest-btn${!isRestActive ? ' active' : ''}`}
+                className="ios-live-timer-circle is-accent"
                 onClick={() => {
                   restSyncReadyRef.current = true
                   const nextRunning = !isRestActive
                   setIsRestActive(nextRunning)
                   setRestEndTime(nextRunning && restSecondsLeft > 0 ? Date.now() + restSecondsLeft * 1000 : null)
                 }}
+                aria-label={isRestActive ? 'Pausar temporizador' : 'Reanudar temporizador'}
+                title={isRestActive ? 'Pausar' : 'Reanudar'}
               >
-                {isRestActive ? (
-                  <>
-                    <Pause size={12} /> Pausar
-                  </>
-                ) : (
-                  <>
-                    <Play size={12} fill="currentColor" /> Seguir
-                  </>
-                )}
+                {isRestActive ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
               </button>
               <button
                 type="button"
-                className="ios-rest-btn"
+                className="ios-live-timer-circle is-close"
                 onClick={() => {
                   restSyncReadyRef.current = true
                   setIsRestActive(false)
                   setRestSecondsLeft(0)
                   setRestEndTime(null)
                 }}
+                aria-label="Cerrar temporizador"
+                title="Saltar descanso"
               >
-                Saltar
+                <X size={18} strokeWidth={2.2} />
               </button>
+            </div>
+
+            <div className="ios-live-timer-readout">
+              <span className="ios-live-timer-label">
+                {restInfo?.isBetweenExercises ? 'Siguiente' : 'Descanso'}
+              </span>
+              <span
+                className="ios-live-timer-digits apple-tabular"
+                style={{ color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--fitness-lime)' }}
+              >
+                {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
+              </span>
+            </div>
+
+            <div className="ios-live-timer-hairline" aria-hidden="true">
+              <div
+                className="ios-live-timer-hairline-fill"
+                style={{
+                  width: `${Math.min(100, Math.max(0, (restSecondsLeft / (totalRestSeconds || 1)) * 100))}%`,
+                  background: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--fitness-lime)',
+                }}
+              />
             </div>
           </div>
         )}
