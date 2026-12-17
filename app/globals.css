@@ -7832,18 +7832,30 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   box-shadow: var(--glass-shadow-elevated), var(--glass-specular);
 }
 
-/* 6. Floating Workout Pill / FAB — Anchored closely above the 62px iOS 26 bar */
+/* 6. Floating Workout Pill / FAB — Anchored closely above the 62px iOS 26 bar (Apple Fitness olive + lime) */
 .global-workout-fab {
   height: 64px !important;
   min-width: 64px !important;
   bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
   right: 16px !important;
-  background: var(--glass-bg-elevated) !important;
-  color: var(--gold) !important;
-  border: 1px solid var(--glass-border-strong) !important;
+  background: rgba(21, 30, 6, 0.92) !important;
+  color: var(--fitness-lime) !important;
+  border: 1px solid rgba(181, 255, 0, 0.24) !important;
   -webkit-backdrop-filter: var(--glass-blur-elevated);
   backdrop-filter: var(--glass-blur-elevated);
-  box-shadow: var(--glass-shadow-elevated), var(--glass-specular) !important;
+  box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+.global-workout-fab .global-workout-fab-digits {
+  color: var(--fitness-lime) !important;
+}
+
+.global-workout-fab .global-workout-fab-progress {
+  background: rgba(181, 255, 0, 0.20) !important;
+}
+
+.global-workout-fab .global-workout-fab-progress-fill {
+  background: var(--fitness-lime) !important;
 }
 
 .global-workout-fab .global-workout-fab-icon svg {
