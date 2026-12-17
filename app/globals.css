@@ -5290,7 +5290,7 @@ input:-webkit-autofill:active {
   --surface-hover: #2C2C2E;
   --fill: #1C1C1E;
   --separator: #2C2C2E;
-  --header-bg: rgba(0, 0, 0, 0.84);
+  --header-bg: #000000;
   --nav-bg: #0A0A0A;
   --nav-border: #2C2C2E;
   --shadow: none;
@@ -5324,7 +5324,7 @@ input:-webkit-autofill:active {
   --surface-hover: rgba(120, 120, 128, 0.14);
   --fill: rgba(120, 120, 128, 0.12);
   --separator: rgba(60, 60, 67, 0.10);
-  --header-bg: rgba(242, 242, 247, 0.88);
+  --header-bg: #F2F2F7;
   --nav-bg: rgba(255, 255, 255, 0.78);
   --nav-border: rgba(0, 0, 0, 0.04);
 }
@@ -8076,14 +8076,13 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-optical-sizing: auto;
 }
 
-/* Seamless sticky header: real background + blur directly on the bar so iOS Safari
-   samples the exact theme color for the status bar with zero sharp seam */
+/* Clean solid sticky header matching iOS status bar color with zero blur seam */
 .app-header,
 .nrc-top-bar {
   border-bottom: none !important;
-  background: var(--header-bg) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
-  backdrop-filter: blur(24px) saturate(185%) !important;
+  background: var(--black) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .app-header::before,
@@ -9413,8 +9412,10 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .fitness-active-theme .active-session-topbar,
 [data-theme="light"] .fitness-active-theme .active-session-topbar {
-  background: rgba(0, 0, 0, 0.84) !important;
+  background: #000000 !important;
   border-bottom: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .fitness-active-theme .active-session-hero,

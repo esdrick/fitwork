@@ -54,15 +54,14 @@ function applyThemeMeta(themeName) {
     document.body.style.backgroundColor = color
   }
 
-  // 7. Keep black-translucent so iOS PWA extends the blurred header behind the status bar
-  //    (iOS adapts status bar icon tint via theme-color + color-scheme)
+  // 7. Keep 'default' so iOS paints the status bar solidly using theme-color in both light & dark modes
   let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
   if (!metaStatus) {
     metaStatus = document.createElement('meta')
     metaStatus.name = 'apple-mobile-web-app-status-bar-style'
     document.head.appendChild(metaStatus)
   }
-  metaStatus.setAttribute('content', 'black-translucent')
+  metaStatus.setAttribute('content', 'default')
 }
 
 export function ThemeProvider({ children }) {

@@ -16,7 +16,7 @@ export const metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'FitWork',
   },
   other: {
@@ -57,7 +57,7 @@ export default function RootLayout({ children }) {
               meta.content=c;
               document.head.appendChild(meta);
               var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-              if(s)s.setAttribute('content','black-translucent');
+              if(s)s.setAttribute('content','default');
             }catch(e){document.documentElement.setAttribute('data-theme','light');}`,
           }}
         />
