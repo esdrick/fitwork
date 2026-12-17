@@ -5266,7 +5266,7 @@ input:-webkit-autofill:active {
    default); [data-theme="light"] overrides it to the light/editorial
    variant, so the existing theme toggle keeps working on these screens. ── */
 .nrc-mono {
-  --black: #0A0A0A;
+  --black: #000000;
   --white: #FFFFFF;
   --gray-900: #1C1C1E;
   --gray-800: #1C1C1E;
@@ -5291,7 +5291,7 @@ input:-webkit-autofill:active {
   --fill: #1C1C1E;
   --separator: #2C2C2E;
   --header-bg: #000000;
-  --nav-bg: #0A0A0A;
+  --nav-bg: #000000;
   --nav-border: #2C2C2E;
   --shadow: none;
   background: var(--black);
@@ -9274,6 +9274,12 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-radius: 24px !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .app-container,
+[data-theme="dark"] .app-container.nrc-mono {
+  background: #000000 !important;
 }
 
 /* Dark mode content cards: authentic Apple Salud borderless matte #1C1C1E on #000000 */
