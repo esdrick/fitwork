@@ -3889,16 +3889,16 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 border: 'none',
                 padding: '6px 8px 6px 0',
                 color: 'var(--gray-400)',
-                fontSize: '14.5px',
+                fontSize: '12px',
                 fontWeight: 600,
-                letterSpacing: '-0.01em',
+                letterSpacing: '0.02em',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '3px',
+                gap: '2px',
                 cursor: 'pointer',
               }}
             >
-              <ChevronLeft size={18} strokeWidth={2.2} style={{ color: 'var(--gray-400)' }} />
+              <ChevronLeft size={15} strokeWidth={2.2} style={{ color: 'var(--gray-400)' }} />
               <span>SESIONES</span>
             </button>
 
