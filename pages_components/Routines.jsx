@@ -11,6 +11,8 @@ import { Dumbbell, Plus, Edit2, Trash2, Calendar, X, ArrowLeft, Loader2, Chevron
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import BottomSheet from '@/components/BottomSheet'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
 import RoutineDetailSheet from '@/components/RoutineDetailSheet'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { cacheSet, cacheGet } from '@/services/dataCache'
@@ -535,20 +537,20 @@ export default function Routines({ navigateTo, onFormViewChange }) {
   )
 
   const renderCreateView = () => (
-    <div>
-      {error && <div className="error" style={{marginBottom:'12px'}}><span>{error}</span><button onClick={() => setError('')} className="error-close"><X className="w-4 h-4" /></button></div>}
+    <div className="bento-stack">
+      {error && <div className="error" style={{ margin: 0 }}><span>{error}</span><button onClick={() => setError('')} className="error-close"><X className="w-4 h-4" /></button></div>}
 
-      {/* Información básica */}
-      <div style={{marginBottom:'24px'}}>
-        <div className="card-title" style={{marginBottom:'12px'}}>Información básica</div>
-        <div className="grid-1 grid-md-2" style={{gap:'12px'}}>
+      {/* Card 1: Información básica (iOS 26 sin bordes) */}
+      <div className="routine-form-card">
+        <div className="card-title" style={{ marginBottom: '14px' }}>Información básica</div>
+        <div className="grid-1 grid-md-2" style={{ gap: '12px' }}>
           <div>
             <label className="label">Nombre de la rutina *</label>
             <input
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData({...formData, name: e.target.value})}
-              className="input"
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="routine-form-input"
               placeholder="Ej: Full Body Strength"
             />
           </div>
@@ -557,71 +559,67 @@ export default function Routines({ navigateTo, onFormViewChange }) {
             <input
               type="text"
               value={formData.description}
-              onChange={(e) => setFormData({...formData, description: e.target.value})}
-              className="input"
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="routine-form-input"
               placeholder="Ej: Rutina de fuerza 4 días"
             />
           </div>
         </div>
-        {/* Toggle comunidad */}
-        <div style={{marginTop:'12px',paddingTop:'12px',borderTop:'1px solid var(--gray-800)'}}>
-          <button
-            type="button"
-            onClick={() => setFormData({...formData, is_public: !formData.is_public})}
-            style={{
-              width:'100%',
-              minHeight:'44px',
-              padding:'10px 12px',
-              borderRadius:'var(--radius-sm)',
-              border:'1px solid',
-              cursor:'pointer',
-              display:'flex',
-              alignItems:'center',
-              gap:'10px',
-              fontSize:'14px',
-              fontWeight:500,
-              textAlign:'left',
-              background: formData.is_public ? 'color-mix(in srgb, var(--green) 10%, transparent)' : 'var(--gray-900)',
-              borderColor: formData.is_public ? 'color-mix(in srgb, var(--green) 40%, transparent)' : 'var(--gray-700)',
-              color: formData.is_public ? 'var(--green)' : 'var(--gray-400)',
-            }}
-          >
-            <Users className="w-4 h-4" style={{flexShrink:0}} />
-            <div style={{flex:1}}>
-              <div>Comunidad</div>
-              <div style={{fontSize:'12px',fontWeight:400,marginTop:'1px',color: formData.is_public ? 'color-mix(in srgb, var(--green) 80%, var(--gray-500))' : 'var(--gray-500)'}}>
+
+        {/* Toggle comunidad con switch nativo iOS */}
+        <label style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          marginTop: '16px',
+          paddingTop: '14px',
+          borderTop: '1px solid var(--separator)',
+          cursor: 'pointer',
+          userSelect: 'none',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+            <span className="sheet-action-icon" style={{ width: 34, height: 34 }}>
+              <Users size={16} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '14.5px', fontWeight: 500, color: 'var(--white)', lineHeight: 1.2 }}>Comunidad</div>
+              <div style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px' }}>
                 {formData.is_public ? 'Visible para todos los usuarios' : 'Solo visible para ti'}
               </div>
             </div>
-            <div style={{width:'18px',height:'18px',borderRadius:'50%',border:`2px solid ${formData.is_public ? 'var(--green)' : 'var(--gray-600)'}`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
-              {formData.is_public && <div style={{width:'8px',height:'8px',borderRadius:'50%',background:'var(--green)'}} />}
-            </div>
-          </button>
-        </div>
+          </div>
+          <input
+            type="checkbox"
+            className="extra-sheet-switch"
+            checked={!!formData.is_public}
+            onChange={(e) => setFormData({ ...formData, is_public: e.target.checked })}
+          />
+        </label>
       </div>
 
-      {/* Ejercicios por día */}
-      <div style={{paddingTop:'24px',borderTop:'1px solid var(--card-border)'}}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px'}}>
-          <div className="card-title" style={{marginBottom:0}}>Ejercicios por día</div>
-          <span style={{fontSize:'13px',color:'var(--gray-500)',fontWeight:400}}>Total: {getTotalExercises(formData.schedule)}</span>
+      {/* Card 2: Ejercicios por día (iOS 26 sin bordes) */}
+      <div className="routine-form-card">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+          <div className="card-title" style={{ marginBottom: 0 }}>Ejercicios por día</div>
+          <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500 }}>Total: {getTotalExercises(formData.schedule)}</span>
         </div>
 
-        {/* Tabs días con scroll horizontal suave en pantallas chicas */}
-        <div style={{display:'flex',gap:'6px',overflowX:'auto',paddingBottom:'6px',marginBottom:'12px',scrollbarWidth:'none',WebkitOverflowScrolling:'touch'}}>
+        {/* Pills de días sin bordes */}
+        <div className="sheet-pill-strip" style={{ marginBottom: '14px' }}>
           {DAYS_OF_WEEK.map((day) => {
             const count = formData.schedule[day.value].length
+            const isSel = currentDay === day.value
             return (
               <button
                 key={day.value}
                 type="button"
                 onClick={() => setCurrentDay(day.value)}
-                className={`tab ${currentDay === day.value ? 'active' : ''}`}
-                style={{padding:'6px 12px',fontSize:'12px',borderRadius:'999px',whiteSpace:'nowrap',flexShrink:0}}
+                className={`sheet-filter-pill is-inset${isSel ? ' active' : ''}`}
               >
                 <span className="tab-day-full">{day.label}</span>
-                <span className="tab-day-short">{day.label.substring(0,3)}</span>
-                {count > 0 && <span className="tab-count" style={{marginLeft:'5px'}}>{count}</span>}
+                <span className="tab-day-short">{day.label.substring(0, 3)}</span>
+                {count > 0 && <span style={{ marginLeft: 5, opacity: 0.8 }}>{count}</span>}
               </button>
             )
           })}
@@ -629,33 +627,33 @@ export default function Routines({ navigateTo, onFormViewChange }) {
 
         {/* Día activo */}
         <div>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'8px',marginBottom:'10px',flexWrap:'wrap'}}>
-            <span style={{fontSize:'13px',fontWeight:600,color:'var(--gray-200)',display:'flex',alignItems:'center',gap:'6px'}}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--white)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               {getDayLabel(currentDay)}
-              <span style={{fontSize:'11px',color:'var(--gray-500)',fontWeight:400}}>
+              <span style={{ fontSize: '12px', color: 'var(--gray-400)', fontWeight: 400 }}>
                 ({formData.schedule[currentDay].length}/20)
               </span>
             </span>
-            <div style={{display:'flex',gap:'6px',alignItems:'center'}}>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
               {formData.schedule[currentDay].length > 0 && (
                 <button
                   type="button"
                   onClick={() => setReplicateDayModal(true)}
-                  className="btn btn-secondary btn-sm"
-                  style={{padding:'5px 10px',fontSize:'12px',borderRadius:'6px'}}
+                  className="sheet-filter-pill is-inset"
+                  style={{ height: 34, padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5 }}
                   title="Copiar este día a otro día"
                 >
-                  <Copy className="w-3.5 h-3.5" />Replicar
+                  <Copy size={13} />Replicar
                 </button>
               )}
               {formData.schedule[currentDay].length >= 20 ? (
-                <span style={{fontSize:'11px',color:'var(--gray-500)'}}>Límite alcanzado</span>
+                <span style={{ fontSize: '11.5px', color: 'var(--gray-500)' }}>Límite alcanzado</span>
               ) : (
                 <button
                   type="button"
                   onClick={addExerciseToDay}
-                  className="btn btn-secondary btn-sm"
-                  style={{padding:'5px 10px',fontSize:'12px',borderRadius:'6px'}}
+                  className="sheet-add-pill"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
                   disabled={
                     formData.schedule[currentDay].length > 0 &&
                     !formData.schedule[currentDay][formData.schedule[currentDay].length - 1]?.exercise_id
@@ -667,7 +665,7 @@ export default function Routines({ navigateTo, onFormViewChange }) {
                       : ''
                   }
                 >
-                  <Plus className="w-3.5 h-3.5" />Agregar
+                  <Plus size={14} />Agregar
                 </button>
               )}
             </div>
@@ -677,7 +675,7 @@ export default function Routines({ navigateTo, onFormViewChange }) {
             type="text"
             value={formData.day_descriptions[currentDay] || ''}
             onChange={(e) => updateDayDescription(currentDay, e.target.value)}
-            className="input"
+            className="routine-form-input"
             placeholder={`Nota del día (opcional)`}
             style={{height:'34px',padding:'6px 12px',fontSize:'12.5px',marginBottom:'12px'}}
           />
@@ -774,11 +772,10 @@ export default function Routines({ navigateTo, onFormViewChange }) {
                                   type="button"
                                   onMouseDown={(e) => { e.preventDefault(); setExerciseCategoryFilter(prev => ({ ...prev, [key]: cat })) }}
                                   style={{
-                                    padding:'2px 8px',borderRadius:'999px',border:'1px solid',
-                                    fontSize:'11px',fontWeight:600,whiteSpace:'nowrap',cursor:'pointer',flexShrink:0,
-                                    background: catFilter === cat ? 'var(--gold)' : 'transparent',
-                                    borderColor: catFilter === cat ? 'var(--gold)' : 'var(--gray-600)',
-                                    color: catFilter === cat ? 'var(--btn-text)' : 'var(--gray-400)',
+                                    padding:'3px 10px',borderRadius:'999px',border:'none',
+                                    fontSize:'11.5px',fontWeight:600,whiteSpace:'nowrap',cursor:'pointer',flexShrink:0,
+                                    background: catFilter === cat ? 'var(--white)' : 'var(--surface-subtle)',
+                                    color: catFilter === cat ? 'var(--black)' : 'var(--gray-400)',
                                   }}
                                 >
                                   {cat || 'Todos'}
@@ -939,6 +936,12 @@ export default function Routines({ navigateTo, onFormViewChange }) {
               </button>
             </div>
           </div>
+          <HealthCategoryBar
+            activeId="routines"
+            onSelect={(targetPage) => {
+              if (targetPage !== 'routines') navigateTo(targetPage)
+            }}
+          />
           <div className="nrc-large-title-block">
             <div className="nrc-large-title-row">
               <div>
@@ -952,22 +955,22 @@ export default function Routines({ navigateTo, onFormViewChange }) {
           </div>
           <PullToRefresh onRefresh={loadData}>
             <main className="main-container nrc-routine-list">
-              {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : renderListView()}
+              {loading ? <ScreenSkeleton variant="routines" /> : renderListView()}
             </main>
           </PullToRefresh>
         </>
       ) : (
         <>
           <div className="nrc-top-bar is-compact">
-            <button onClick={goToList} className="nrc-icon-btn" title="Cancelar">
-              <ArrowLeft size={20} />
+            <button type="button" onClick={goToList} className="ios26-sheet-glass-btn" style={{ width: 40, height: 40 }} title="Cancelar">
+              <ArrowLeft size={18} />
             </button>
             <span className="nrc-sticky-title">{formData.id ? 'Editar rutina' : 'Nueva rutina'}</span>
-            <div style={{ width: 36 }} />
+            <div style={{ width: 40 }} />
           </div>
           <PullToRefresh onRefresh={loadData} disabled>
             <main className="main-container" style={{ paddingTop: 16, paddingBottom: 120 }}>
-              {loading ? <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div> : renderCreateView()}
+              {loading ? <ScreenSkeleton variant="routines" /> : renderCreateView()}
             </main>
           </PullToRefresh>
         </>

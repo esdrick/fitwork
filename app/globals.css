@@ -7864,9 +7864,22 @@ body.nrc-mono-active .nav-tab-btn.active svg {
 }
 
 .global-workout-fab.is-urgent {
-  background: var(--red) !important;
-  color: #FFFFFF !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
+  background: rgba(36, 22, 6, 0.92) !important;
+  color: #FF9F0A !important;
+  border-color: rgba(255, 159, 10, 0.34) !important;
+  box-shadow: 0 10px 28px -6px rgba(255, 159, 10, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+.global-workout-fab.is-urgent .global-workout-fab-digits {
+  color: #FF9F0A !important;
+}
+
+.global-workout-fab.is-urgent .global-workout-fab-progress {
+  background: rgba(255, 159, 10, 0.22) !important;
+}
+
+.global-workout-fab.is-urgent .global-workout-fab-progress-fill {
+  background: #FF9F0A !important;
 }
 
 /* Apple iOS 26 Light Mode & Hero Typography Polish */
@@ -9180,6 +9193,41 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--fitness-lime);
 }
 
+/* Light Mode adaptation for Apple Fitness Workout Launcher Cards:
+   Clean pure-white iOS 26 card with fresh Apple Green accents (Dark Mode keeps deep olive + lime) */
+[data-theme="light"] .fitness-workout-card {
+  background: #FFFFFF;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05);
+  color: #1C1C1E;
+}
+
+[data-theme="light"] .fitness-workout-icon {
+  color: #28CD41;
+}
+
+[data-theme="light"] .fitness-play-btn {
+  background: #28CD41;
+  color: #FFFFFF;
+}
+
+[data-theme="light"] .fitness-workout-title {
+  color: #1C1C1E;
+}
+
+[data-theme="light"] .fitness-workout-subtitle {
+  color: #636366;
+}
+
+[data-theme="light"] .fitness-workout-pill-btn {
+  background: #F2F2F7;
+  color: #1C1C1E;
+}
+
+[data-theme="light"] .fitness-workout-pill-btn.is-active {
+  background: rgba(40, 205, 65, 0.14);
+  color: #1E8E3E;
+}
+
 /* Apple Salud Sleep / Wellness Hero Ring Block */
 .health-sleep-hero {
   display: flex;
@@ -9944,9 +9992,56 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   cursor: default;
 }
 
-/* Style "En progreso" live card in Entrenamientos to match Apple Fitness olive */
-[data-theme="dark"] .nrc-live-card,
-[data-theme="light"] .nrc-live-card {
+/* Style "En progreso" / "En cola" live card in Entrenamientos:
+   Dark Mode = Apple Fitness deep olive + lime; Light Mode = crisp white + Apple Green */
+.nrc-live-card {
+  padding: 16px 18px !important;
+  gap: 10px !important;
+}
+
+.nrc-live-card .nrc-live-row {
+  align-items: center;
+  gap: 14px;
+}
+
+.nrc-live-card .nrc-live-title {
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.24 !important;
+  letter-spacing: -0.02em !important;
+  white-space: normal !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nrc-live-subtitle {
+  font-size: 13.5px;
+  line-height: 1.35;
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.nrc-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: rgba(181, 255, 0, 0.14);
+  color: var(--fitness-lime);
+}
+
+.nrc-live-card .nrc-live-progress-track {
+  height: 4px !important;
+  margin-top: 4px;
+}
+
+[data-theme="dark"] .nrc-live-card {
   background: #151E06 !important;
   color: #FFFFFF !important;
   border: none !important;
@@ -9954,31 +10049,73 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-radius: 26px !important;
 }
 
-[data-theme="dark"] .nrc-live-card .nrc-live-title,
-[data-theme="light"] .nrc-live-card .nrc-live-title {
+[data-theme="dark"] .nrc-live-card .nrc-live-title {
   color: #FFFFFF !important;
 }
 
-[data-theme="dark"] .nrc-live-card .nrc-live-label,
-[data-theme="light"] .nrc-live-card .nrc-live-label {
+[data-theme="dark"] .nrc-live-card .nrc-live-label {
   color: rgba(255, 255, 255, 0.62) !important;
 }
 
-[data-theme="dark"] .nrc-live-card .nrc-live-dot,
-[data-theme="light"] .nrc-live-card .nrc-live-dot {
+[data-theme="dark"] .nrc-live-card .nrc-live-dot {
   background: var(--fitness-lime) !important;
 }
 
-[data-theme="dark"] .nrc-live-card .nrc-live-cta,
-[data-theme="light"] .nrc-live-card .nrc-live-cta {
+[data-theme="dark"] .nrc-live-card .nrc-live-cta {
   background: var(--fitness-lime) !important;
   color: #000000 !important;
   border: none !important;
 }
 
-[data-theme="dark"] .nrc-live-card .nrc-live-progress-fill,
-[data-theme="light"] .nrc-live-card .nrc-live-progress-fill {
+[data-theme="dark"] .nrc-live-card .nrc-live-progress-track {
+  background: rgba(181, 255, 0, 0.16) !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-progress-fill {
   background: var(--fitness-lime) !important;
+}
+
+[data-theme="light"] .nrc-live-card {
+  background: #FFFFFF !important;
+  color: #1C1C1E !important;
+  border: none !important;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05) !important;
+  border-radius: 26px !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-title {
+  color: #1C1C1E !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-subtitle {
+  color: #636366 !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-badge {
+  background: rgba(40, 205, 65, 0.12);
+  color: #1E8E3E;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-label {
+  color: #636366 !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-dot {
+  background: #28CD41 !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-cta {
+  background: #28CD41 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-progress-track {
+  background: rgba(40, 205, 65, 0.14) !important;
+}
+
+[data-theme="light"] .nrc-live-card .nrc-live-progress-fill {
+  background: #28CD41 !important;
 }
 
 /* Unify Routine cards in Dashboard (.nrc-program-card.nrc-hero-cover) and Routines (.nrc-carousel-card)
@@ -10319,6 +10456,96 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   background: #FFFFFF;
 }
 
+/* Weekly AI Report Sheet — full-height up to status bar & Apple Health grouped cards */
+.ai-report-sheet-full {
+  top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  border-top-left-radius: 34px !important;
+  border-top-right-radius: 34px !important;
+}
+
+.ai-report-sheet-full .ai-report-sheet-body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0;
+}
+
+.ai-report-sheet-full .ai-report-sheet-body::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-report-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-400);
+  letter-spacing: -0.01em;
+  margin: 0 0 7px 14px;
+}
+
+.ai-report-list-card {
+  padding: 0 16px !important;
+}
+
+.ai-report-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 0;
+  border-bottom: 0.5px solid rgba(142, 142, 147, 0.22);
+}
+
+.ai-report-list-row:last-child {
+  border-bottom: none;
+}
+
+.ai-report-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 7.5px;
+}
+
+.ai-report-body-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.48;
+  letter-spacing: -0.012em;
+  color: var(--white);
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.ai-report-row-text {
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.46;
+  letter-spacing: -0.012em;
+  color: var(--white);
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.ai-report-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold-dim);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 .sheet-search-pill {
   width: 100%;
   height: 40px;
@@ -10514,7 +10741,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   line-height: 1.35;
 }
 
-/* Larger Rest Timer Live Activity Card with inset rounded progress bar */
+/* Larger Rest Timer Live Activity Card — Exact iPhone Lock Screen Timer proportions */
 .ios-rest-timer-bar.ios-live-timer-pill,
 [data-theme="light"] .ios-rest-timer-bar.ios-live-timer-pill,
 .fitness-active-theme .ios-rest-timer-bar.ios-live-timer-pill {
@@ -10522,29 +10749,46 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   flex-direction: column !important;
   align-items: stretch !important;
   justify-content: center !important;
-  gap: 13px !important;
-  padding: 16px 20px 15px !important;
-  border-radius: 28px !important;
+  gap: 14px !important;
+  padding: 18px 22px 16px !important;
+  border-radius: 34px !important;
+  background: rgba(8, 10, 5, 0.96) !important;
 }
 
 .ios-live-timer-main-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
 }
 
+.ios-live-timer-controls {
+  gap: 9px !important;
+}
+
 .ios-live-timer-circle {
-  width: 46px !important;
-  height: 46px !important;
+  width: 48px !important;
+  height: 48px !important;
+}
+
+.ios-live-timer-circle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ios-live-timer-readout {
+  display: flex;
+  align-items: center !important;
+  min-width: 0;
 }
 
 .ios-live-timer-digits {
-  font-size: 30px !important;
-  font-weight: 600 !important;
+  font-size: 40px !important;
+  font-weight: 300 !important;
   letter-spacing: -0.025em !important;
   line-height: 1 !important;
+  text-align: right;
 }
 
 .ios-live-timer-hairline {
@@ -10561,6 +10805,91 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   height: 100% !important;
   border-radius: 999px !important;
   transition: width 240ms linear;
+}
+
+/* Routine Create / Edit iOS 26 Borderless Cards & Inputs */
+.routine-form-card {
+  background: #1C1C1E;
+  border: none;
+  border-radius: 26px;
+  padding: 20px 18px;
+}
+
+[data-theme="light"] .routine-form-card {
+  background: #FFFFFF;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05);
+}
+
+.routine-form-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: none !important;
+  background: #2C2C2E !important;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 14.5px;
+  outline: none;
+  transition: background-color 160ms ease;
+}
+
+[data-theme="light"] .routine-form-input {
+  background: #F2F2F7 !important;
+  color: #1C1C1E;
+}
+
+.routine-form-input::placeholder {
+  color: var(--gray-500);
+}
+
+/* Wellness iOS 26 Polish — Clean section titles & spacious inset trend tiles */
+.wellness-eyebrow {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: -0.015em !important;
+  color: var(--white) !important;
+  margin: 0 0 10px 2px !important;
+}
+
+.wellness-trend-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+  margin-bottom: 16px !important;
+}
+
+.wellness-trend-item {
+  background: #2C2C2E !important;
+  border: none !important;
+  border-right: none !important;
+  border-radius: 16px !important;
+  padding: 12px 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-theme="light"] .wellness-trend-item {
+  background: #F2F2F7 !important;
+}
+
+.wellness-trend-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--gray-400) !important;
+  white-space: nowrap;
+}
+
+.wellness-trend-value {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--white) !important;
+  line-height: 1.15 !important;
 }
 
 .sheet-inner-card .exercise-menu-item:last-child {
@@ -11015,6 +11344,145 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
     0 2px 10px -2px rgba(15, 23, 42, 0.06);
 }
+
+/* ============================================================================
+   iOS 26 LIQUID GLASS NEUTRAL CONTROLS & MONOCHROME PRIMARY CTAs
+   Replaces loud yellow/blue buttons & tabs with authentic Apple Liquid Glass
+   segmented pills and timeless monochrome primary actions (preserving Apple
+   Fitness lime inside active workouts and semantic colors on data/charts).
+   ============================================================================ */
+
+/* 1. Segmented controls & sliding active pill — Liquid Glass neutral */
+.liquid-active-pill-accent {
+  background: rgba(255, 255, 255, 0.20) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 12px -2px rgba(0, 0, 0, 0.36) !important;
+}
+
+[data-theme="light"] .liquid-active-pill-accent {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.10), 0 0.5px 1px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Circular "+" header action buttons — iOS 26 Liquid Glass (no yellow/blue) */
+.nrc-add-btn {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px -2px rgba(0, 0, 0, 0.32) !important;
+}
+
+.nrc-add-btn:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme="light"] .nrc-add-btn {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #1C1C1E !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 12px -2px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .nrc-add-btn:hover {
+  background: #FFFFFF !important;
+}
+
+.pill-segmented-btn.active,
+.seg-btn.active {
+  color: #FFFFFF !important;
+}
+
+.pill-segmented-btn.active:not(.has-liquid-pill),
+.seg-btn.active:not(.has-liquid-pill) {
+  background: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+[data-theme="light"] .pill-segmented-btn.active,
+[data-theme="light"] .seg-btn.active {
+  color: #1C1C1E !important;
+}
+
+[data-theme="light"] .pill-segmented-btn.active:not(.has-liquid-pill),
+[data-theme="light"] .seg-btn.active:not(.has-liquid-pill) {
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.10) !important;
+}
+
+.pill-segmented-btn.active .pill-segmented-count {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .pill-segmented-btn.active .pill-segmented-count {
+  background: rgba(28, 28, 30, 0.08) !important;
+  color: #1C1C1E !important;
+}
+
+/* 2. Day pills & standalone filter chips — crisp monochrome selection */
+.day-pill.active,
+.nrc-routine-day-dot.active,
+.nutrition-meal-tab.active,
+.ex-filter-pill.active,
+.sheet-filter-pill.active,
+.sheet-filter-pill.is-active {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border-color: transparent !important;
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-theme="light"] .day-pill.active,
+[data-theme="light"] .nrc-routine-day-dot.active,
+[data-theme="light"] .nutrition-meal-tab.active,
+[data-theme="light"] .ex-filter-pill.active,
+[data-theme="light"] .sheet-filter-pill.active,
+[data-theme="light"] .sheet-filter-pill.is-active {
+  background: #1C1C1E !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.16) !important;
+}
+
+/* 3. Primary CTA buttons — timeless iOS 26 monochrome (White in Dark / Charcoal in Light) */
+body:not(.fitness-active-lock) .btn:not(.btn-secondary):not(.btn-danger):not(.btn-ghost):not(.btn-outline),
+body:not(.fitness-active-lock) .btn-primary,
+body:not(.fitness-active-lock) .btn.btn-full:not(.btn-secondary):not(.btn-danger),
+body:not(.fitness-active-lock) .nrc-pill-btn:not(.secondary):not(.danger) {
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  border: none !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.40) !important;
+}
+
+[data-theme="light"] .btn:not(.btn-secondary):not(.btn-danger):not(.btn-ghost):not(.btn-outline),
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .btn.btn-full:not(.btn-secondary):not(.btn-danger),
+[data-theme="light"] .nrc-pill-btn:not(.secondary):not(.danger) {
+  background: #1C1C1E !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Preserve Apple Fitness neon-lime primary CTA inside Active Workout focus mode */
+.fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger),
+.fitness-active-theme .btn-primary,
+.fitness-active-theme .nrc-pill-btn:not(.secondary),
+[data-theme="light"] .fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger),
+[data-theme="light"] .fitness-active-theme .btn-primary,
+[data-theme="light"] .fitness-active-theme .nrc-pill-btn:not(.secondary) {
+  background: var(--fitness-lime) !important;
+  color: #000000 !important;
+  border: none !important;
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.50) !important;
+}
+
 
 
 

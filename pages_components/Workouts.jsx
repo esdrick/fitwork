@@ -10,6 +10,7 @@ import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { activeSessionService } from '@/services/activeSession'
 import BottomSheet from '@/components/BottomSheet'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HealthCategoryBar from '@/components/HealthCategoryBar'
 import FitnessWorkoutCard from '@/components/FitnessWorkoutCard'
 import {
@@ -21,6 +22,8 @@ import {
   RotateCcw,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Clock,
   Check,
   CheckCircle2,
@@ -2782,22 +2785,26 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               style={{ cursor: 'pointer' }}
             >
               <div className="nrc-live-header">
-                <div className="nrc-live-label">
+                <span className="nrc-live-badge">
                   <span className="nrc-live-dot" />
-                  EN PROGRESO · {completedSets}/{totalSets} series{elapsed !== null ? ` · ${elapsed} min` : ''}
-                </div>
+                  En progreso
+                </span>
                 <button
                   type="button"
                   onClick={e => { e.stopPropagation(); discardProgress(todayProgress) }}
                   className="nrc-live-dismiss"
                   title="Descartar progreso"
+                  aria-label="Descartar progreso"
                 >
-                  <X size={13} />
+                  <X size={14} strokeWidth={2.2} />
                 </button>
               </div>
               <div className="nrc-live-row">
                 <div className="nrc-live-body">
                   <div className="nrc-live-title">{liveTitle}</div>
+                  <div className="nrc-live-subtitle">
+                    {completedSets}/{totalSets} series{elapsed !== null ? ` · ${elapsed} min` : ''}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -2805,6 +2812,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   className="fitness-play-btn"
                   aria-label="Continuar entrenamiento"
                   title="Continuar entrenamiento"
+                  style={{ flexShrink: 0 }}
                 >
                   <Play size={20} fill="currentColor" strokeWidth={2} style={{ marginLeft: 2 }} />
                 </button>
@@ -2965,22 +2973,27 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     style={{ cursor: 'pointer' }}
                   >
                     <div className="nrc-live-header">
-                      <div className="nrc-live-label">
-                        EN COLA · {nextQueuedSession.exerciseCount} ejerc. · {totalSets} series
-                      </div>
+                      <span className="nrc-live-badge">
+                        <span className="nrc-live-dot" style={{ animation: 'none' }} />
+                        En cola
+                      </span>
                     </div>
                     <div className="nrc-live-row">
                       <div className="nrc-live-body">
                         <div className="nrc-live-title">{queuedTitle}</div>
+                        <div className="nrc-live-subtitle">
+                          {nextQueuedSession.exerciseCount} ejercicios · {totalSets} series
+                        </div>
                       </div>
                       <button
                         type="button"
                         onClick={e => { e.stopPropagation(); startWorkout(activeRoutine, new Date(), nextQueuedSession.dayName) }}
-                        className="nrc-live-cta"
+                        className="fitness-play-btn"
+                        aria-label={`Iniciar ${nextQueuedSession.label}`}
                         title={`Iniciar sesión en cola (${nextQueuedSession.label})`}
+                        style={{ flexShrink: 0 }}
                       >
-                        <Play size={13} fill="currentColor" />
-                        <span>Iniciar</span>
+                        <Play size={20} fill="currentColor" strokeWidth={2} style={{ marginLeft: 2 }} />
                       </button>
                     </div>
                   </div>
@@ -3461,14 +3474,14 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   // ── RENDER DETAIL ─────────────────────────────────────────────────────────
   const renderDetailView = () => {
     if (!workoutDetail) {
-      if (loadingDetail) return <div className="loading"><RotateCcw size={28} /></div>
+      if (loadingDetail) return <ScreenSkeleton variant="detail" />
       return null
     }
     if (isExtraWorkout(workoutDetail)) {
       return renderExtraWorkoutDetailView()
     }
     if (loadingDetail && (!workoutDetail.exercises || workoutDetail.exercises.length === 0)) {
-      return <div className="loading"><RotateCcw size={28} /></div>
+      return <ScreenSkeleton variant="detail" />
     }
     const isToday = new Date(workoutDetail.date).toDateString() === new Date().toDateString()
     const isLongDuration = (workoutDetail.duration_minutes || 0) > 180
@@ -5481,7 +5494,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   aria-label={isRestActive ? 'Pausar temporizador' : 'Reanudar temporizador'}
                   title={isRestActive ? 'Pausar' : 'Reanudar'}
                 >
-                  {isRestActive ? <Pause size={19} fill="currentColor" strokeWidth={0} /> : <Play size={19} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
+                  {isRestActive ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
                 </button>
                 <button
                   type="button"
@@ -5495,14 +5508,46 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   aria-label="Cerrar temporizador"
                   title="Saltar descanso"
                 >
-                  <X size={19} strokeWidth={2.2} />
+                  <X size={18} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  className="ios-live-timer-circle is-close"
+                  onClick={() => {
+                    restSyncReadyRef.current = true
+                    const nextSecs = Math.max(0, restSecondsLeft - 15)
+                    if (nextSecs <= 0) {
+                      setIsRestActive(false)
+                      setRestSecondsLeft(0)
+                      setRestEndTime(null)
+                    } else {
+                      setRestSecondsLeft(nextSecs)
+                      if (isRestActive) setRestEndTime(Date.now() + nextSecs * 1000)
+                    }
+                  }}
+                  aria-label="Restar 15 segundos"
+                  title="-15s"
+                >
+                  <ChevronsLeft size={18} strokeWidth={2.2} />
+                </button>
+                <button
+                  type="button"
+                  className="ios-live-timer-circle is-close"
+                  onClick={() => {
+                    restSyncReadyRef.current = true
+                    const nextSecs = restSecondsLeft + 15
+                    setRestSecondsLeft(nextSecs)
+                    setTotalRestSeconds(prev => Math.max(prev || 0, nextSecs))
+                    if (isRestActive) setRestEndTime(Date.now() + nextSecs * 1000)
+                  }}
+                  aria-label="Sumar 15 segundos"
+                  title="+15s"
+                >
+                  <ChevronsRight size={18} strokeWidth={2.2} />
                 </button>
               </div>
 
               <div className="ios-live-timer-readout">
-                <span className="ios-live-timer-label">
-                  {restInfo?.isBetweenExercises ? 'Siguiente' : 'Descanso'}
-                </span>
                 <span
                   className="ios-live-timer-digits apple-tabular"
                   style={{ color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--fitness-lime)' }}
@@ -5678,7 +5723,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         )}
 
         {loading
-          ? <div className="loading"><RotateCcw size={28} /></div>
+          ? <ScreenSkeleton variant="workouts" />
           : view === 'list'   ? renderListView()
           : view === 'active' ? renderActiveView()
           : view === 'detail' ? renderDetailView()

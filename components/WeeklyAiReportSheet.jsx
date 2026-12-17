@@ -30,53 +30,86 @@ export default function WeeklyAiReportSheet({ open, onClose, aiAnalysis }) {
     <Drawer.Root open={open} onOpenChange={(next) => { if (!next) onClose?.() }}>
       <Drawer.Portal>
         <Drawer.Overlay className="ai-report-sheet-overlay" />
-        <Drawer.Content className="ai-report-sheet-content" aria-describedby={undefined}>
-          <div className="ai-report-sheet-handle-bar"><div className="ai-report-sheet-handle" /></div>
-          <button type="button" className="ai-report-sheet-close" onClick={onClose} aria-label="Cerrar">
-            <X size={16} strokeWidth={1.75} />
-          </button>
+        <Drawer.Content
+          className="ai-report-sheet-content ios26-sheet ai-report-sheet-full"
+          aria-describedby={undefined}
+        >
+          {/* iOS 26 Top Bar — 44px Liquid Glass X on top-left */}
+          <div className="ios26-sheet-topbar">
+            <button
+              type="button"
+              className="ios26-sheet-glass-btn"
+              onClick={onClose}
+              aria-label="Cerrar"
+            >
+              <X size={20} strokeWidth={2} />
+            </button>
+            <span
+              className="sheet-meta-tag"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 12px',
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: 'var(--gold)',
+              }}
+            >
+              <Sparkles size={13} strokeWidth={2} /> FitCoach IA
+            </span>
+          </div>
 
-          <div className="ai-report-sheet-header">
-            <Sparkles size={16} style={{ color: 'var(--gold)' }} />
-            <Drawer.Title className="ai-report-sheet-title">Informe de rendimiento</Drawer.Title>
+          <div className="ios26-sheet-header" style={{ padding: '4px 4px 16px', textAlign: 'left' }}>
+            <Drawer.Title className="ios26-sheet-title" style={{ fontSize: 28 }}>
+              Informe de rendimiento
+            </Drawer.Title>
+            <p className="ios26-sheet-subtitle" style={{ fontSize: 14, marginTop: 4 }}>
+              Análisis semanal de cargas, balance y adherencia
+            </p>
           </div>
 
           <div className="ai-report-sheet-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 28 }}>
               {display.strengthAnalysis && (
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--white)', marginBottom: 3 }}>
-                    <Dumbbell size={13} style={{ color: 'var(--green)' }} />
-                    Fuerza, volumen y balance
+                  <div className="ai-report-sec-head">
+                    <Dumbbell size={14} strokeWidth={2} style={{ color: 'var(--green)' }} />
+                    <span>Fuerza, volumen y balance</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.55 }}>
-                    {display.strengthAnalysis}
-                  </p>
+                  <div className="sheet-inner-card" style={{ padding: '14px 16px' }}>
+                    <p className="ai-report-body-text">
+                      {display.strengthAnalysis}
+                    </p>
+                  </div>
                 </div>
               )}
 
               {display.cardioAnalysis && (
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--white)', marginBottom: 3 }}>
-                    <Flame size={13} style={{ color: 'var(--gold)' }} />
-                    Cardio y actividades extra
+                  <div className="ai-report-sec-head">
+                    <Flame size={14} strokeWidth={2} style={{ color: 'var(--gold)' }} />
+                    <span>Cardio y actividades extra</span>
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: 'var(--gray-400)', lineHeight: 1.55 }}>
-                    {display.cardioAnalysis}
-                  </p>
+                  <div className="sheet-inner-card" style={{ padding: '14px 16px' }}>
+                    <p className="ai-report-body-text">
+                      {display.cardioAnalysis}
+                    </p>
+                  </div>
                 </div>
               )}
 
               {Array.isArray(display.risksAndGaps) && display.risksAndGaps.length > 0 && (
-                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: '#F59E0B', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                    Alertas y puntos a corregir
+                <div>
+                  <div className="ai-report-sec-head">
+                    <AlertTriangle size={14} strokeWidth={2} style={{ color: 'var(--amber)' }} />
+                    <span>Alertas y puntos a corregir</span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="sheet-inner-card ai-report-list-card">
                     {display.risksAndGaps.map((risk, idx) => (
-                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--gray-300)', lineHeight: 1.45 }}>
-                        <AlertTriangle size={13} style={{ color: '#F59E0B', flexShrink: 0, marginTop: 2 }} />
-                        <span>{risk}</span>
+                      <div key={idx} className="ai-report-list-row">
+                        <span className="ai-report-dot" style={{ background: 'var(--amber)' }} />
+                        <span className="ai-report-row-text">{risk}</span>
                       </div>
                     ))}
                   </div>
@@ -84,15 +117,16 @@ export default function WeeklyAiReportSheet({ open, onClose, aiAnalysis }) {
               )}
 
               {Array.isArray(display.highlights) && display.highlights.length > 0 && (
-                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                    Logros y métricas destacadas
+                <div>
+                  <div className="ai-report-sec-head">
+                    <CheckCircle2 size={14} strokeWidth={2} style={{ color: 'var(--green)' }} />
+                    <span>Logros y métricas destacadas</span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="sheet-inner-card ai-report-list-card">
                     {display.highlights.map((item, idx) => (
-                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--gray-300)', lineHeight: 1.45 }}>
-                        <CheckCircle2 size={13} style={{ color: 'var(--green)', flexShrink: 0, marginTop: 2 }} />
-                        <span>{item}</span>
+                      <div key={idx} className="ai-report-list-row">
+                        <span className="ai-report-dot" style={{ background: 'var(--green)' }} />
+                        <span className="ai-report-row-text">{item}</span>
                       </div>
                     ))}
                   </div>
@@ -100,15 +134,16 @@ export default function WeeklyAiReportSheet({ open, onClose, aiAnalysis }) {
               )}
 
               {Array.isArray(display.recommendations) && display.recommendations.length > 0 && (
-                <div style={{ paddingTop: 10, borderTop: '1px solid var(--card-border)' }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                    Plan de acción
+                <div>
+                  <div className="ai-report-sec-head">
+                    <Target size={14} strokeWidth={2} style={{ color: 'var(--gold)' }} />
+                    <span>Plan de acción</span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  <div className="sheet-inner-card ai-report-list-card">
                     {display.recommendations.map((rec, idx) => (
-                      <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12.5, color: 'var(--white)', lineHeight: 1.45 }}>
-                        <Target size={13} style={{ color: 'var(--gold)', flexShrink: 0, marginTop: 2 }} />
-                        <span>{rec}</span>
+                      <div key={idx} className="ai-report-list-row">
+                        <span className="ai-report-step-num">{idx + 1}</span>
+                        <span className="ai-report-row-text">{rec}</span>
                       </div>
                     ))}
                   </div>

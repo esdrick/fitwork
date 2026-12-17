@@ -44,6 +44,7 @@ import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import HealthCategoryBar from '@/components/HealthCategoryBar'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HealthActivityRings from '@/components/HealthActivityRings'
 import HealthSummaryCard from '@/components/HealthSummaryCard'
 import HealthAlertBanner from '@/components/HealthAlertBanner'
@@ -556,9 +557,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
         <main className="main-container">
 
           {loading ? (
-            <div className="loading">
-              <Loader2 className="w-8 h-8 animate-spin" />
-            </div>
+            <ScreenSkeleton variant="dashboard" />
           ) : error ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '48px 0' }}>
               <div className="error">{error}</div>

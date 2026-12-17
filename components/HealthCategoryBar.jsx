@@ -1,9 +1,42 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Flame, Heart, BarChart3, Dumbbell } from 'lucide-react'
+import { Flame, BarChart3, Dumbbell } from 'lucide-react'
 import { SPRING_PRESS } from '@/lib/motion'
 import { useHaptic } from '@/hooks/useHaptic'
+
+const HEALTH_BAR_CACHE_KEY = 'fitwork_health_bar_metrics_v1'
+
+function readCachedBarMetrics() {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = localStorage.getItem(HEALTH_BAR_CACHE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    // Invalidate daily metrics if from a previous calendar day
+    const today = new Date().toDateString()
+    if (parsed?.day !== today) {
+      return {
+        workoutsThisWeek: parsed?.workoutsThisWeek ?? 0,
+        weeklyTarget: parsed?.weeklyTarget ?? 4,
+        consistencyScore: parsed?.consistencyScore ?? 0,
+      }
+    }
+    return parsed || {}
+  } catch {
+    return {}
+  }
+}
+
+function writeCachedBarMetrics(patch) {
+  if (typeof window === 'undefined') return
+  try {
+    const prev = readCachedBarMetrics()
+    const next = { ...prev, ...patch, day: new Date().toDateString() }
+    localStorage.setItem(HEALTH_BAR_CACHE_KEY, JSON.stringify(next))
+  } catch {}
+}
 
 function MiniActivityRings({ progress = 0.65 }) {
   const p1 = Math.max(0.12, Math.min(1, progress))
@@ -83,8 +116,25 @@ function MiniWellnessRing() {
 function MiniSummaryGlyph() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3.5 }} aria-hidden="true">
-      <Heart size={18} fill="#FA2D55" color="#FA2D55" strokeWidth={2} />
-      <span style={{ width: 16, height: 2, borderRadius: 99, background: 'currentColor', opacity: 0.32 }} />
+      {/* Custom FitWork iOS 26 SF-Symbol-style dumbbell */}
+      <svg width="24" height="17" viewBox="0 0 28 20" fill="none">
+        <defs>
+          <linearGradient id="fitwork-home-db-grad" x1="2" y1="2" x2="26" y2="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#B5FF00" />
+            <stop offset="55%" stopColor="#34C759" />
+            <stop offset="100%" stopColor="#00C7BE" />
+          </linearGradient>
+        </defs>
+        {/* Left outer & inner plates */}
+        <rect x="1.5" y="5.5" width="3.2" height="9" rx="1.6" fill="url(#fitwork-home-db-grad)" opacity="0.88" />
+        <rect x="5.4" y="2.5" width="4.1" height="15" rx="2.05" fill="url(#fitwork-home-db-grad)" />
+        {/* Center grip bar */}
+        <rect x="9.5" y="8.2" width="9" height="3.6" rx="1.2" fill="url(#fitwork-home-db-grad)" />
+        {/* Right inner & outer plates */}
+        <rect x="18.5" y="2.5" width="4.1" height="15" rx="2.05" fill="url(#fitwork-home-db-grad)" />
+        <rect x="23.3" y="5.5" width="3.2" height="9" rx="1.6" fill="url(#fitwork-home-db-grad)" opacity="0.88" />
+      </svg>
+      <span style={{ width: 16, height: 2, borderRadius: 99, background: 'currentColor', opacity: 0.34 }} />
       <span style={{ width: 10, height: 2, borderRadius: 99, background: 'currentColor', opacity: 0.22 }} />
     </div>
   )
@@ -95,21 +145,42 @@ function MiniSummaryGlyph() {
  */
 export default function HealthCategoryBar({
   activeId = 'dashboard',
-  workoutsThisWeek = 0,
-  weeklyTarget = 4,
-  recoveryScore = null,
-  consumedCalories = 0,
-  consistencyScore = 0,
+  workoutsThisWeek,
+  weeklyTarget,
+  recoveryScore,
+  consumedCalories,
+  consistencyScore,
   onSelect,
 }) {
   const { vibrateTap } = useHaptic()
+  const [cached, setCached] = useState(() => readCachedBarMetrics())
+
+  // Persist any real values provided by the current screen so all other screens stay in sync
+  useEffect(() => {
+    const patch = {}
+    if (typeof workoutsThisWeek === 'number' && workoutsThisWeek >= 0) patch.workoutsThisWeek = workoutsThisWeek
+    if (typeof weeklyTarget === 'number' && weeklyTarget > 0) patch.weeklyTarget = weeklyTarget
+    if (typeof recoveryScore === 'number') patch.recoveryScore = recoveryScore
+    if (typeof consumedCalories === 'number' && consumedCalories >= 0) patch.consumedCalories = consumedCalories
+    if (typeof consistencyScore === 'number' && consistencyScore >= 0) patch.consistencyScore = consistencyScore
+    if (Object.keys(patch).length > 0) {
+      writeCachedBarMetrics(patch)
+      setCached(prev => ({ ...prev, ...patch }))
+    }
+  }, [workoutsThisWeek, weeklyTarget, recoveryScore, consumedCalories, consistencyScore])
+
+  const effectiveWorkouts = typeof workoutsThisWeek === 'number' ? workoutsThisWeek : (cached.workoutsThisWeek ?? 0)
+  const effectiveTarget = typeof weeklyTarget === 'number' ? weeklyTarget : (cached.weeklyTarget ?? 4)
+  const effectiveRecovery = typeof recoveryScore === 'number' ? recoveryScore : (cached.recoveryScore ?? null)
+  const effectiveCalories = typeof consumedCalories === 'number' ? consumedCalories : (cached.consumedCalories ?? 0)
+  const effectiveConsistency = typeof consistencyScore === 'number' ? consistencyScore : (cached.consistencyScore ?? 0)
 
   const handlePress = (id) => {
     vibrateTap?.()
     onSelect?.(id)
   }
 
-  const fitnessProgress = weeklyTarget > 0 ? Math.min(1, workoutsThisWeek / weeklyTarget) : 0.25
+  const fitnessProgress = effectiveTarget > 0 ? Math.min(1, effectiveWorkouts / effectiveTarget) : 0.25
 
   const items = [
     {
@@ -121,19 +192,19 @@ export default function HealthCategoryBar({
     {
       id: 'workouts',
       label: 'Forma física',
-      value: `${workoutsThisWeek} ${workoutsThisWeek === 1 ? 'entreno' : 'entrenos'}`,
+      value: `${effectiveWorkouts} ${effectiveWorkouts === 1 ? 'entreno' : 'entrenos'}`,
       renderIcon: () => <MiniActivityRings progress={fitnessProgress} />,
     },
     {
       id: 'wellness',
       label: 'Bienestar',
-      value: recoveryScore != null ? `${recoveryScore}%` : '– –',
+      value: effectiveRecovery != null ? `${effectiveRecovery}%` : '– –',
       renderIcon: () => <MiniWellnessRing />,
     },
     {
       id: 'nutrition',
       label: 'Nutrición',
-      value: consumedCalories > 0 ? `${consumedCalories.toLocaleString('es-ES')} kcal` : '– –',
+      value: effectiveCalories > 0 ? `${effectiveCalories.toLocaleString('es-ES')} kcal` : '– –',
       renderIcon: () => (
         <span className="health-category-pill-icon" style={{ background: 'var(--health-orange-soft)' }}>
           <Flame size={16} color="var(--health-orange)" fill="var(--health-orange)" />
@@ -143,7 +214,7 @@ export default function HealthCategoryBar({
     {
       id: 'weekly_summary',
       label: 'Tendencias',
-      value: consistencyScore > 0 ? `${consistencyScore}%` : 'Semana',
+      value: effectiveConsistency > 0 ? `${effectiveConsistency}%` : 'Semana',
       renderIcon: () => (
         <span className="health-category-pill-icon" style={{ background: 'var(--health-pink-soft)' }}>
           <BarChart3 size={16} color="var(--health-pink)" strokeWidth={2.2} />

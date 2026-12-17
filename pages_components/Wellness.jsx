@@ -13,8 +13,10 @@ import {
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import HealthCategoryBar from '@/components/HealthCategoryBar'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HealthSleepHeroRing from '@/components/HealthSleepHeroRing'
 import WellnessDaySheet from '@/components/WellnessDaySheet'
+import BottomSheet from '@/components/BottomSheet'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 
 const SLEEP_GOAL_HOURS = 8
@@ -29,11 +31,11 @@ const MOOD_META = {
   4: { label: 'Bien' },
   5: { label: 'A tope' },
 }
-const moodMeta = (m) => (m ? MOOD_META[m] || null : null)
+const moodMeta = (m) => (m != null && m !== '' ? MOOD_META[Number(m)] || null : null)
 
 // Iconos de trazo fino (sin emojis) para el selector de ánimo: una sola
 // familia de "caras" de lucide, de más baja a más alta energía.
-const MOOD_ICONS = { 2: Frown, 3: Meh, 4: Smile, 5: Laugh }
+const MOOD_ICONS = { 1: Frown, 2: Frown, 3: Meh, 4: Smile, 5: Laugh }
 
 function todayISO() {
   return new Date().toISOString().split('T')[0]
@@ -507,13 +509,15 @@ export default function Wellness({ navigateTo }) {
     return (
       <div className="app-container">
         <div className="nrc-top-bar">
-          <button onClick={() => navigateTo('dashboard')} className="nrc-icon-btn" title="Volver">
-            <ArrowLeft size={20} strokeWidth={1.5} />
+          <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+            {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
           </button>
           <span className="nrc-sticky-title">Bienestar</span>
           <div style={{ width: 36 }} />
         </div>
-        <div className="loading"><Loader2 className="w-8 h-8 animate-spin" /></div>
+        <main className="main-container">
+          <ScreenSkeleton variant="wellness" />
+        </main>
       </div>
     )
   }
@@ -523,8 +527,8 @@ export default function Wellness({ navigateTo }) {
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
       >
-        <button onClick={() => navigateTo('dashboard')} className="nrc-icon-btn" title="Volver">
-          <ArrowLeft size={20} strokeWidth={1.5} />
+        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
         </button>
         <span className="nrc-sticky-title">Bienestar</span>
         <div className="nrc-top-bar-actions">
@@ -565,180 +569,23 @@ export default function Wellness({ navigateTo }) {
         moodLabel={todayMood?.label || null}
         moodPct={todayMoodPct}
         streak={streak}
-        onEdit={todayLog ? () => setEditing(true) : undefined}
+        onEdit={() => setEditing(true)}
       />
       <div className="bento-hero-grid">
       <div>
 
-        {/* ─── CHECK-IN DE HOY: FORMULARIO O RESUMEN COLAPSADO ─────────── */}
-        {showForm && (
-          <>
-            <div className="wellness-eyebrow">¿Cómo te sientes hoy?</div>
-            <div className="wellness-mood-grid" style={{ marginBottom: 20 }}>
-              {MOOD_OPTIONS.map(opt => {
-                const MoodIcon = MOOD_ICONS[opt.value]
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setMood(mood === opt.value ? null : opt.value)}
-                    className={`wellness-mood-pill${mood === opt.value ? ' active' : ''}`}
-                  >
-                    <MoodIcon size={15} strokeWidth={1.75} />
-                    {opt.label}
-                  </button>
-                )
-              })}
+        {/* Nota del día si existe (el editor vive ahora en BottomSheet iOS 26) */}
+        {todayLog?.notes && (
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div className="wellness-today-note" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
+              «{todayLog.notes}»
             </div>
-
-            <div className="card" style={{ marginBottom: 28 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div>
-                  <div style={{ fontFamily: 'var(--font)', fontWeight: 600, fontSize: 32, color: 'var(--white)', lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
-                    {sleepHours !== '' ? parseFloat(sleepHours).toFixed(1) : '0.0'}
-                    <span style={{ fontSize: 16, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 3 }}>h</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--gray-400)', marginTop: 6 }}>
-                    <Moon size={12} strokeWidth={1.75} />
-                    Sueño de anoche
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                  <button type="button" className="wellness-stepper-btn" onClick={() => adjustSleep(-0.5)} disabled={sleepHours !== '' && parseFloat(sleepHours) <= 0} aria-label="Restar media hora">
-                    <Minus size={18} strokeWidth={1.75} />
-                  </button>
-                  <button type="button" className="wellness-stepper-btn" onClick={() => adjustSleep(0.5)} disabled={parseFloat(sleepHours || 0) >= 12} aria-label="Sumar media hora">
-                    <Plus size={18} strokeWidth={1.75} />
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ fontSize: 13, color: 'var(--gray-400)', marginTop: 14, fontVariantNumeric: 'tabular-nums' }}>
-                Meta: {SLEEP_GOAL_HOURS.toFixed(1)}h{yesterdaySleepText ? ` · ${yesterdaySleepText}` : ''}
-              </div>
-
-              {showNotes ? (
-                <textarea
-                  className="input"
-                  rows={2}
-                  placeholder="¿Algún dolor, estrés o algo relevante?"
-                  value={notes}
-                  onChange={e => setNotes(e.target.value)}
-                  style={{ resize: 'none', width: '100%', boxSizing: 'border-box', marginTop: 16 }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowNotes(true)}
-                  style={{ background: 'none', border: 'none', color: 'var(--gray-400)', fontSize: 13, fontWeight: 500, padding: 0, marginTop: 16, cursor: 'pointer' }}
-                >
-                  + Añadir nota (opcional)
-                </button>
-              )}
-
-              {saveError && (
-                <div className="error" style={{ marginTop: 16 }}>
-                  <span>{saveError}</span>
-                  <button type="button" onClick={() => setSaveError('')} className="error-close"><X size={16} strokeWidth={1.75} /></button>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-                {editing && todayLog && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ borderRadius: 999, flex: '0 0 auto', padding: '11px 18px' }}
-                    onClick={cancelEdit}
-                    disabled={saving}
-                  >
-                    Cancelar
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ flex: 1, justifyContent: 'center', borderRadius: 999 }}
-                  onClick={handleSave}
-                  disabled={saving}
-                >
-                  {saving ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>
-                  ) : saved ? (
-                    <><CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> Guardado</>
-                  ) : (
-                    <>{todayLog ? 'Actualizar check-in' : 'Registrar check-in'}</>
-                  )}
-                </button>
-              </div>
-            </div>
-          </>
+          </div>
         )}
 
-        {/* ─── PROGRESO DE HOY: anillos sueño/ánimo/constancia; cuando el
-             check-in ya está guardado, esta misma tarjeta hace también de
-             resumen colapsado (cifras + nota + botón Editar). ──────────── */}
-        <div className="wellness-eyebrow">Progreso de hoy</div>
-        <div className="card" style={{ marginBottom: 28 }}>
-          <div className="wellness-progress-row">
-            <ProgressRings
-              rings={[
-                { pct: todaySleepPct, color: 'var(--gold)' },
-                { pct: todayMoodPct, color: 'var(--amber)' },
-                { pct: constancy7.pct, color: 'var(--green)' },
-              ]}
-            />
-            <div className="wellness-progress-legend">
-              <div className="wellness-progress-legend-item">
-                <span className="wellness-progress-dot" style={{ background: 'var(--gold)' }} />
-                <div>
-                  <div className="wellness-progress-legend-label">Sueño</div>
-                  <div className="wellness-progress-legend-value">
-                    {todayLog?.sleep_hours ?? 0}h <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}>/ {SLEEP_GOAL_HOURS}h</span>
-                  </div>
-                </div>
-              </div>
-              <div className="wellness-progress-legend-item">
-                <span className="wellness-progress-dot" style={{ background: 'var(--amber)' }} />
-                <div>
-                  <div className="wellness-progress-legend-label">Ánimo</div>
-                  <div className="wellness-progress-legend-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {todayMood ? (
-                      <>
-                        {(() => {
-                          const MoodIcon = MOOD_ICONS[todayLog.mood] || Meh
-                          return <MoodIcon size={14} strokeWidth={1.75} />
-                        })()}
-                        {todayMood.label} · {todayLog.mood}/5
-                      </>
-                    ) : '—'}
-                  </div>
-                </div>
-              </div>
-              <div className="wellness-progress-legend-item">
-                <span className="wellness-progress-dot" style={{ background: 'var(--green)' }} />
-                <div>
-                  <div className="wellness-progress-legend-label">Constancia</div>
-                  <div className="wellness-progress-legend-value">
-                    {constancy7.loggedCount}/7 <span style={{ color: 'var(--gray-400)', fontWeight: 400 }}>días</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {!showForm && (
-              <button type="button" className="wellness-edit-btn" onClick={() => setEditing(true)}>
-                Editar
-              </button>
-            )}
-          </div>
-          {!showForm && todayLog?.notes && (
-            <div className="wellness-today-note">«{todayLog.notes}»</div>
-          )}
-        </div>
-
-        {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card Liquid Glass ── */}
+        {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card iOS 26 ── */}
         <div className="wellness-eyebrow">Esta semana</div>
-        <div className="card" style={{ marginBottom: 28 }}>
+        <div className="card" style={{ marginBottom: 20 }}>
           <div className="wellness-week-strip">
             {weekStrip.map(cell => (
               <button
@@ -756,33 +603,31 @@ export default function Wellness({ navigateTo }) {
           </div>
         </div>
 
-        {/* ─── RESUMEN: racha / sueño medio / check-ins del mes ───────── */}
+        {/* ─── RESUMEN: 3 cards KPI individuales (sin texto amontonado) ───────── */}
         <div className="wellness-eyebrow">Resumen</div>
-        <div className="card" style={{ marginBottom: 28 }}>
-          <div className="wellness-overview-grid">
-            <div className="wellness-overview-item">
-              <span className="wellness-overview-icon"><Flame size={16} strokeWidth={1.75} /></span>
-              <div>
-                <div className="wellness-overview-value">{streak}</div>
-                <div className="wellness-overview-label">Racha</div>
-              </div>
+        <div className="nrc-metric-strip" style={{ marginBottom: 20 }}>
+          <div className="nrc-metric-strip-item is-kpi-card">
+            <div className="nrc-metric-strip-head">
+              <span className="nrc-metric-strip-label">Racha</span>
+              <Flame size={15} strokeWidth={1.75} className="nrc-metric-strip-icon" />
             </div>
-            <div className="wellness-overview-item">
-              <span className="wellness-overview-icon"><Moon size={16} strokeWidth={1.75} /></span>
-              <div>
-                <div className="wellness-overview-value">
-                  {analysis.avgSleep7 !== null ? `${analysis.avgSleep7.toFixed(1)}h` : '—'}
-                </div>
-                <div className="wellness-overview-label">Sueño medio 7d</div>
-              </div>
+            <div className="nrc-metric-strip-value">{streak}d</div>
+          </div>
+          <div className="nrc-metric-strip-item is-kpi-card">
+            <div className="nrc-metric-strip-head">
+              <span className="nrc-metric-strip-label">Sueño 7d</span>
+              <Moon size={15} strokeWidth={1.75} className="nrc-metric-strip-icon" />
             </div>
-            <div className="wellness-overview-item">
-              <span className="wellness-overview-icon"><CalendarCheck size={16} strokeWidth={1.75} /></span>
-              <div>
-                <div className="wellness-overview-value">{monthlyCheckins}</div>
-                <div className="wellness-overview-label">Check-ins del mes</div>
-              </div>
+            <div className="nrc-metric-strip-value">
+              {analysis.avgSleep7 !== null ? `${analysis.avgSleep7.toFixed(1)}h` : '—'}
             </div>
+          </div>
+          <div className="nrc-metric-strip-item is-kpi-card">
+            <div className="nrc-metric-strip-head">
+              <span className="nrc-metric-strip-label">Check-ins</span>
+              <CalendarCheck size={15} strokeWidth={1.75} className="nrc-metric-strip-icon" />
+            </div>
+            <div className="nrc-metric-strip-value">{monthlyCheckins}</div>
           </div>
         </div>
 
@@ -803,7 +648,7 @@ export default function Wellness({ navigateTo }) {
             <>
               <div className="wellness-trend-grid">
                 <div className="wellness-trend-item">
-                  <div className="wellness-trend-label">Sueño medio</div>
+                  <div className="wellness-trend-label">Sueño 7d</div>
                   <div className="wellness-trend-value">
                     {analysis.avgSleep7 !== null ? `${analysis.avgSleep7.toFixed(1)}h` : '—'}
                   </div>
@@ -815,15 +660,15 @@ export default function Wellness({ navigateTo }) {
                   )}
                 </div>
                 <div className="wellness-trend-item">
-                  <div className="wellness-trend-label">Ánimo dominante</div>
+                  <div className="wellness-trend-label">Ánimo</div>
                   <div className="wellness-trend-value">
                     {analysis.dominantMood?.label || '—'}
                   </div>
                 </div>
                 <div className="wellness-trend-item">
-                  <div className="wellness-trend-label">Meta de sueño</div>
+                  <div className="wellness-trend-label">Meta</div>
                   <div className="wellness-trend-value">
-                    {analysis.goalDays}<span style={{ fontSize: 14, fontWeight: 400, color: 'var(--gray-400)' }}>/7</span>
+                    {analysis.goalDays}<span style={{ fontSize: 13, fontWeight: 500, color: 'var(--gray-400)' }}>/7</span>
                   </div>
                 </div>
               </div>
@@ -900,6 +745,97 @@ export default function Wellness({ navigateTo }) {
       </div>
       </main>
       </PullToRefresh>
+
+      <BottomSheet
+        isOpen={editing}
+        onClose={cancelEdit}
+        title="Bienestar de hoy"
+        subtitle="Registra tu sueño y estado de ánimo"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="sheet-inner-card">
+            <p className="sheet-section-label" style={{ marginLeft: 0, marginBottom: 10 }}>¿Cómo te sientes hoy?</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              {MOOD_OPTIONS.map(opt => {
+                const MoodIcon = MOOD_ICONS[opt.value] || Meh
+                const isSel = Number(mood) === Number(opt.value)
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setMood(isSel ? null : opt.value)}
+                    className={`sheet-meal-type-btn${isSel ? ' active' : ''}`}
+                    style={!isSel ? { background: 'var(--surface-subtle)' } : undefined}
+                  >
+                    <MoodIcon size={16} strokeWidth={2} />
+                    <span>{opt.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="sheet-inner-card">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-400)', marginBottom: 4 }}>
+                  Sueño de anoche
+                </div>
+                <div style={{ fontFamily: 'var(--font)', fontWeight: 600, fontSize: 30, color: 'var(--white)', lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+                  {sleepHours !== '' ? parseFloat(sleepHours).toFixed(1) : '0.0'}
+                  <span style={{ fontSize: 15, fontWeight: 400, color: 'var(--gray-400)', marginLeft: 3 }}>h</span>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 6 }}>
+                  Meta: {SLEEP_GOAL_HOURS.toFixed(1)}h{yesterdaySleepText ? ` · ${yesterdaySleepText}` : ''}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <button type="button" className="wellness-stepper-btn" onClick={() => adjustSleep(-0.5)} disabled={sleepHours !== '' && parseFloat(sleepHours) <= 0} aria-label="Restar media hora">
+                  <Minus size={18} strokeWidth={1.75} />
+                </button>
+                <button type="button" className="wellness-stepper-btn" onClick={() => adjustSleep(0.5)} disabled={parseFloat(sleepHours || 0) >= 12} aria-label="Sumar media hora">
+                  <Plus size={18} strokeWidth={1.75} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="sheet-inner-card">
+            <p className="sheet-section-label" style={{ marginLeft: 0, marginBottom: 8 }}>Nota del día (opcional)</p>
+            <textarea
+              className="routine-form-input"
+              rows={2}
+              placeholder="¿Algún dolor, estrés o algo relevante?"
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              style={{ resize: 'none', minHeight: 68 }}
+            />
+          </div>
+
+          {saveError && (
+            <div className="error" style={{ margin: 0 }}>
+              <span>{saveError}</span>
+              <button type="button" onClick={() => setSaveError('')} className="error-close"><X size={16} strokeWidth={1.75} /></button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%', justifyContent: 'center', borderRadius: 999 }}
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>
+            ) : saved ? (
+              <><CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> Guardado</>
+            ) : (
+              <>{todayLog ? 'Actualizar bienestar' : 'Guardar bienestar'}</>
+            )}
+          </button>
+        </div>
+      </BottomSheet>
 
       <WellnessDaySheet
         date={sheetDate}

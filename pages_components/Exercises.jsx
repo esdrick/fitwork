@@ -14,6 +14,7 @@ import { cacheSet, cacheGet } from '@/services/dataCache'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import HealthCategoryBar from '@/components/HealthCategoryBar'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 
 export default function Exercises({ navigateTo }) {
   const { user } = useAuth()
@@ -253,9 +254,7 @@ export default function Exercises({ navigateTo }) {
         )}
 
         {loading ? (
-          <div className="loading">
-            <Loader2 className="w-8 h-8 animate-spin" />
-          </div>
+          <ScreenSkeleton variant="exercises" />
         ) : filteredExercises.length === 0 ? (
           <div className="empty">
             <Dumbbell className="w-14 h-14 empty-icon" />

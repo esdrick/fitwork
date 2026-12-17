@@ -142,153 +142,167 @@ export default function WeeklySummaryCard({
   const aiRisksCount = aiAnalysis?.risksAndGaps?.length || 0
   const aiRecsCount = aiAnalysis?.recommendations?.length || 0
 
+  const formatBadgeText = (raw) => {
+    if (!raw) return ''
+    const lower = String(raw).toLowerCase()
+    return lower.charAt(0).toUpperCase() + lower.slice(1)
+  }
+
   return (
     <div className="bento-stack">
-      {/* 1. Veredicto compacto + Calendario 7 días */}
+      {/* 1. Veredicto compacto iOS 26 + Calendario 7 días */}
       <div className="dash-section">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-          <ScoreRing score={summary.score} color={accent} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}>
-                <span style={{
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: accent,
-                  letterSpacing: '0.02em',
-                }}>
-                  {verdict.badge}
-                </span>
-                {aiAnalysis && (
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 3,
-                    fontSize: 10.5,
-                    fontWeight: 600,
-                    color: 'var(--gold)',
-                  }}>
-                    <Sparkles size={10} /> IA
-                  </span>
-                )}
-              </div>
-              {typeof onRefreshAnalysis === 'function' && (
-                <button
-                  type="button"
-                  onClick={onRefreshAnalysis}
-                  disabled={aiLoading}
-                  title="Actualizar análisis con IA"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    padding: 4,
-                    color: 'var(--gray-500)',
-                    cursor: aiLoading ? 'default' : 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <RefreshCw size={13} className={aiLoading ? 'animate-spin' : ''} />
-                </button>
-              )}
-            </div>
-            <h2 style={{
-              margin: 0,
-              fontFamily: 'var(--font)',
-              fontSize: 17,
-              fontWeight: 500,
-              color: 'var(--white)',
-              lineHeight: 1.25,
-              letterSpacing: '-0.01em',
-            }}>
-              {displayTitle}
-            </h2>
-          </div>
+        {/* Fila superior: estado limpio + botón refrescar circular */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '5px 11px',
+            borderRadius: '999px',
+            background: 'var(--surface-subtle)',
+            fontSize: 12,
+            fontWeight: 600,
+            color: accent,
+            letterSpacing: '-0.01em',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            maxWidth: 'calc(100% - 44px)',
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: accent, flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatBadgeText(verdict.badge)}</span>
+          </span>
+          {typeof onRefreshAnalysis === 'function' && (
+            <button
+              type="button"
+              onClick={onRefreshAnalysis}
+              disabled={aiLoading}
+              title="Actualizar análisis"
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                background: 'var(--surface-subtle)',
+                border: 'none',
+                color: 'var(--gray-400)',
+                cursor: aiLoading ? 'default' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <RefreshCw size={14} className={aiLoading ? 'animate-spin' : ''} />
+            </button>
+          )}
         </div>
 
-        <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'var(--gray-400)', lineHeight: 1.5 }}>
+        {/* Ring + Titular alineado */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <ScoreRing score={summary.score} color={accent} size={64} strokeWidth={5.5} />
+          <h2 style={{
+            margin: 0,
+            flex: 1,
+            minWidth: 0,
+            fontFamily: 'var(--font)',
+            fontSize: 17,
+            fontWeight: 600,
+            color: 'var(--white)',
+            lineHeight: 1.3,
+            letterSpacing: '-0.02em',
+          }}>
+            {displayTitle}
+          </h2>
+        </div>
+
+        <p style={{ margin: '14px 0 16px', fontSize: 13.5, color: 'var(--gray-400)', lineHeight: 1.55 }}>
           {displaySummary}
         </p>
 
-        {/* Encabezado sutil del calendario de 7 días */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, fontSize: 12 }}>
-          <span style={{ color: 'var(--gray-400)' }}>
-            {summary.hasRoutinePlan
-              ? `${adherence.completedSessionsCount} de ${adherence.plannedSessionsCount} sesiones${metrics.extraCount > 0 ? ` · +${metrics.extraCount} extra` : ''}`
-              : `${metrics.totalWorkouts} sesión${metrics.totalWorkouts !== 1 ? 'es' : ''}`}
-          </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gray-400)' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
+        {/* Sub-tile agrupado para el calendario de 7 días */}
+        <div style={{
+          background: 'var(--surface-subtle)',
+          borderRadius: 18,
+          padding: '12px 12px 10px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10, padding: '0 4px', fontSize: 12 }}>
+            <span style={{ color: 'var(--white)', fontWeight: 600 }}>
+              {summary.hasRoutinePlan
+                ? `${adherence.completedSessionsCount} de ${adherence.plannedSessionsCount} sesiones${metrics.extraCount > 0 ? ` · +${metrics.extraCount} extra` : ''}`
+                : `${metrics.totalWorkouts} sesión${metrics.totalWorkouts !== 1 ? 'es' : ''}`}
             </span>
-            {metrics.extraCount > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gray-400)', fontSize: 11.5 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} /> Extra
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
               </span>
-            )}
-            {isCurrentWeek ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', opacity: 0.45 }} /> Plan
-              </span>
-            ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red)' }} /> Faltó
-              </span>
-            )}
+              {metrics.extraCount > 0 && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} /> Extra
+                </span>
+              )}
+              {isCurrentWeek ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)', opacity: 0.45 }} /> Plan
+                </span>
+              ) : (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--red)' }} /> Faltó
+                </span>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Tira semanal estilo Nutrición / Dashboard (.nrc-week-strip) */}
-        <div className="nrc-week-strip" style={{ margin: '4px 0 0', padding: 0, border: 'none' }}>
-          {dayBreakdown.map((d) => {
-            const isCompleted = d.status === 'completed'
-            const isMissed = d.status === 'missed'
-            const isOverdue = d.status === 'overdue'
-            const isPlannedPending = d.status === 'today_pending' || d.status === 'upcoming'
-            const isExtra = d.status === 'extra'
-            const showExtraDot = isExtra || (d.hasExtra && !isExtra)
-            const showPlannedDot = isPlannedPending || isOverdue
-            const hasAnyDot = isCompleted || showExtraDot || showPlannedDot || isMissed
-            const dayNum = d.date ? new Date(d.date).getDate() : ''
+          <div className="nrc-week-strip" style={{ margin: 0, padding: 0, border: 'none', background: 'transparent' }}>
+            {dayBreakdown.map((d) => {
+              const isCompleted = d.status === 'completed'
+              const isMissed = d.status === 'missed'
+              const isOverdue = d.status === 'overdue'
+              const isPlannedPending = d.status === 'today_pending' || d.status === 'upcoming'
+              const isExtra = d.status === 'extra'
+              const showExtraDot = isExtra || (d.hasExtra && !isExtra)
+              const showPlannedDot = isPlannedPending || isOverdue
+              const hasAnyDot = isCompleted || showExtraDot || showPlannedDot || isMissed
+              const dayNum = d.date ? new Date(d.date).getDate() : ''
 
-            return (
-              <div
-                key={d.dayName}
-                className={`nrc-week-day${d.isToday ? ' is-today' : ''}`}
-                style={{ cursor: 'default' }}
-              >
-                <span className="nrc-week-day-letter">
-                  {DAY_ABBR[d.dayName] || d.label.substring(0, 1)}
-                </span>
-                <span className="nrc-week-day-num">{dayNum}</span>
-                <span className="nrc-week-day-dots">
-                  {isCompleted && (
-                    <span
-                      className="nrc-week-day-dot"
-                      style={{ opacity: 1, background: 'var(--green)' }}
-                    />
-                  )}
-                  {showExtraDot && (
-                    <span
-                      className="nrc-week-day-dot"
-                      style={{ opacity: 1, background: 'var(--gold)' }}
-                    />
-                  )}
-                  {showPlannedDot && (
-                    <span className="nrc-week-day-dot is-workout-pending" />
-                  )}
-                  {isMissed && (
-                    <span
-                      className="nrc-week-day-dot"
-                      style={{ opacity: 1, background: 'var(--red)' }}
-                    />
-                  )}
-                  {!hasAnyDot && <span className="nrc-week-day-dot" />}
-                </span>
-              </div>
-            )
-          })}
+              return (
+                <div
+                  key={d.dayName}
+                  className={`nrc-week-day${d.isToday ? ' is-today' : ''}`}
+                  style={{ cursor: 'default' }}
+                >
+                  <span className="nrc-week-day-letter">
+                    {DAY_ABBR[d.dayName] || d.label.substring(0, 1)}
+                  </span>
+                  <span className="nrc-week-day-num">{dayNum}</span>
+                  <span className="nrc-week-day-dots">
+                    {isCompleted && (
+                      <span
+                        className="nrc-week-day-dot"
+                        style={{ opacity: 1, background: 'var(--green)' }}
+                      />
+                    )}
+                    {showExtraDot && (
+                      <span
+                        className="nrc-week-day-dot"
+                        style={{ opacity: 1, background: 'var(--gold)' }}
+                      />
+                    )}
+                    {showPlannedDot && (
+                      <span className="nrc-week-day-dot is-workout-pending" />
+                    )}
+                    {isMissed && (
+                      <span
+                        className="nrc-week-day-dot"
+                        style={{ opacity: 1, background: 'var(--red)' }}
+                      />
+                    )}
+                    {!hasAnyDot && <span className="nrc-week-day-dot" />}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -492,14 +506,14 @@ export default function WeeklySummaryCard({
         </div>
       )}
 
-      {/* 3. Impacto (filas limpias 2x2) + Músculos + Días faltantes desplegables */}
+      {/* 3. Impacto semanal iOS 26 (Radar + 4 sub-tiles limpios + Músculos + Acciones) */}
       <div className="dash-section">
-        <div className="card-title" style={{ marginBottom: 12 }}>
+        <div className="card-title" style={{ marginBottom: 8 }}>
           <Activity size={15} />
           Impacto semanal
         </div>
 
-        <div className="chart-container" style={{ height: 200, marginBottom: 6 }}>
+        <div className="chart-container" style={{ height: 196, marginBottom: 14 }}>
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={radarData} outerRadius="70%">
               <PolarGrid stroke="var(--card-border)" />
@@ -510,20 +524,34 @@ export default function WeeklySummaryCard({
           </ResponsiveContainer>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px 20px' }}>
+        {/* Grid 2x2 de sub-tiles sin bordes ni colisiones */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           {pillars.map((p) => {
             const PillarIcon = PILLAR_ICONS[p.key] || Activity
             const color = p.status === 'up' ? 'var(--green)' : p.status === 'stable' ? 'var(--gold)' : 'var(--red)'
             const TrendIcon = p.status === 'up' ? TrendingUp : p.status === 'stable' ? Minus : TrendingDown
             return (
-              <div key={p.key} style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--white)', fontWeight: 500 }}>
-                    <PillarIcon size={13} style={{ color: 'var(--gray-400)', flexShrink: 0 }} />
+              <div
+                key={p.key}
+                style={{
+                  background: 'var(--surface-subtle)',
+                  borderRadius: 16,
+                  padding: '12px 13px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  minWidth: 0,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--gray-400)', fontWeight: 500 }}>
+                  <PillarIcon size={13} style={{ color, flexShrink: 0 }} />
+                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {p.label}
                   </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 500, color, whiteSpace: 'nowrap' }}>
-                    <TrendIcon size={11} />
+                </div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 15, fontWeight: 600, color, letterSpacing: '-0.015em' }}>
+                  <TrendIcon size={13} strokeWidth={2.2} style={{ flexShrink: 0 }} />
+                  <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {p.statusLabel}
                   </span>
                 </div>
@@ -535,9 +563,9 @@ export default function WeeklySummaryCard({
           })}
         </div>
 
-        {/* Músculos trabajados y sin estímulo en una sola tira limpia */}
+        {/* Músculos trabajados y pendientes en pills limpias sin bordes punteados */}
         {(musclesTrained.length > 0 || musclesMissed.length > 0 || (isCurrentWeek && musclesUpcoming.length > 0)) && (
-          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--card-border)', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ marginTop: 16, paddingTop: 14, borderTop: '0.5px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: 7 }}>
             {musclesTrained.slice(0, 6).map((m) => (
               <span
                 key={m.name}
@@ -546,10 +574,10 @@ export default function WeeklySummaryCard({
                   alignItems: 'center',
                   gap: 5,
                   fontSize: 12,
-                  padding: '4px 9px',
+                  fontWeight: 500,
+                  padding: '5px 10px',
                   borderRadius: 999,
                   background: 'var(--surface-subtle)',
-                  border: '1px solid var(--card-border)',
                   color: 'var(--white)',
                 }}
               >
@@ -568,15 +596,15 @@ export default function WeeklySummaryCard({
                   alignItems: 'center',
                   gap: 5,
                   fontSize: 12,
-                  padding: '4px 9px',
+                  fontWeight: 500,
+                  padding: '5px 10px',
                   borderRadius: 999,
-                  background: 'transparent',
-                  border: '1px dashed var(--card-border)',
-                  color: 'var(--gray-400)',
+                  background: isCurrentWeek ? 'rgba(245, 158, 11, 0.10)' : 'rgba(255, 69, 58, 0.10)',
+                  color: isCurrentWeek ? '#D97706' : 'var(--red)',
                 }}
               >
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: isCurrentWeek ? '#F59E0B' : 'var(--red)' }} />
-                {m} <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>{isCurrentWeek ? 'pend.' : 'sin hacer'}</span>
+                {m} <span style={{ fontSize: 11, opacity: 0.78 }}>{isCurrentWeek ? 'pend.' : 'sin hacer'}</span>
               </span>
             ))}
           </div>

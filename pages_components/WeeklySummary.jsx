@@ -10,6 +10,8 @@ import { coachService } from '@/services/coach'
 import { cacheGet, cacheSet } from '@/services/dataCache'
 import PullToRefresh from '@/components/PullToRefresh'
 import WeeklySummaryCard from '@/components/WeeklySummaryCard'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
 import {
   computeHealthTrends,
   HealthWeeklyAvgBarCard,
@@ -42,6 +44,7 @@ import {
   Moon,
   Sparkles,
   Trophy,
+  Dumbbell,
   Calendar,
   RotateCcw,
 } from 'lucide-react'
@@ -354,8 +357,8 @@ export default function WeeklySummary({
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
       >
-        <button onClick={() => navigateTo(backTarget)} className="nrc-icon-btn" title="Volver">
-          <ArrowLeft size={20} strokeWidth={1.5} />
+        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
         </button>
         <span className="nrc-sticky-title">Resumen semanal</span>
         <div className="nrc-top-bar-actions">
@@ -364,6 +367,15 @@ export default function WeeklySummary({
           </button>
         </div>
       </div>
+
+      <HealthCategoryBar
+        activeId="weekly_summary"
+        workoutsThisWeek={weekWorkouts?.length || 0}
+        consistencyScore={summary?.score || 0}
+        onSelect={(targetPage) => {
+          if (targetPage !== 'weekly_summary') navigateTo(targetPage)
+        }}
+      />
 
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
@@ -381,16 +393,17 @@ export default function WeeklySummary({
 
       <PullToRefresh onRefresh={() => loadData(true)}>
         <main className="main-container" style={{ paddingBottom: 105 }}>
-          {/* Barra de fechas de ancho completo debajo del título */}
+          {/* Selector de semana iOS 26 (card sin bordes con botones circulares) */}
           <div
-            className="week-nav"
+            className="dash-section"
             style={{
-              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '10px 0 14px',
-              borderTop: '1px solid var(--card-border)',
-              borderBottom: '1px solid var(--card-border)',
-              marginBottom: 4,
+              gap: 10,
+              padding: '12px 14px',
+              marginBottom: 14,
+              borderRadius: 22,
             }}
           >
             <button
@@ -398,12 +411,25 @@ export default function WeeklySummary({
               onClick={() => changeWeek(weekOffset - 1)}
               aria-label="Semana anterior"
               title="Semana anterior"
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'var(--surface-subtle)',
+                color: 'var(--white)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
             >
-              <ChevronLeft size={17} />
+              <ChevronLeft size={18} />
             </button>
 
-            <div style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 8px' }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--white)', lineHeight: 1.25 }}>
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 4px' }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.015em', lineHeight: 1.25 }}>
                 {weekSpanLabel}
               </div>
               <div
@@ -411,9 +437,10 @@ export default function WeeklySummary({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
-                  fontSize: 12,
-                  color: weekOffset === 0 ? 'var(--green)' : 'var(--gray-500)',
-                  marginTop: 2,
+                  fontSize: 11.5,
+                  fontWeight: 500,
+                  color: weekOffset === 0 ? 'var(--green)' : 'var(--gray-400)',
+                  marginTop: 3,
                 }}
               >
                 <span
@@ -436,16 +463,28 @@ export default function WeeklySummary({
               disabled={weekOffset >= 0}
               aria-label="Semana siguiente"
               title={weekOffset >= 0 ? 'No se puede filtrar semanas futuras' : 'Semana siguiente'}
-              style={weekOffset >= 0 ? { opacity: 0.3, cursor: 'default', pointerEvents: 'none' } : undefined}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'var(--surface-subtle)',
+                color: 'var(--white)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: weekOffset >= 0 ? 'default' : 'pointer',
+                opacity: weekOffset >= 0 ? 0.3 : 1,
+                pointerEvents: weekOffset >= 0 ? 'none' : 'auto',
+                flexShrink: 0,
+              }}
             >
-              <ChevronRight size={17} />
+              <ChevronRight size={18} />
             </button>
           </div>
 
           {loading ? (
-            <div className="loading" style={{ padding: '48px 0' }}>
-              <RotateCcw className="w-6 h-6 animate-spin" />
-            </div>
+            <ScreenSkeleton variant="summary" />
           ) : (
             <div className="bento-stack">
               {/* Bloques Liquid Glass del Resumen Semanal */}
@@ -540,8 +579,8 @@ export default function WeeklySummary({
                     </p>
                   </div>
                 ) : (
-                  <div className="hist-rows">
-                    {weekWorkouts.map((w) => {
+                  <div className="health-hist-list">
+                    {weekWorkouts.map((w, wIdx) => {
                       const extra = isExtraWorkout(w)
                       const kcal = getWorkoutCalories(w, userWeightKg)
                       const isExpanded = expandedWorkoutId === w.id
@@ -557,39 +596,45 @@ export default function WeeklySummary({
                       const sessionLabel = extra
                         ? getWorkoutDisplayTitle(w, routines)
                         : (getWorkoutMuscleGroups(wExList).join(', ') || getWorkoutDisplayTitle(w, routines))
-                      const metaParts = [`${mins} min`]
+                      const metaParts = [cap(formatDate(w.date)), `${mins} min`]
                       if (dist > 0) metaParts.push(`${dist} km`)
                       if (paceStr) metaParts.push(paceStr)
                       else if (speedStr) metaParts.push(speedStr)
                       if (kcal > 0) metaParts.push(`${kcal} kcal`)
-                      const badgeVal = extra ? (kcal > 0 ? kcal : mins) : (w.total_sets || 0)
-                      const badgeLabel = extra ? (kcal > 0 ? 'KCAL' : 'MIN') : 'SERIES'
+                      const metricText = extra
+                        ? (kcal > 0 ? `${kcal} kcal` : `${mins} min`)
+                        : `${w.total_sets || 0} series`
+                      const isLast = wIdx === weekWorkouts.length - 1
 
                       return (
                         <div key={w.id}>
                           <div
-                            className="hist-row"
+                            className="health-hist-row"
                             onClick={() => wExList.length > 0 && setExpandedWorkoutId(isExpanded ? null : w.id)}
-                            style={{ cursor: wExList.length > 0 ? 'pointer' : 'default' }}
+                            style={{
+                              cursor: wExList.length > 0 ? 'pointer' : 'default',
+                              borderBottom: (isLast && !isExpanded) ? 'none' : undefined,
+                            }}
                           >
-                            <div className="hist-badge done">
-                              <span className="hist-badge-num">{badgeVal}</span>
-                              <span className="hist-badge-label">{badgeLabel}</span>
-                            </div>
-                            <div className="hist-info">
-                              <div className="hist-title">{sessionLabel}</div>
-                              <div className="hist-meta">{metaParts.join(' · ')}</div>
-                              <div className="hist-date">{cap(formatDate(w.date))}</div>
+                            <span className={`health-hist-icon-circle${extra ? ' is-extra' : ''}`}>
+                              {extra ? getActivityIcon(w.activity_type, 19) : <Dumbbell size={19} strokeWidth={2.1} />}
+                            </span>
+                            <div className="health-hist-body">
+                              <div className="health-hist-top">
+                                <span className="health-hist-title">{sessionLabel}</span>
+                                <span className="health-hist-metric">{metricText}</span>
+                              </div>
+                              <div className="health-hist-sub">{metaParts.join(' · ')}</div>
                             </div>
                             {wExList.length > 0 && (
                               isExpanded
-                                ? <ChevronUp size={16} className="hist-chevron" />
-                                : <ChevronDown size={16} className="hist-chevron" />
+                                ? <ChevronUp size={16} style={{ color: 'var(--gray-500)', flexShrink: 0 }} />
+                                : <ChevronDown size={16} style={{ color: 'var(--gray-500)', flexShrink: 0 }} />
                             )}
                           </div>
 
                           {isExpanded && wExList.length > 0 && (
-                            <div style={{ padding: '0 0 12px 62px', display: 'flex', flexDirection: 'column', gap: 5 }}>
+                            <div style={{ padding: '4px 4px 12px 55px', display: 'flex', flexDirection: 'column', gap: 6, borderBottom: isLast ? 'none' : '1px solid var(--separator)' }}>
                               {wExList.map((we, idx) => {
                                 const sets = we.sets || we.workout_sets || []
                                 const catEx = getExerciseCatalogEntry(we.exercise_id, we.exercise)

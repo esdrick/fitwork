@@ -25,6 +25,7 @@ import {
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import BottomSheet from '@/components/BottomSheet'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import HealthCategoryBar from '@/components/HealthCategoryBar'
 import { cacheSet, cacheGet } from '@/services/dataCache'
@@ -1326,9 +1327,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
             ) : (
               <>
                 {loading ? (
-                  <div className="loading">
-                    <Loader2 className="w-8 h-8 animate-spin" />
-                  </div>
+                  <ScreenSkeleton variant="nutrition" />
                 ) : (
                   <div className="bento-stack">
                     {/* HERO: Calorías y macros */}
@@ -1927,9 +1926,9 @@ export default function Nutrition({ navigateTo, initialTab }) {
                     onClick={() => setPreviewPlanDay(d)}
                     style={{
                       padding: '6px 13px', borderRadius: '999px', fontSize: '12px', fontWeight: isSel ? 700 : 500,
-                      border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                      background: isSel ? 'var(--gold)' : 'var(--surface-subtle)',
-                      color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
+                      border: 'none',
+                      background: isSel ? 'var(--white)' : 'var(--surface-subtle)',
+                      color: isSel ? 'var(--black)' : 'var(--gray-400)',
                       whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                     }}
                   >
@@ -2015,9 +2014,9 @@ export default function Nutrition({ navigateTo, initialTab }) {
                       onClick={() => setSelectedPlanDayKey(dk)}
                       style={{
                         padding: '6px 13px', borderRadius: '999px', fontSize: '12px', fontWeight: isSel ? 700 : 500,
-                        border: isSel ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                        background: isSel ? 'var(--gold)' : 'var(--surface-subtle)',
-                        color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
+                        border: 'none',
+                        background: isSel ? 'var(--white)' : 'var(--surface-subtle)',
+                        color: isSel ? 'var(--black)' : 'var(--gray-400)',
                         whiteSpace: 'nowrap', flexShrink: 0, cursor: 'pointer'
                       }}
                     >

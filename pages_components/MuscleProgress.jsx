@@ -10,6 +10,7 @@ import MuscleMap from '@/components/MuscleMap'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
+import ScreenSkeleton from '@/components/ScreenSkeleton'
 import { useHaptic } from '@/hooks/useHaptic'
 import {
   Dumbbell,
@@ -482,8 +483,8 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
       <div
         className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
       >
-        <button onClick={() => navigateTo(previousPage || 'dashboard')} className="nrc-icon-btn" title="Volver">
-          <ArrowLeft size={20} strokeWidth={1.5} />
+        <button onClick={() => navigateTo(previousPage || 'dashboard')} className="ios26-sheet-glass-btn" style={{ width: 40, height: 40 }} title="Volver">
+          <ArrowLeft size={18} strokeWidth={2} />
         </button>
         <span className="nrc-sticky-title">Mapa Muscular</span>
         <div className="nrc-top-bar-actions">
@@ -503,11 +504,9 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
       </div>
 
       <PullToRefresh onRefresh={loadData}>
-        <main className="main-container">
+        <main className="main-container" style={{ paddingBottom: 112 }}>
           {loading ? (
-            <div className="loading" style={{ padding: '48px 0' }}>
-              <RotateCcw className="w-6 h-6 animate-spin" />
-            </div>
+            <ScreenSkeleton variant="progress" />
           ) : (
           <div className="bento-stack">
           {/* Selector de Período (Pill Segmented Liquid Glass como Rutinas/Nutrición) */}
@@ -745,9 +744,9 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
               {currentChartData.length > 0 && (
                 <div style={{ marginBottom: '20px', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                    <div style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--white)', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <BarChart2 size={14} color="var(--gold)" />
-                      VOLUMEN POR SESIÓN (KG)
+                    <div style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--white)', letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <BarChart2 size={15} color="var(--gold)" />
+                      Volumen por sesión (kg)
                     </div>
                   </div>
                   <div style={{ width: '100%', height: '180px', minWidth: 0 }}>
@@ -767,129 +766,108 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
                 </div>
               )}
 
-              {/* Lista de Ejercicios Realizados para este Músculo */}
+              {/* Lista de Ejercicios Realizados para este Músculo (formato limpio iOS 26) */}
               <div>
                 <div style={{
-                  fontSize: '13px',
-                  fontWeight: 700,
+                  fontSize: '15.5px',
+                  fontWeight: 600,
                   color: 'var(--white)',
-                  letterSpacing: '0.8px',
-                  marginBottom: '12px',
+                  letterSpacing: '-0.015em',
+                  marginBottom: '6px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between'
+                  justifyContent: 'space-between',
                 }}>
-                  <span>EJERCICIOS REALIZADOS ({currentExercisesList.length})</span>
-                  {currentExercisesList.length > 0 && (
-                    <span style={{ fontSize: '11px', color: 'var(--gray-400)', fontWeight: 500 }}>
-                      Toca un ejercicio para ver guía técnica
-                    </span>
-                  )}
+                  <span>Ejercicios realizados</span>
+                  <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500 }}>
+                    {currentExercisesList.length}
+                  </span>
                 </div>
 
                 {currentExercisesList.length === 0 ? (
                   <div style={{
                     padding: '24px 16px',
                     textAlign: 'center',
-                    background: 'var(--gray-800)',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px dashed var(--card-border)',
+                    background: 'var(--surface-subtle)',
+                    borderRadius: '18px',
                     color: 'var(--gray-400)',
-                    fontSize: '13px'
+                    fontSize: '13.5px'
                   }}>
-                    <Dumbbell size={24} style={{ color: 'var(--gray-600)', margin: '0 auto 8px', display: 'block' }} />
+                    <Dumbbell size={24} style={{ color: 'var(--gray-500)', margin: '0 auto 8px', display: 'block' }} />
                     No has registrado ejercicios para <strong>{currentMuscle.group}</strong> en este período.
-                    <div style={{ marginTop: '8px' }}>
+                    <div style={{ marginTop: '12px' }}>
                       <button
                         onClick={() => navigateTo('workouts')}
                         className="btn btn-secondary"
-                        style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, letterSpacing: '-0.2px' }}
+                        style={{ padding: '8px 18px', fontSize: '13px', fontWeight: 600, borderRadius: '999px' }}
                       >
                         Iniciar un entrenamiento
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {currentExercisesList.map(item => (
-                      <div
-                        key={item.id}
-                        onClick={() => setViewingExercise(item.exerciseObj || { id: item.id, name: item.name, muscle_group: currentMuscle.group })}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '12px 14px',
-                          background: 'var(--gray-800)',
-                          borderRadius: 'var(--radius-sm)',
-                          border: '1px solid var(--card-border)',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: '8px',
-                            background: 'rgba(var(--gold-rgb), 0.1)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'var(--gold)',
-                            flexShrink: 0
-                          }}>
-                            <Dumbbell size={16} />
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--white)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              {item.name}
-                              <Info size={12} style={{ color: 'var(--gold)', opacity: 0.7 }} />
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '2px' }}>
-                              {item.setsCount} series · {item.totalVolume.toLocaleString('es-ES')} kg volumen
-                            </div>
-                          </div>
-                        </div>
+                  <div className="health-hist-list">
+                    {currentExercisesList.map((item, idx) => {
+                      const isLast = idx === currentExercisesList.length - 1
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => setViewingExercise(item.exerciseObj || { id: item.id, name: item.name, muscle_group: currentMuscle.group })}
+                          className="health-hist-row"
+                          style={{ borderBottom: isLast ? 'none' : undefined }}
+                        >
+                          <span className="sheet-action-icon" style={{ width: 38, height: 38 }}>
+                            <Dumbbell size={17} strokeWidth={2} />
+                          </span>
 
-                        <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div>
-                            <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--gold)' }}>
-                              {item.maxWeight > 0 ? `${item.maxWeight} kg` : '—'}
-                            </div>
-                            <div style={{ fontSize: '10px', color: 'var(--gray-500)', textTransform: 'uppercase' }}>
-                              Peso Máx
-                            </div>
+                          <div className="health-hist-body">
+                            <span className="health-hist-title" style={{ fontSize: '15px' }}>
+                              {item.name}
+                            </span>
+                            <span className="health-hist-sub">
+                              {item.setsCount} series · {item.totalVolume.toLocaleString('es-ES')} kg
+                            </span>
                           </div>
-                          <ChevronRight size={16} color="var(--gray-500)" />
+
+                          <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <div>
+                              <div style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--gold)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                                {item.maxWeight > 0 ? `${item.maxWeight} kg` : '—'}
+                              </div>
+                              <div style={{ fontSize: '11px', color: 'var(--gray-400)', whiteSpace: 'nowrap' }}>
+                                máx.
+                              </div>
+                            </div>
+                            <ChevronRight size={16} style={{ color: 'var(--gray-500)', opacity: 0.7 }} />
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
 
               {/* Botón FitCoach IA para este Músculo */}
               <div style={{
-                marginTop: '20px',
-                paddingTop: '16px',
-                borderTop: '1px solid var(--card-border)',
+                marginTop: '16px',
+                paddingTop: '14px',
+                borderTop: '1px solid var(--separator)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '10px'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Sparkles size={16} color="var(--gold)" />
-                  <span style={{ fontSize: '12px', color: 'var(--gray-300)' }}>
-                    ¿Quieres optimizar tu entrenamiento de <strong>{currentMuscle.group}</strong>?
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 180 }}>
+                  <Sparkles size={16} color="var(--gold)" style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: '13px', color: 'var(--gray-400)', lineHeight: 1.35 }}>
+                    ¿Optimizar tu entrenamiento de <strong style={{ color: 'var(--white)' }}>{currentMuscle.group}</strong>?
                   </span>
                 </div>
                 <button
                   onClick={() => navigateTo('coach')}
                   className="btn"
-                  style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, letterSpacing: '-0.2px' }}
+                  style={{ padding: '9px 18px', fontSize: '13px', fontWeight: 600, borderRadius: '999px' }}
                 >
                   Consultar a FitCoach IA
                 </button>
