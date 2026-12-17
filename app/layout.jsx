@@ -16,7 +16,7 @@ export const metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'FitWork',
   },
   other: {
@@ -36,7 +36,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es" data-theme="dark" suppressHydrationWarning>
+    <html lang="es" data-theme="light" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -46,22 +46,19 @@ export default function RootLayout({ children }) {
                   regs.forEach(function(r){r.unregister();});
                 });
               }
-              var t=localStorage.getItem('theme')||'dark';
-              var c=t==='dark'?'#000000':'#FFFFFF';
+              var t=localStorage.getItem('theme')||'light';
+              var c=t==='dark'?'#000000':'#F2F2F7';
               document.documentElement.setAttribute('data-theme',t);
               document.documentElement.style.backgroundColor=c;
               document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
               document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
-              ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){
-                var meta=document.createElement('meta');
-                meta.name='theme-color';
-                if(m)meta.media=m;
-                meta.content=c;
-                document.head.appendChild(meta);
-              });
+              var meta=document.createElement('meta');
+              meta.name='theme-color';
+              meta.content=c;
+              document.head.appendChild(meta);
               var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-              if(s)s.setAttribute('content','default');
-            }catch(e){document.documentElement.setAttribute('data-theme','dark');}`,
+              if(s)s.setAttribute('content','black-translucent');
+            }catch(e){document.documentElement.setAttribute('data-theme','light');}`,
           }}
         />
       </head>

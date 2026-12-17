@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
+import { motion } from 'framer-motion'
+import { MODAL_BACKDROP_VARIANTS, MODAL_CARD_VARIANTS, SPRING_PRESS } from '@/lib/motion'
 import {
   ArrowLeft,
   Video,
@@ -57,18 +59,35 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
   }
 
   return (
-    <div className="exercise-detail-overlay" role="dialog" aria-modal="true" aria-label={exercise.name}>
-      <div className="exercise-detail-modal">
+    <motion.div
+      className="exercise-detail-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={exercise.name}
+      variants={MODAL_BACKDROP_VARIANTS}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+    >
+      <motion.div
+        className="exercise-detail-modal"
+        variants={MODAL_CARD_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+      >
         {/* ─── HEADER DE NAVEGACIÓN ────────────────────────────────────── */}
         <div className="exercise-detail-header">
-          <button
+          <motion.button
             type="button"
             onClick={onClose}
             className="exercise-detail-back-btn"
             title="Volver"
+            whileTap={{ scale: 0.90 }}
+            transition={SPRING_PRESS}
           >
             <ArrowLeft size={18} />
-          </button>
+          </motion.button>
           <div className="exercise-detail-title-wrapper">
             <h2 className="exercise-detail-title">{exercise.name}</h2>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
@@ -89,9 +108,9 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
         </div>
 
         {/* ─── CONTENIDO CON SCROLL ─────────────────────────────────────── */}
-        <div className="exercise-detail-body">
+        <div className="exercise-detail-body bento-stack">
           {/* 1. SECCIÓN MULTIMEDIA (GIF EN BUCLE / VÍDEO YOUTUBE) */}
-          <div className="exercise-media-card" style={{ paddingBottom: '18px', borderBottom: '1px solid var(--card-border)' }}>
+          <div className="exercise-media-card dash-section">
             {/* Si existen ambos (GIF y vídeo), mostrar selector de pestañas subrayado */}
             {gifUrl && youtubeId && (
               <div className="dash-tabs" style={{ marginBottom: '14px' }}>
@@ -146,7 +165,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   zIndex: 2
                 }}>
                   <Sparkles size={11} />
-                  TÉCNICA EN BUCLE
+                  Técnica en bucle
                 </div>
 
                 <div style={{
@@ -268,12 +287,12 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--gold)' }}>
-                  <Video size={22} />
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '19px', letterSpacing: '1px' }}>
-                    TÉCNICA VISUAL
+                  <Video size={20} />
+                  <span style={{ fontFamily: 'var(--font)', fontSize: '17px', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--white)' }}>
+                    Técnica visual
                   </span>
                 </div>
-                <p style={{ fontSize: '13px', color: 'var(--gray-400)', textAlign: 'center', maxWidth: '320px', margin: '8px auto 16px', lineHeight: 1.45 }}>
+                <p style={{ fontSize: '13.5px', color: 'var(--gray-400)', textAlign: 'center', maxWidth: '320px', margin: '8px auto 16px', lineHeight: 1.45 }}>
                   Aprende la ejecución correcta y mira los mejores clips paso a paso en YouTube.
                 </p>
                 <a
@@ -281,9 +300,9 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn"
-                  style={{ fontSize: '13px', height: '40px', padding: '0 20px', borderRadius: '9999px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  style={{ fontSize: '13.5px', height: '42px', padding: '0 20px', borderRadius: '9999px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  <Play size={14} fill="#000000" />
+                  <Play size={14} fill="currentColor" />
                   Ver en YouTube
                   <ExternalLink size={13} style={{ marginLeft: '4px' }} />
                 </a>
@@ -292,14 +311,14 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
           </div>
 
           {/* 2. SECCIÓN INSTRUCCIONES */}
-          <div className="exercise-section dash-section" style={{ paddingTop: '18px' }}>
+          <div className="exercise-section dash-section">
             <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
-              <span className="exercise-section-title">INSTRUCCIONES</span>
+              <span className="exercise-section-title">Instrucciones</span>
             </div>
             <div>
               <ol style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {info?.instructions?.map((step, idx) => (
-                  <li key={idx} style={{ fontSize: '13.5px', color: 'var(--white)', lineHeight: '1.5' }}>
+                  <li key={idx} style={{ fontSize: '14px', color: 'var(--white)', lineHeight: '1.5' }}>
                     {step}
                   </li>
                 ))}
@@ -308,14 +327,16 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
               {info?.mistakesToAvoid && (
                 <div style={{
                   marginTop: '14px',
-                  padding: '4px 0 4px 10px',
-                  borderLeft: '2px solid #e57373',
+                  padding: '10px 12px',
+                  borderRadius: '14px',
+                  background: 'rgba(255, 59, 48, 0.08)',
+                  border: '1px solid rgba(255, 59, 48, 0.18)',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '8px'
                 }}>
-                  <AlertTriangle size={14} color="#e57373" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div style={{ fontSize: '12px', color: '#e57373', lineHeight: '1.45' }}>
+                  <AlertTriangle size={14} color="var(--red)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div style={{ fontSize: '12.5px', color: 'var(--red)', lineHeight: '1.45' }}>
                     <strong>Error común a evitar:</strong> {info.mistakesToAvoid}
                   </div>
                 </div>
@@ -326,9 +347,9 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
           {/* 3. SECCIÓN MATERIAL NECESARIO */}
           <div className="exercise-section dash-section">
             <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
-              <span className="exercise-section-title">MATERIAL NECESARIO</span>
+              <span className="exercise-section-title">Material necesario</span>
             </div>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {info?.equipment?.map((eq, i) => (
                 <div
                   key={i}
@@ -336,33 +357,31 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '8px',
-                    padding: '6px 12px',
+                    padding: '7px 13px',
                     borderRadius: '999px',
                     border: '1px solid var(--card-border)',
-                    background: 'transparent',
+                    background: 'var(--surface-subtle)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     {getEquipmentIcon(eq.icon)}
                   </div>
-                  <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--white)' }}>{eq.name}</span>
+                  <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--white)' }}>{eq.name}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* 4. SECCIÓN MÚSCULOS TRABAJADOS & MAPA ANATÓMICO */}
-          <div className="exercise-section dash-section no-border">
+          <div className="exercise-section dash-section">
             <div className="exercise-section-header" style={{ marginBottom: '12px' }}>
-              <span className="exercise-section-title">MÚSCULOS TRABAJADOS</span>
+              <span className="exercise-section-title">Músculos trabajados</span>
               <span style={{
                 color: 'var(--gold)',
-                fontSize: '10.5px',
-                fontWeight: 700,
-                letterSpacing: '0.5px',
-                textTransform: 'uppercase',
+                fontSize: '11.5px',
+                fontWeight: 600,
               }}>
-                {info?.region || 'TREN SUPERIOR'}
+                {info?.region || 'Tren superior'}
               </span>
             </div>
 
@@ -398,7 +417,7 @@ export default function ExerciseDetailModal({ exercise, onClose, onAskCoach }) {
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

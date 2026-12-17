@@ -38,42 +38,74 @@
   --surface-hover: rgba(118, 118, 128, 0.2);
   --fill: rgba(118, 118, 128, 0.24);
   --separator: rgba(84, 84, 88, 0.6);
-  --header-bg: #000000;
-  --nav-bg: rgba(28, 28, 30, 0.86);
-  --nav-border: rgba(255, 255, 255, 0.08);
+  --header-bg: rgba(0, 0, 0, 0.72);
+  --nav-bg: rgba(24, 24, 28, 0.74);
+  --nav-border: rgba(255, 255, 255, 0.10);
+
+  /* Apple Liquid Glass Tokens — Dark */
+  --glass-bg: rgba(28, 28, 32, 0.68);
+  --glass-bg-elevated: rgba(24, 24, 28, 0.74);
+  --glass-bg-sheet: rgba(22, 22, 26, 0.86);
+  --glass-pill-bg: rgba(255, 255, 255, 0.10);
+  --glass-pill-active-bg: rgba(255, 255, 255, 0.13);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.22);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+  --glass-shadow-elevated: 0 18px 42px -8px rgba(0, 0, 0, 0.68);
+  --glass-blur: blur(20px) saturate(180%);
+  --glass-blur-elevated: blur(28px) saturate(200%);
+  --glass-blur-sheet: blur(32px) saturate(190%);
+  --spring-css: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Light mode — Pure white background, crisp dividers, soft gray surfaces */
+/* Light mode — Authentic Apple iOS Grouped Gray (#F2F2F7) + elevated pure white cards */
 [data-theme="light"] {
-  --black: #FFFFFF;
-  --gray-900: #F7F8FA;
-  --gray-800: #EFF2F5;
-  --gray-700: #E2E6EB;
-  --gray-600: #CFD5DC;
+  --black: #F2F2F7;
+  --gray-900: #FFFFFF;
+  --gray-800: #E5E5EA;
+  --gray-700: #D1D1D6;
+  --gray-600: #C7C7CC;
   --gray-500: #8E8E93;
-  --gray-400: #536471;
-  --gray-300: #272C30;
-  --white: #0F1419;
-  --gold: #0066FF;
-  --gold-dim: #0052CC;
-  --gold-rgb: 0, 102, 255;
-  --gold-tint: rgba(0, 102, 255, 0.10);
-  --gold-border: rgba(0, 102, 255, 0.28);
+  --gray-400: #636366;
+  --gray-300: #3A3A3C;
+  --white: #1C1C1E;
+  --gold: #007AFF;
+  --gold-dim: #0062CC;
+  --gold-rgb: 0, 122, 255;
+  --gold-tint: rgba(0, 122, 255, 0.11);
+  --gold-border: rgba(0, 122, 255, 0.24);
   --btn-text: #FFFFFF;
   --red: #FF3B30;
   --green: #34C759;
-  --amber: #F59E0B;
-  --card-bg: rgba(242, 244, 247, 0.72);
-  --card-border: rgba(15, 20, 25, 0.10);
-  --card-border-hover: rgba(15, 20, 25, 0.18);
-  --surface-subtle: rgba(15, 20, 25, 0.04);
-  --surface-hover: rgba(15, 20, 25, 0.08);
-  --fill: rgba(15, 20, 25, 0.08);
-  --separator: rgba(15, 20, 25, 0.10);
-  --shadow: none;
-  --header-bg: #FFFFFF;
-  --nav-bg: rgba(255, 255, 255, 0.88);
-  --nav-border: rgba(15, 20, 25, 0.10);
+  --amber: #FF9500;
+  --card-bg: #FFFFFF;
+  --card-border: rgba(0, 0, 0, 0.05);
+  --card-border-hover: rgba(0, 0, 0, 0.10);
+  --surface-subtle: rgba(120, 120, 128, 0.08);
+  --surface-hover: rgba(120, 120, 128, 0.14);
+  --fill: rgba(120, 120, 128, 0.12);
+  --separator: rgba(60, 60, 67, 0.12);
+  --shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --header-bg: rgba(242, 242, 247, 0.78);
+  --nav-bg: rgba(255, 255, 255, 0.72);
+  --nav-border: rgba(0, 0, 0, 0.06);
+
+  /* Apple Liquid Glass Tokens — Light */
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.72);
+  --glass-bg-sheet: rgba(249, 249, 251, 0.88);
+  --glass-pill-bg: rgba(120, 120, 128, 0.10);
+  --glass-pill-active-bg: rgba(0, 0, 0, 0.07);
+  --glass-border: rgba(0, 0, 0, 0.04);
+  --glass-border-strong: rgba(0, 0, 0, 0.09);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --glass-shadow-elevated: 0 12px 32px -6px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --glass-blur: blur(20px) saturate(180%);
+  --glass-blur-elevated: blur(28px) saturate(200%);
+  --glass-blur-sheet: blur(32px) saturate(190%);
+  --spring-css: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *, *::before, *::after {
@@ -2011,12 +2043,10 @@ body.modal-open {
 
 .nav-tab-btn.active svg {
   color: var(--gold, #FDD209);
-  filter: drop-shadow(0 0 10px rgba(var(--gold-rgb), 0.55));
 }
 
 [data-theme="light"] .nav-tab-btn.active svg {
   color: var(--gold);
-  filter: drop-shadow(0 0 10px rgba(var(--gold-rgb), 0.5));
 }
 
 .nav-tab-label {
@@ -4316,28 +4346,31 @@ input:-webkit-autofill:active {
 }
 
 /* ─── EXTRA ACTIVITY SHEET (components/ExtraWorkoutModal.jsx) —
-   Bold minimalist sporty vaul bottom sheet (Nike Run Club / Strava aesthetic). ── */
+   Native iOS 26 Apple Fitness sheet: Liquid Glass top nav (X / ✓) + Inset Grouped cards. ── */
 .extra-sheet-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 0, 0, 0.56);
   z-index: 1300;
 }
 .extra-sheet-content {
-  --extra-divider: var(--separator);
-  --extra-border: var(--card-border);
+  --extra-card: #2C2C2E;
+  --extra-sep: rgba(255, 255, 255, 0.08);
+  --extra-pill: rgba(118, 118, 128, 0.24);
+  --extra-pill-soft: rgba(255, 255, 255, 0.07);
+  --extra-glass-bg: rgba(255, 255, 255, 0.08);
+  --extra-glass-border: rgba(255, 255, 255, 0.15);
+  --extra-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(0, 0, 0, 0.30);
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 1301;
-  max-height: 92vh;
+  max-height: 93dvh;
   display: flex;
   flex-direction: column;
-  /* --card-bg is translucent at root scope; use --black directly so the sheet
-     reads as solid (#FFFFFF in light mode, #0A0A0A in dark mode). */
-  background: var(--black);
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
-  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.22);
+  background: #1C1C1E;
+  border-top-left-radius: 38px;
+  border-top-right-radius: 38px;
+  box-shadow: 0 -16px 44px rgba(0, 0, 0, 0.48);
   outline: none;
   overflow: hidden;
   max-width: 520px;
@@ -4345,179 +4378,248 @@ input:-webkit-autofill:active {
   margin-right: auto;
 }
 [data-theme="light"] .extra-sheet-content {
-  --extra-divider: #EEEEEE;
-  --extra-border: #E5E7EB;
-  background: #FFFFFF;
+  --extra-card: #FFFFFF;
+  --extra-sep: rgba(60, 60, 67, 0.12);
+  --extra-pill: rgba(118, 118, 128, 0.12);
+  --extra-pill-soft: rgba(118, 118, 128, 0.09);
+  --extra-glass-bg: rgba(255, 255, 255, 0.82);
+  --extra-glass-border: rgba(0, 0, 0, 0.06);
+  --extra-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 14px rgba(0, 0, 0, 0.08);
+  background: #F2F2F7;
 }
 @media (min-width: 768px) {
-  .extra-sheet-content { max-width: 640px; }
+  .extra-sheet-content { max-width: 560px; }
 }
-@media (min-width: 1024px) {
-  .extra-sheet-content { max-width: 760px; }
-}
-.extra-sheet-handle-bar {
+
+/* iOS 26 Liquid Glass Navigation Bar */
+.extra-sheet-topbar {
   flex-shrink: 0;
   display: flex;
-  justify-content: center;
-  padding: 12px 0 4px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 8px;
 }
-.extra-sheet-handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--gray-600);
-  opacity: 0.6;
-}
-.extra-sheet-close {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 34px;
-  height: 34px;
+.extra-sheet-glass-btn {
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: none;
-  background: transparent;
-  color: var(--gray-400);
+  border: 1px solid var(--extra-glass-border);
+  background: var(--extra-glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--extra-glass-shadow);
+  color: var(--white);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   outline: none;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: transform 110ms ease-out, background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
-@media (hover: hover) {
-  .extra-sheet-close:hover {
-    color: var(--white);
-    background: var(--surface-subtle);
-  }
+.extra-sheet-glass-btn:active {
+  transform: scale(0.91);
 }
+.extra-sheet-confirm-btn {
+  color: rgba(255, 255, 255, 0.30);
+}
+[data-theme="light"] .extra-sheet-confirm-btn {
+  color: rgba(60, 60, 67, 0.28);
+}
+.extra-sheet-confirm-ready {
+  background: var(--gold);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--btn-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 4px 18px rgba(var(--gold-rgb), 0.30);
+}
+[data-theme="light"] .extra-sheet-confirm-ready {
+  color: var(--btn-text);
+}
+.extra-sheet-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+@keyframes extraSheetSpin {
+  to { transform: rotate(360deg); }
+}
+.extra-sheet-spin {
+  animation: extraSheetSpin 0.8s linear infinite;
+}
+
+/* Large iOS 26 Title */
 .extra-sheet-header {
   flex-shrink: 0;
-  padding: 12px 58px 16px 24px;
+  padding: 4px 20px 14px;
 }
 .extra-sheet-title {
   margin: 0;
   font-family: var(--font);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
   color: var(--white);
 }
-.extra-sheet-subtitle {
-  margin: 5px 0 0;
-  font-size: 13px;
-  color: var(--gray-400);
-  line-height: 1.4;
-}
+
+/* Scrollable Inset Grouped Body */
 .extra-sheet-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 24px 32px;
-}
-.extra-sheet-section {
-  margin-bottom: 24px;
+  padding: 2px 16px calc(36px + env(safe-area-inset-bottom, 0px));
 }
 .extra-sheet-form {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 14px;
 }
-.extra-sheet-block {
-  display: flex;
-  flex-direction: column;
+.extra-sheet-fav-section {
+  margin-bottom: 14px;
 }
-.extra-sheet-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gray-400);
-  margin-bottom: 11px;
-}
-.extra-sheet-label-inline {
+.extra-sheet-section-caption {
   display: flex;
   align-items: center;
   gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-400);
+  padding: 0 6px 8px;
 }
 .extra-sheet-accent-icon {
   color: var(--gold);
   flex-shrink: 0;
 }
+
+/* iOS 26 Inset Grouped Card */
+.extra-sheet-card {
+  background: var(--extra-card);
+  border-radius: 22px;
+  overflow: hidden;
+}
+[data-theme="light"] .extra-sheet-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.extra-sheet-card-divider {
+  height: 1px;
+  margin-left: 16px;
+  background: var(--extra-sep);
+}
+
+/* Grouped Rows */
+.extra-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px 16px;
+}
+.extra-sheet-row-activity {
+  min-height: 58px;
+}
+.extra-sheet-row-leading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.extra-sheet-activity-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.extra-sheet-row-label {
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--white);
+}
+.extra-sheet-row-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--gray-400);
+}
+.extra-sheet-selected-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--extra-pill);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
+}
+
+/* Activity horizontal pill strip inside Card 1 */
+.extra-sheet-activity-strip {
+  padding: 12px 14px;
+}
 .extra-sheet-chip-row {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 2px;
   scrollbar-width: none;
 }
 .extra-sheet-chip-row::-webkit-scrollbar {
   display: none;
 }
-/* Activity chips: flat, athletic, sober */
-.extra-sheet-act-chip {
+.extra-sheet-act-pill {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 8px 13px;
-  border-radius: 8px;
-  background: transparent;
-  border: 1px solid var(--extra-border);
+  border-radius: 999px;
+  border: none;
+  background: var(--extra-pill-soft);
   color: var(--gray-300);
-  font-size: 13px;
-  font-weight: 600;
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 500;
   letter-spacing: -0.01em;
   cursor: pointer;
   outline: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: transform 100ms ease-out, background-color 150ms ease, color 150ms ease;
 }
-.extra-sheet-act-chip:active {
-  opacity: 0.72;
+.extra-sheet-act-pill:active {
+  transform: scale(0.95);
 }
-@media (hover: hover) {
-  .extra-sheet-act-chip:hover {
-    border-color: var(--gray-400);
-    color: var(--white);
-  }
-}
-.extra-sheet-act-chip-active {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--btn-text);
-}
-@media (hover: hover) {
-  .extra-sheet-act-chip-active:hover {
-    border-color: var(--gold);
-    color: var(--btn-text);
-  }
+.extra-sheet-act-pill-active {
+  background: rgba(var(--gold-rgb), 0.18);
+  color: var(--gold);
+  font-weight: 600;
 }
 .extra-sheet-act-icon {
   display: inline-flex;
   opacity: 0.85;
 }
-.extra-sheet-act-chip-active .extra-sheet-act-icon {
+.extra-sheet-act-pill-active .extra-sheet-act-icon {
   opacity: 1;
 }
+
+/* Favorites chips */
 .extra-sheet-fav-chip {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
-  border-radius: 8px;
-  border: 1px solid var(--extra-border);
-  background: transparent;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--extra-card);
   color: var(--white);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+.extra-sheet-fav-chip:active {
+  transform: scale(0.96);
 }
 .extra-sheet-fav-dur {
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 12px;
   color: var(--gray-400);
   font-variant-numeric: tabular-nums;
 }
@@ -4529,106 +4631,122 @@ input:-webkit-autofill:active {
   padding: 0 0 0 2px;
   display: inline-flex;
 }
-/* 1. Hero metrics stage: bold NRC/Strava display numerals, crisp contrast */
-.extra-sheet-metrics {
-  display: flex;
-  align-items: stretch;
-  border-top: 1px solid var(--extra-divider);
-  border-bottom: 1px solid var(--extra-divider);
-  padding: 28px 0 26px;
+
+/* Numeric value pills (Duración / Distancia / Manual kcal) */
+.extra-sheet-row-input {
+  cursor: text;
 }
-.extra-sheet-metric-item {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 14px;
-  border-right: 1px solid var(--extra-divider);
-}
-.extra-sheet-metric-item:first-child { padding-left: 0; }
-.extra-sheet-metric-item:last-child { border-right: none; padding-right: 0; }
-.extra-sheet-metric-top {
-  display: flex;
+.extra-sheet-value-pill {
+  display: inline-flex;
   align-items: baseline;
-  justify-content: center;
-  width: 100%;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: var(--extra-pill);
+  transition: box-shadow 150ms ease;
 }
-.extra-sheet-metric-input {
-  background: none;
+.extra-sheet-value-pill:focus-within {
+  box-shadow: 0 0 0 1.5px rgba(var(--gold-rgb), 0.60);
+}
+.extra-sheet-value-pill-sm {
+  padding: 6px 10px;
+}
+.extra-sheet-num-input {
+  width: 58px;
+  background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
   outline: none;
-  padding: 0 4px 2px;
-  width: 100%;
-  max-width: 132px;
-  text-align: center;
+  text-align: right;
   font-family: var(--font);
-  font-size: clamp(42px, 11vw, 52px);
-  font-weight: 900;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--white);
   font-variant-numeric: tabular-nums;
-  transition: border-color 0.15s ease;
+  -moz-appearance: textfield;
 }
-.extra-sheet-metric-input:focus {
-  border-bottom-color: var(--white);
+.extra-sheet-num-input::-webkit-outer-spin-button,
+.extra-sheet-num-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
-.extra-sheet-metric-input::placeholder {
-  color: var(--gray-300);
-  opacity: 1;
+.extra-sheet-num-input::placeholder {
+  color: var(--gray-500);
 }
-.extra-sheet-metric-value {
-  font-family: var(--font);
-  font-size: clamp(36px, 9.5vw, 44px);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: var(--white);
-  font-variant-numeric: tabular-nums;
-  padding: 0 0 2px;
+.extra-sheet-cal-input {
+  width: 64px;
 }
-.extra-sheet-metric-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.extra-sheet-num-unit {
+  font-size: 14px;
+  font-weight: 500;
   color: var(--gray-400);
 }
-/* 2. Intensity selector: same sporty chips as activity selector, 4-column grid */
-.extra-sheet-intensity-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+.extra-sheet-pace-value {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
-.extra-sheet-intensity-chip {
-  justify-content: center;
-  padding: 8px 6px;
+.extra-sheet-pace-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
 }
-/* Editorial rows stack */
-.extra-sheet-rows {
+
+/* iOS Segmented Control for Intensidad */
+.extra-sheet-segmented-row {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  padding: 13px 16px 15px;
 }
-/* Date row */
-.extra-sheet-date-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 0;
-  border-top: 1px solid var(--extra-divider);
-  border-bottom: 1px solid var(--extra-divider);
+.extra-sheet-segmented {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--extra-pill);
 }
-.extra-sheet-date-label {
-  font-size: 14.5px;
+.extra-sheet-seg-btn {
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gray-300);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 100ms ease-out;
+}
+.extra-sheet-seg-btn:active {
+  transform: scale(0.96);
+}
+.extra-sheet-seg-btn-active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
   font-weight: 600;
-  color: var(--white);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+[data-theme="light"] .extra-sheet-seg-btn-active {
+  background: #FFFFFF;
+  color: #1C1C1E;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+}
+
+/* Fecha pill */
+.extra-sheet-date-pill {
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--extra-pill);
 }
 .extra-sheet-date-input {
-  font-size: 14.5px;
+  font-family: var(--font);
+  font-size: 15px;
   font-weight: 500;
   text-align: right;
   color: var(--white);
@@ -4637,129 +4755,85 @@ input:-webkit-autofill:active {
   outline: none;
   font-variant-numeric: tabular-nums;
 }
-/* Estimated calories row */
-.extra-sheet-calories-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--extra-divider);
+
+/* Calorías row */
+.extra-sheet-row-calories {
+  min-height: 60px;
 }
 .extra-sheet-calories-main {
   min-width: 0;
 }
-.extra-sheet-calories-eyebrow {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gray-400);
-}
-.extra-sheet-calories-value-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 6px;
-}
-.extra-sheet-calories-num {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  line-height: 1;
-  color: var(--white);
-  font-variant-numeric: tabular-nums;
-}
-.extra-sheet-calories-input {
-  width: 104px;
-  background: none;
-  border: none;
-  border-bottom: 1.5px solid var(--white);
-  outline: none;
-  color: var(--white);
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
-  padding: 0 0 2px;
-}
-.extra-sheet-calories-unit {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gray-400);
-}
-.extra-sheet-calories-meta {
-  margin-top: 5px;
-  font-size: 11.5px;
-  font-weight: 400;
-  color: var(--gray-500);
-  letter-spacing: 0.01em;
-}
-.extra-sheet-manual-btn {
-  background: none;
-  border: none;
-  outline: none;
-  color: var(--gray-400);
-  font-family: var(--font);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-  padding: 8px 2px;
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
-.extra-sheet-manual-btn-active {
-  color: var(--gold);
-}
-@media (hover: hover) {
-  .extra-sheet-manual-btn:hover {
-    color: var(--white);
-  }
-}
-/* Clean accordion & editorial underline inputs */
-.extra-sheet-accordion {
-  border-bottom: 1px solid var(--extra-divider);
-}
-.extra-sheet-accordion-btn {
-  width: 100%;
+.extra-sheet-calories-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 0;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.extra-sheet-calories-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.extra-sheet-calories-num {
+  font-family: var(--font);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.extra-sheet-calories-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+.extra-sheet-pill-action {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: none;
+  background: var(--extra-pill);
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: transform 100ms ease-out, background-color 150ms ease, color 150ms ease;
+}
+.extra-sheet-pill-action:active {
+  transform: scale(0.94);
+}
+.extra-sheet-pill-action-active {
+  background: rgba(var(--gold-rgb), 0.18);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Accordion & Inset Details */
+.extra-sheet-row-btn {
+  width: 100%;
   background: transparent;
   border: none;
   outline: none;
-  color: var(--white);
   font-family: var(--font);
-  font-size: 14.5px;
-  font-weight: 600;
   text-align: left;
   cursor: pointer;
-}
-.extra-sheet-accordion-btn:focus-visible {
-  opacity: 0.7;
 }
 .extra-sheet-accordion-left {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
-.extra-sheet-accordion-badge {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold);
+.extra-sheet-dot-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
 }
 .extra-sheet-accordion-chevron {
   color: var(--gray-400);
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition: transform 200ms var(--spring-css);
 }
 .extra-sheet-accordion-chevron-open {
   transform: rotate(180deg);
@@ -4767,58 +4841,44 @@ input:-webkit-autofill:active {
 .extra-sheet-accordion-panel {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 2px 0 22px;
 }
 .extra-sheet-field {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
 }
 .extra-sheet-field-label {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--gray-400);
-  margin-bottom: 4px;
 }
 .extra-sheet-input {
   width: 100%;
-  height: 40px;
-  padding: 8px 0;
+  padding: 4px 0;
   border: none;
-  border-bottom: 1px solid var(--extra-border);
-  border-radius: 0;
   background: transparent;
   color: var(--white);
   font-family: var(--font);
-  font-size: 14.5px;
+  font-size: 16px;
   outline: none;
-  transition: border-color 0.15s ease;
 }
 .extra-sheet-input::placeholder {
   color: var(--gray-500);
 }
-.extra-sheet-input:focus {
-  border-bottom-color: var(--white);
-}
 .extra-sheet-textarea {
-  height: auto;
-  min-height: 60px;
+  min-height: 54px;
   resize: none;
-  line-height: 1.5;
-  padding: 8px 0;
+  line-height: 1.45;
 }
 .extra-sheet-yt-preview {
-  margin-top: 12px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--extra-border);
-  background: transparent;
+  border-radius: 14px;
+  background: var(--extra-pill-soft);
   text-decoration: none;
   color: var(--white);
 }
@@ -4826,11 +4886,11 @@ input:-webkit-autofill:active {
   width: 64px;
   height: 36px;
   object-fit: cover;
-  border-radius: 5px;
+  border-radius: 8px;
   flex-shrink: 0;
 }
 .extra-sheet-yt-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .extra-sheet-yt-url {
@@ -4840,121 +4900,79 @@ input:-webkit-autofill:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 3. Clean favorite toggle row (no decorative star icon) */
+
+/* Native iOS UISwitch */
 .extra-sheet-fav-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 0 4px;
   cursor: pointer;
   user-select: none;
-}
-.extra-sheet-fav-text {
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--gray-300);
-  line-height: 1.35;
 }
 .extra-sheet-switch {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
-  width: 40px;
-  height: 24px;
+  width: 51px;
+  height: 31px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: var(--extra-border);
+  background: rgba(120, 120, 128, 0.32);
   cursor: pointer;
   outline: none;
-  transition: background-color 0.18s ease;
+  transition: background-color 200ms ease;
 }
 .extra-sheet-switch::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
   border-radius: 50%;
   background: #FFFFFF;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-  transition: transform 0.18s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), 0 0 1px rgba(0, 0, 0, 0.12);
+  transition: transform 220ms var(--spring-css);
 }
 .extra-sheet-switch:checked {
-  background: var(--gold);
+  background: var(--green);
 }
 .extra-sheet-switch:checked::after {
-  transform: translateX(16px);
-  background: var(--btn-text);
+  transform: translateX(20px);
 }
+
+/* Error pill */
 .extra-sheet-error {
-  padding: 10px 13px;
-  border-radius: 8px;
-  background: rgba(255, 59, 48, 0.08);
-  border: 1px solid rgba(255, 59, 48, 0.22);
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(255, 69, 58, 0.14);
   color: var(--red);
-  font-size: 13px;
-}
-/* 5. Refined sporty action footer */
-.extra-sheet-footer {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 24px calc(40px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--extra-divider);
-  background: var(--black);
-}
-[data-theme="light"] .extra-sheet-footer {
-  background: #FFFFFF;
-}
-.extra-sheet-btn-cancel {
-  flex: 0 0 auto;
-  height: 50px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  color: var(--gray-400);
-  font-family: var(--font);
   font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-  transition: color 0.15s ease;
+  font-weight: 500;
 }
-@media (hover: hover) {
-  .extra-sheet-btn-cancel:hover {
-    color: var(--white);
+
+/* Accessibility: Reduced Motion & Reduced Transparency */
+@media (prefers-reduced-motion: reduce) {
+  .extra-sheet-glass-btn,
+  .extra-sheet-act-pill,
+  .extra-sheet-seg-btn,
+  .extra-sheet-pill-action,
+  .extra-sheet-accordion-chevron,
+  .extra-sheet-switch::after {
+    transition: none !important;
+  }
+  .extra-sheet-glass-btn:active,
+  .extra-sheet-act-pill:active,
+  .extra-sheet-seg-btn:active,
+  .extra-sheet-pill-action:active {
+    transform: none !important;
   }
 }
-.extra-sheet-btn-primary {
-  flex: 1;
-  height: 50px;
-  padding: 0 24px;
-  border-radius: 999px;
-  border: none;
-  background: var(--gold);
-  color: var(--btn-text);
-  font-family: var(--font);
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  outline: none;
-  transition: opacity 0.15s ease;
-}
-.extra-sheet-btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-@media (hover: hover) {
-  .extra-sheet-btn-primary:hover:not(:disabled) {
-    opacity: 0.88;
+@media (prefers-reduced-transparency: reduce) {
+  .extra-sheet-glass-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #2C2C2E;
+  }
+  [data-theme="light"] .extra-sheet-glass-btn {
+    background: #FFFFFF;
   }
 }
 
@@ -5272,7 +5290,7 @@ input:-webkit-autofill:active {
   --surface-hover: #2C2C2E;
   --fill: #1C1C1E;
   --separator: #2C2C2E;
-  --header-bg: #0A0A0A;
+  --header-bg: rgba(0, 0, 0, 0.84);
   --nav-bg: #0A0A0A;
   --nav-border: #2C2C2E;
   --shadow: none;
@@ -5282,33 +5300,33 @@ input:-webkit-autofill:active {
   border-radius: 20px;
 }
 [data-theme="light"] .nrc-mono {
-  --black: #FFFFFF;
-  --white: #111111;
-  --gray-900: #F4F4F5;
-  --gray-800: #F4F4F5;
-  --gray-700: #E5E7EB;
-  --gray-600: #D1D5DB;
-  --gray-500: #71717A;
-  --gray-400: #71717A;
-  --gray-300: #3F3F46;
-  --gold: #0066FF;
-  --gold-dim: #0052CC;
-  --gold-rgb: 0, 102, 255;
-  --gold-tint: rgba(0, 102, 255, 0.10);
-  --gold-border: rgba(0, 102, 255, 0.28);
+  --black: #F2F2F7;
+  --white: #1C1C1E;
+  --gray-900: #FFFFFF;
+  --gray-800: #E5E5EA;
+  --gray-700: #D1D1D6;
+  --gray-600: #C7C7CC;
+  --gray-500: #8E8E93;
+  --gray-400: #6E6E73;
+  --gray-300: #3A3A3C;
+  --gold: #007AFF;
+  --gold-dim: #0062CC;
+  --gold-rgb: 0, 122, 255;
+  --gold-tint: rgba(0, 122, 255, 0.11);
+  --gold-border: rgba(0, 122, 255, 0.24);
   --btn-text: #FFFFFF;
-  --red: #DC2626;
-  --green: #16A34A;
+  --red: #FF3B30;
+  --green: #34C759;
   --card-bg: #FFFFFF;
-  --card-border: #E5E7EB;
-  --card-border-hover: #D1D5DB;
-  --surface-subtle: #F4F4F5;
-  --surface-hover: #E5E7EB;
-  --fill: #F4F4F5;
-  --separator: #E5E7EB;
-  --header-bg: #FFFFFF;
-  --nav-bg: #FFFFFF;
-  --nav-border: #E5E7EB;
+  --card-border: rgba(0, 0, 0, 0.03);
+  --card-border-hover: rgba(0, 0, 0, 0.07);
+  --surface-subtle: rgba(120, 120, 128, 0.08);
+  --surface-hover: rgba(120, 120, 128, 0.14);
+  --fill: rgba(120, 120, 128, 0.12);
+  --separator: rgba(60, 60, 67, 0.10);
+  --header-bg: rgba(242, 242, 247, 0.88);
+  --nav-bg: rgba(255, 255, 255, 0.78);
+  --nav-border: rgba(0, 0, 0, 0.04);
 }
 @media (min-width: 640px) {
   .nrc-mono { margin: 0 -24px; padding: 24px 24px 32px; }
@@ -7295,5 +7313,3330 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   -webkit-overflow-scrolling: touch;
   padding-bottom: 4px;
 }
+
+/* ==========================================================================
+   APPLE LIQUID GLASS & SPRING MOTION LAYER (DESIGN_MOTION_SPEC.md)
+   Applies refractive glass surfaces, specular top-edge highlights, and crisp
+   spring transitions uniformly across Dark and Light themes without neon glow.
+   ========================================================================== */
+
+/* 1. Refractive Header */
+.app-header {
+  background: var(--header-bg);
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+}
+
+/* 2. Elevated Liquid Glass Floating Bottom Navigation */
+.floating-bottom-nav {
+  background: var(--glass-bg-elevated);
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-elevated), var(--glass-specular);
+  overflow: visible;
+}
+
+.nav-tab-btn {
+  position: relative;
+  border-radius: 26px;
+  z-index: 1;
+  outline: none;
+}
+
+.nav-tab-btn:focus {
+  outline: none;
+}
+
+.nav-tab-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.35);
+  outline-offset: -4px;
+}
+
+.nav-tab-btn > svg,
+.nav-tab-btn > .nav-tab-label {
+  position: relative;
+  z-index: 2;
+}
+
+.nav-active-pill {
+  position: absolute;
+  inset: 7px 3px;
+  border-radius: 26px;
+  background: var(--glass-pill-active-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-theme="light"] .nav-active-pill {
+  background: var(--glass-pill-active-bg);
+  border: 1px solid rgba(15, 20, 25, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 4px 10px -4px rgba(15, 20, 25, 0.10);
+}
+
+/* 3. Reusable Liquid Glass Sliding Pill (Tabs & Segmented Controls) */
+.liquid-active-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-pill-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.liquid-active-pill-accent {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px -4px rgba(var(--gold-rgb), 0.35);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 4. Liquid Glass Surfaces (Cards, Bento Tiles, Summary Cards) */
+.card,
+.nrc-program-card,
+.weekly-summary-card {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css), transform 220ms var(--spring-css), box-shadow 220ms var(--spring-css);
+}
+
+.today-state-card {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 22px 18px;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css);
+}
+
+.bento-stack {
+  gap: 14px;
+}
+
+.bento-hero-grid {
+  gap: 14px;
+}
+
+.nrc-metric-grid2x2 {
+  gap: 10px;
+  border-top: none !important;
+  border-bottom: none !important;
+  padding: 0 !important;
+}
+
+.nrc-metric-tile {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px;
+  padding: 16px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css), transform 220ms var(--spring-css);
+}
+
+/* Workouts & Nutrition 3-column KPI strip -> unified Liquid Glass KPI cards */
+.nrc-metric-strip {
+  gap: 10px !important;
+  padding: 0 !important;
+  border-top: none !important;
+  border-bottom: none !important;
+}
+
+.nrc-metric-strip-item {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px;
+  padding: 14px 12px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css), transform 220ms var(--spring-css);
+}
+
+.nrc-metric-strip-item.is-kpi-card {
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  padding: 14px !important;
+  min-height: 0;
+}
+
+.nrc-metric-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.nrc-metric-strip-item.is-kpi-card .nrc-metric-strip-value {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.15 !important;
+  color: var(--white);
+}
+
+.nrc-metric-strip-item.is-kpi-card .nrc-metric-strip-label {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
+  width: auto;
+}
+
+.nrc-metric-strip-value {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.15 !important;
+}
+
+/* Inset KPI tiles when nested inside a .dash-section card (no card-inside-a-card) */
+.dash-section .bento-kpi-tile {
+  background: var(--surface-subtle);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--card-border) !important;
+  border-radius: 16px;
+  padding: 12px !important;
+  box-shadow: none;
+}
+
+/* Secondary KPI grids (MuscleProgress, WeeklySummary, Wellness) */
+.bento-kpi-grid {
+  gap: 10px !important;
+  border-bottom: none !important;
+}
+
+.bento-kpi-tile {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px;
+  padding: 16px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css), transform 220ms var(--spring-css);
+}
+
+.bento-kpi-tile:hover {
+  opacity: 1;
+  border-color: var(--glass-border-strong) !important;
+}
+
+/* Dashboard split grid (Impacto muscular + Récords personales) */
+.dash-split-grid {
+  gap: 14px !important;
+}
+
+.dash-compact-card,
+.dash-section,
+.nrc-live-card {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 22px !important;
+  padding: 18px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular) !important;
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css);
+}
+
+.dash-section .muscle-map-container {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Never double-wrap when a section already contains a primary card */
+.dash-section:has(.nrc-program-card),
+.dash-section:has(.nrc-plan-card),
+.dash-section:has(.nrc-meal-card) {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Nutrition unified Liquid Glass cards (no card-inside-a-card) */
+.nutrition-glass-card,
+.nrc-cal-hero {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 22px;
+  padding: 18px !important;
+  margin-bottom: 0 !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: border-color 220ms var(--spring-css), background-color 220ms var(--spring-css);
+}
+
+/* Macro items inside .nrc-cal-hero become clean inset sub-tiles (no double outer card) */
+.nrc-cal-hero .nrc-metric-strip-item {
+  background: var(--surface-subtle);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--card-border) !important;
+  border-radius: 16px;
+  padding: 12px 8px !important;
+  box-shadow: none;
+}
+
+/* Meal rows inside .nutrition-glass-card stay crisp internal rows (no card-inside-a-card) */
+.nutrition-glass-card .nrc-meal-card {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: none !important;
+  border-bottom: 1px solid var(--card-border) !important;
+  border-radius: 0;
+  padding: 12px 2px !important;
+  margin-bottom: 0;
+  box-shadow: none;
+  transition: transform 200ms var(--spring-css), opacity 180ms ease;
+}
+
+.nutrition-glass-card .nrc-meal-card:last-child {
+  border-bottom: none !important;
+  padding-bottom: 2px !important;
+}
+
+.nutrition-glass-card .nrc-meal-card:active {
+  transform: scale(0.985);
+}
+
+.card .wellness-week-strip {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+/* Exercises grouped card & rows (Apple Settings / Health grouped list) */
+.exercises-list-card,
+.settings-group-card {
+  padding: 4px 16px !important;
+}
+
+.settings-group-card .settings-row:last-child {
+  border-bottom: none !important;
+}
+
+.exercise-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--card-border);
+  min-width: 0;
+  cursor: pointer;
+  transition: transform 180ms var(--spring-css), opacity 160ms ease;
+}
+
+.exercise-list-row:last-child {
+  border-bottom: none;
+}
+
+.exercise-list-row:active {
+  transform: scale(0.985);
+}
+
+/* Exercise Detail Modal typography & spacing polish */
+.exercise-detail-header {
+  background: var(--header-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+}
+
+.exercise-section-title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  text-transform: none !important;
+  color: var(--white) !important;
+}
+
+/* Workout Detail View (.detail-header, .exercise-block, .summary) -> Liquid Glass */
+.detail-header,
+.exercise-block {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular) !important;
+  margin-bottom: 0 !important;
+}
+
+.detail-header {
+  padding: 18px !important;
+}
+
+.exercise-block-pad {
+  padding: 16px 18px !important;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.summary-item {
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  padding: 14px 12px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular) !important;
+}
+
+.summary-val {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.summary-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  color: var(--gray-400) !important;
+}
+
+/* Active Workout View — Full Apple Liquid Glass Polish */
+.active-session-topbar {
+  background: var(--header-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+  border-bottom: 1px solid transparent;
+}
+
+.active-session-topbar.is-compact {
+  border-bottom-color: var(--nav-border);
+}
+
+.active-session-hero {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 16px 18px !important;
+  margin: 10px 0 14px !important;
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+}
+
+.active-workout-view .exercise-block.exercise-completed {
+  background: var(--glass-bg) !important;
+  border-color: rgba(48, 209, 88, 0.32) !important;
+}
+
+[data-theme="light"] .active-workout-view .exercise-block.exercise-completed {
+  background: var(--glass-bg) !important;
+  border-color: rgba(52, 199, 89, 0.34) !important;
+}
+
+.ios-rest-timer-bar,
+[data-theme="light"] .ios-rest-timer-bar {
+  background: var(--glass-bg-elevated) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated) !important;
+  backdrop-filter: var(--glass-blur-elevated) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--glass-shadow-elevated), var(--glass-specular) !important;
+}
+
+.nutrition-glass-card .nrc-history-row:last-child {
+  border-bottom: none;
+}
+
+.card:hover,
+.nrc-metric-tile:hover,
+.nrc-metric-strip-item:hover,
+.dash-compact-card:hover,
+.dash-section:hover,
+.nutrition-glass-card:hover {
+  border-color: var(--glass-border-strong) !important;
+}
+
+/* 5. Liquid Glass Sheets & Modals */
+.bottom-sheet-overlay {
+  background: rgba(0, 0, 0, 0.44);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: none;
+}
+
+[data-theme="light"] .bottom-sheet-overlay {
+  background: rgba(15, 20, 25, 0.28);
+}
+
+.bottom-sheet-content {
+  background: var(--glass-bg-sheet);
+  -webkit-backdrop-filter: var(--glass-blur-sheet);
+  backdrop-filter: var(--glass-blur-sheet);
+  border-top: 1px solid var(--glass-border-strong);
+  border-left: 1px solid var(--glass-border);
+  border-right: 1px solid var(--glass-border);
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  box-shadow: 0 -20px 52px -8px rgba(0, 0, 0, 0.42), var(--glass-specular);
+  animation: none;
+}
+
+[data-theme="light"] .bottom-sheet-content {
+  box-shadow: 0 -16px 44px -8px rgba(15, 20, 25, 0.16), var(--glass-specular);
+}
+
+.modal-overlay {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.modal-overlay > .card,
+.modal-overlay > .modal-card,
+.ai-report-sheet-content {
+  background: var(--glass-bg-sheet);
+  -webkit-backdrop-filter: var(--glass-blur-sheet);
+  backdrop-filter: var(--glass-blur-sheet);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-elevated), var(--glass-specular);
+}
+
+/* 6. Floating Workout Pill / FAB — Anchored closely above the 74px iOS 26 bar */
+.global-workout-fab {
+  height: 54px !important;
+  min-width: 54px !important;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 16px !important;
+  background: var(--glass-bg-elevated) !important;
+  color: var(--gold) !important;
+  border: 1px solid var(--glass-border-strong) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+  box-shadow: var(--glass-shadow-elevated), var(--glass-specular) !important;
+}
+
+.global-workout-fab .global-workout-fab-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.global-workout-fab.is-urgent {
+  background: var(--red) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Apple iOS 26 Light Mode & Hero Typography Polish */
+[data-theme="light"] .nrc-hero-noir .nrc-hero-noir-bg {
+  background: #FFFFFF !important;
+}
+
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav {
+  background: var(--glass-bg-elevated) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated) !important;
+  backdrop-filter: var(--glass-blur-elevated) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+  box-shadow: var(--glass-shadow-elevated), var(--glass-specular) !important;
+}
+
+/* Replace Nike shouting ALL-CAPS hero titles with refined Apple Title Case typography */
+.nrc-program-card-title,
+.nrc-hero-cover-title,
+.nrc-carousel-title {
+  text-transform: none !important;
+  font-size: clamp(20px, 5.4vw, 24px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.2 !important;
+}
+
+.nrc-program-card-eyebrow,
+.nrc-hero-cover-eyebrow {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+}
+
+.nrc-top-bar {
+  background: var(--header-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur-elevated);
+  backdrop-filter: var(--glass-blur-elevated);
+}
+
+/* 7. Tactile Controls (No cheap neon glow, crisp specular rim) */
+.btn,
+.btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 18px -6px rgba(var(--gold-rgb), 0.36);
+  transition: transform 200ms var(--spring-css), filter 180ms ease, box-shadow 200ms var(--spring-css);
+}
+
+.btn-secondary {
+  background: var(--glass-pill-bg);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular);
+  transition: transform 200ms var(--spring-css), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.icon-btn:active,
+.bottom-sheet-close-btn:active {
+  transform: scale(0.96);
+}
+
+.app-user-chip {
+  background: var(--glass-pill-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular);
+}
+
+/* 8. Segmented Control, Pill Segmented & Tab Sliding Liquid Pills */
+.seg-control,
+.pill-segmented {
+  background: var(--glass-pill-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-specular);
+}
+
+.seg-btn.has-liquid-pill,
+.pill-segmented-btn.has-liquid-pill {
+  position: relative;
+  background: transparent !important;
+  z-index: 1;
+  outline: none;
+}
+
+.seg-btn.has-liquid-pill > .seg-btn-label,
+.pill-segmented-btn.has-liquid-pill > :not(.liquid-active-pill-accent):not(.liquid-active-pill) {
+  position: relative;
+  z-index: 2;
+}
+
+.seg-btn.has-liquid-pill > .liquid-active-pill-accent,
+.pill-segmented-btn.has-liquid-pill > .liquid-active-pill-accent {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.nrc-session-card {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), var(--glass-specular);
+  transition: transform 200ms var(--spring-css), border-color 200ms var(--spring-css), background-color 200ms var(--spring-css);
+}
+
+.nrc-session-card:active {
+  transform: scale(0.98);
+}
+
+.dash-tab-btn.has-liquid-underline {
+  position: relative;
+  border-bottom-color: transparent !important;
+}
+
+.liquid-tab-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--gold);
+  pointer-events: none;
+}
+
+/* 9. Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================
+   FASE 1 — APPLE SALUD (LIGHT) & APPLE FITNESS (DARK ACTIVE) DESIGN SYSTEM
+   ============================================================================ */
+
+:root {
+  /* Semantic Health & Fitness Palette */
+  --health-pink: #FA2D55;
+  --health-pink-soft: rgba(250, 45, 85, 0.16);
+  --health-green: #92E82A;
+  --health-green-soft: rgba(146, 232, 42, 0.18);
+  --health-cyan: #00D4FF;
+  --health-cyan-soft: rgba(0, 212, 255, 0.16);
+  --health-orange: #FF6B22;
+  --health-orange-soft: rgba(255, 107, 34, 0.14);
+  --health-indigo: #5E5CE6;
+  --health-indigo-soft: rgba(94, 92, 230, 0.14);
+  --health-blue: #007AFF;
+  --health-blue-soft: rgba(0, 122, 255, 0.12);
+  --health-sleep-mint: #A8E6DC;
+  --health-sleep-coral: #F9C3BE;
+  --health-sleep-periwinkle: #B7C1F7;
+
+  /* Apple Fitness Active Dark Accent */
+  --fitness-lime: #B5FF00;
+  --fitness-lime-dim: #9FE000;
+  --fitness-olive: #161F07;
+  --fitness-olive-elevated: #222F0B;
+  --fitness-olive-border: rgba(181, 255, 0, 0.16);
+
+  /* Ambient Health Canvas Glows */
+  --health-ambient-pink: radial-gradient(circle at 82% 18%, rgba(250, 45, 85, 0.11) 0%, transparent 56%);
+  --health-ambient-blue: radial-gradient(circle at 20% 10%, rgba(0, 122, 255, 0.08) 0%, transparent 52%);
+}
+
+/* Dedicated Apple Fitness Dark Theme Scope (for active workout sessions) */
+.fitness-active-theme {
+  --black: #000000;
+  --gray-900: #1C1C1E;
+  --gray-800: #2C2C2E;
+  --gray-700: #3A3A3C;
+  --gray-500: #8E8E93;
+  --gray-400: #AEAEB2;
+  --white: #FFFFFF;
+  --gold: var(--fitness-lime);
+  --gold-dim: var(--fitness-lime-dim);
+  --gold-rgb: 181, 255, 0;
+  --gold-tint: rgba(181, 255, 0, 0.14);
+  --gold-border: rgba(181, 255, 0, 0.28);
+  --btn-text: #000000;
+  --card-bg: #1C1C1E;
+  --card-border: rgba(255, 255, 255, 0.10);
+  --glass-bg: rgba(28, 28, 30, 0.78);
+  --glass-bg-elevated: rgba(24, 24, 28, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-strong: rgba(255, 255, 255, 0.20);
+  background: #000000;
+  color: #FFFFFF;
+  color-scheme: dark;
+}
+
+/* Apple Optical Typography Helpers */
+.apple-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.apple-display-title {
+  font-size: clamp(28px, 7.2vw, 34px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  font-optical-sizing: auto;
+}
+
+.apple-section-title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  font-optical-sizing: auto;
+}
+
+/* Seamless sticky header: real background + blur directly on the bar so iOS Safari
+   samples the exact theme color for the status bar with zero sharp seam */
+.app-header,
+.nrc-top-bar {
+  border-bottom: none !important;
+  background: var(--header-bg) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+  backdrop-filter: blur(24px) saturate(185%) !important;
+}
+
+.app-header::before,
+.nrc-top-bar::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Liquid Glass Floating Bottom Tab Bar — Native iOS 26 Apple Fitness / Health scale */
+.floating-bottom-nav {
+  height: 74px !important;
+  max-width: 416px !important;
+  border-radius: 9999px !important;
+  background: rgba(34, 34, 38, 0.62) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(210%) !important;
+  backdrop-filter: blur(36px) saturate(210%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow:
+    0 18px 42px -8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="light"] .floating-bottom-nav,
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav {
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
+  backdrop-filter: blur(36px) saturate(220%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    0 14px 36px -6px rgba(15, 23, 42, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.06) !important;
+}
+
+.floating-bottom-nav .nav-content-row {
+  padding: 0 6px;
+  gap: 0;
+}
+
+.floating-bottom-nav .nav-tab-btn {
+  position: relative;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 9999px;
+}
+
+[data-theme="light"] .floating-bottom-nav .nav-tab-btn {
+  color: #1C1C1E;
+}
+
+.floating-bottom-nav .nav-tab-btn svg {
+  position: relative;
+  z-index: 2;
+  width: 25px;
+  height: 25px;
+}
+
+.floating-bottom-nav .nav-tab-label {
+  position: relative;
+  z-index: 2;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.floating-bottom-nav .nav-active-pill {
+  inset: 5px 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="light"] .floating-bottom-nav .nav-active-pill {
+  background: rgba(120, 120, 128, 0.12);
+  border: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.70);
+}
+
+/* Active tab tint in Apple Salud light mode = Apple Blue (#007AFF) */
+[data-theme="light"] .floating-bottom-nav .nav-tab-btn.active,
+[data-theme="light"] .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
+[data-theme="light"] .floating-bottom-nav .nav-tab-btn.active svg,
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active,
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
+  color: var(--health-blue) !important;
+}
+
+/* Dark mode active tab = crisp white/lime glow */
+body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active,
+body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
+body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
+  color: var(--fitness-lime) !important;
+}
+
+.floating-bottom-nav .center-tab-wrapper {
+  flex: 0 0 64px;
+}
+
+.floating-bottom-nav .center-action-btn {
+  top: -16px;
+  width: 56px;
+  height: 56px;
+  border-width: 3px;
+  box-shadow:
+    0 8px 20px -4px rgba(var(--gold-rgb), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Apple Salud Top Horizontal Category Pills Bar */
+.health-category-bar-wrap {
+  width: 100%;
+  max-width: 520px;
+  margin: 4px auto 0;
+  padding: 2px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
+}
+
+@media (min-width: 640px) {
+  .health-category-bar-wrap {
+    padding-left: max(24px, env(safe-area-inset-left, 0px));
+    padding-right: max(24px, env(safe-area-inset-right, 0px));
+  }
+}
+@media (min-width: 768px) {
+  .health-category-bar-wrap { max-width: 640px; }
+}
+@media (min-width: 1024px) {
+  .health-category-bar-wrap { max-width: 760px; }
+}
+
+.health-category-scroll {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 4px 2px 8px;
+  margin: -4px -2px -8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+.health-category-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.health-category-pill {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 58px;
+  padding: 10px 18px 10px 13px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(36, 36, 40, 0.52);
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  backdrop-filter: blur(26px) saturate(200%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.28),
+    0 6px 20px -6px rgba(0, 0, 0, 0.50);
+  color: var(--white);
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+[data-theme="light"] .health-category-pill {
+  background: rgba(255, 255, 255, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05),
+    0 4px 16px -4px rgba(15, 23, 42, 0.09);
+}
+
+.health-category-pill.is-icon-only {
+  width: 58px;
+  min-height: 58px;
+  padding: 0;
+  justify-content: center;
+}
+
+.health-category-pill.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+[data-theme="light"] .health-category-pill.is-active {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.94);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.05),
+    0 6px 18px -4px rgba(15, 23, 42, 0.11);
+}
+
+.health-category-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.health-category-pill-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.health-category-pill-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--gray-400);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.health-category-pill-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Apple Accessibility — Reduced Transparency & High Contrast (§14) */
+@media (prefers-reduced-transparency: reduce) {
+  .floating-bottom-nav,
+  .health-category-pill,
+  .bottom-sheet-content,
+  .app-header::before,
+  .nrc-top-bar::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  [data-theme="light"] .floating-bottom-nav,
+  [data-theme="light"] .health-category-pill {
+    background: #FFFFFF !important;
+    border-color: rgba(0, 0, 0, 0.12) !important;
+  }
+
+  .floating-bottom-nav,
+  .health-category-pill {
+    background: #1C1C1E !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-theme="light"] .floating-bottom-nav,
+  [data-theme="light"] .health-category-pill,
+  [data-theme="light"] .card,
+  [data-theme="light"] .health-summary-card,
+  [data-theme="light"] .health-alert-banner {
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(0, 0, 0, 0.28) !important;
+  }
+}
+
+/* ============================================================================
+   FASE 2 — APPLE SALUD SUMMARY CARDS, ACTIVITY RINGS & DISMISSIBLE BANNERS
+   ============================================================================ */
+
+.health-summary-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 18px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow);
+  transition: transform 180ms var(--spring-css), border-color 180ms ease;
+}
+
+[data-theme="light"] .health-summary-card {
+  background: #FFFFFF;
+  border: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.health-summary-card.is-interactive {
+  cursor: pointer;
+}
+
+/* Subtle Apple Health ambient radial tint behind card content */
+.health-summary-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.health-summary-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.health-summary-card.health-glow-pink::before {
+  background: radial-gradient(circle at 86% 24%, rgba(250, 45, 85, 0.10) 0%, transparent 58%);
+}
+
+.health-summary-card.health-glow-orange::before {
+  background: radial-gradient(circle at 86% 24%, rgba(255, 107, 34, 0.11) 0%, transparent 58%);
+}
+
+.health-summary-card.health-glow-indigo::before {
+  background: radial-gradient(circle at 86% 24%, rgba(94, 92, 230, 0.10) 0%, transparent 58%);
+}
+
+.health-summary-card.health-glow-none::before {
+  background: none;
+}
+
+.health-summary-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.health-summary-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--gray-400);
+}
+
+.health-summary-chevron {
+  color: var(--gray-500);
+}
+
+.health-summary-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.health-summary-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.health-summary-bullet-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 1.1;
+}
+
+.health-summary-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.health-summary-bullet-val {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--white);
+}
+
+.health-summary-bullet-unit {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  opacity: 0.86;
+}
+
+.health-summary-visual {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.health-summary-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--separator);
+}
+
+.health-summary-metric-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.health-summary-metric-col.is-clickable {
+  cursor: pointer;
+}
+
+.health-summary-metric-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.health-summary-metric-value {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+.health-summary-metric-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--gray-500);
+}
+
+.health-summary-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+  font-size: 14px;
+  line-height: 1.38;
+  color: var(--white);
+  font-weight: 450;
+}
+
+/* Apple Salud Dismissible Alert Banner */
+.health-alert-banner {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow);
+}
+
+[data-theme="light"] .health-alert-banner {
+  background: #FFFFFF;
+  border: none;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06);
+}
+
+.health-alert-banner.is-interactive {
+  cursor: pointer;
+}
+
+.health-alert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.health-alert-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-transform: uppercase;
+  min-width: 0;
+}
+
+.health-alert-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.health-alert-date {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.health-alert-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.14);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.health-alert-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 16px 16px;
+}
+
+.health-alert-body-icon {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.health-alert-body-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.health-alert-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--white);
+  line-height: 1.25;
+}
+
+.health-alert-desc {
+  font-size: 14px;
+  line-height: 1.38;
+  color: var(--gray-400);
+}
+
+/* ============================================================================
+   FASE 3 — APPLE SALUD TREND CHARTS (ESTA SEMANA & A LARGO PLAZO)
+   ============================================================================ */
+
+.health-trends-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.health-trends-heading {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  color: var(--white);
+  margin: 6px 2px 0;
+}
+
+.health-trend-card {
+  position: relative;
+  border-radius: 26px;
+  padding: 18px 20px 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--shadow);
+}
+
+[data-theme="light"] .health-trend-card {
+  background: #FFFFFF;
+  border: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.health-trend-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-bottom: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.health-trend-header:disabled {
+  cursor: default;
+}
+
+.health-trend-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--health-orange);
+}
+
+.health-trend-chevron {
+  color: var(--gray-500);
+  flex-shrink: 0;
+}
+
+.health-trend-headline {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  margin: 0;
+}
+
+.health-trend-divider {
+  height: 1px;
+  background: var(--separator);
+  margin: 14px 0 16px;
+}
+
+/* 1. Weekly 7-day bar chart + orange average line */
+.health-weekly-bar-layout {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.health-weekly-bar-metric {
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 20px;
+}
+
+.health-weekly-bar-caption {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--gray-400);
+}
+
+.health-weekly-bar-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.health-weekly-bar-number {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--white);
+}
+
+.health-weekly-bar-unit {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+.health-weekly-bars-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.health-weekly-avg-line {
+  position: absolute;
+  left: -4px;
+  right: 0;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--health-orange);
+  box-shadow: 0 2px 10px rgba(255, 107, 34, 0.36);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.health-weekly-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  height: 100%;
+  align-items: end;
+}
+
+.health-weekly-bar-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.health-weekly-bar-track {
+  width: 100%;
+  max-width: 16px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.health-weekly-bar-fill {
+  width: 100%;
+  border-radius: 5px 5px 2px 2px;
+  background: rgba(142, 142, 147, 0.36);
+  transition: background-color 180ms ease;
+}
+
+[data-theme="light"] .health-weekly-bar-fill {
+  background: #D1D1D6;
+}
+
+.health-weekly-bar-fill.is-empty {
+  opacity: 0.45;
+}
+
+.health-weekly-bar-col.is-selected .health-weekly-bar-fill {
+  background: var(--health-orange);
+}
+
+.health-weekly-bar-day {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-400);
+  line-height: 1;
+}
+
+.health-weekly-bar-col.is-today .health-weekly-bar-day,
+.health-weekly-bar-col.is-selected .health-weekly-bar-day {
+  color: var(--white);
+  font-weight: 700;
+}
+
+/* 2. Cumulative comparison card ("Esta semana" vs "Promedio") */
+.health-cum-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.health-cum-legend-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.health-cum-legend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.health-cum-legend-label.is-current {
+  color: var(--health-orange);
+}
+
+.health-cum-legend-label.is-avg {
+  color: var(--gray-400);
+}
+
+.health-cum-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.health-cum-dot.is-current {
+  background: var(--health-orange);
+}
+
+.health-cum-dot.is-avg {
+  background: var(--gray-400);
+}
+
+.health-cum-legend-val {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.health-cum-legend-val.is-current {
+  color: var(--health-orange);
+}
+
+.health-cum-legend-val.is-avg {
+  color: var(--gray-400);
+}
+
+.health-cum-legend-unit {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.health-cum-svg-wrap {
+  width: 100%;
+}
+
+.health-cum-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.health-cum-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--gray-400);
+  margin-top: 2px;
+  padding: 0 4px;
+}
+
+/* 3. Long-term horizontal comparison bars ("A largo plazo") */
+.health-longterm-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.health-longterm-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.health-longterm-val-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.health-longterm-number {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--white);
+}
+
+.health-longterm-unit {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.health-longterm-bar-track {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+
+.health-longterm-bar {
+  height: 28px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.health-longterm-bar.is-current {
+  background: var(--health-orange);
+  color: #FFFFFF;
+}
+
+.health-longterm-bar.is-previous {
+  background: rgba(142, 142, 147, 0.34);
+  color: var(--white);
+}
+
+[data-theme="light"] .health-longterm-bar.is-previous {
+  background: #C7C7CC;
+  color: #1C1C1E;
+}
+
+/* ============================================================================
+   FASE 4 — APPLE FITNESS ACTIVE WORKOUT DARK THEME & LAUNCHER CARDS
+   ============================================================================ */
+
+.fitness-active-theme,
+[data-theme="light"] .fitness-active-theme {
+  --black: #000000;
+  --gray-900: #1C1C1E;
+  --gray-800: #2C2C2E;
+  --gray-700: #3A3A3C;
+  --gray-600: #48484A;
+  --gray-500: #8E8E93;
+  --gray-400: #AEAEB2;
+  --gray-300: #D1D1D6;
+  --white: #FFFFFF;
+  --gold: #B5FF00;
+  --gold-dim: #9FE000;
+  --gold-rgb: 181, 255, 0;
+  --gold-tint: rgba(181, 255, 0, 0.14);
+  --gold-border: rgba(181, 255, 0, 0.30);
+  --btn-text: #000000;
+  --green: #B5FF00;
+  --red: #FF453A;
+  --card-bg: #161F07;
+  --card-border: rgba(181, 255, 0, 0.14);
+  --separator: rgba(255, 255, 255, 0.10);
+  --header-bg: rgba(0, 0, 0, 0.80);
+  --nav-border: rgba(255, 255, 255, 0.10);
+  --glass-bg: rgba(22, 31, 7, 0.86);
+  --glass-bg-elevated: rgba(20, 24, 14, 0.90);
+  --glass-bg-sheet: rgba(20, 22, 18, 0.94);
+  --glass-pill-bg: rgba(255, 255, 255, 0.10);
+  --glass-border: rgba(181, 255, 0, 0.16);
+  --glass-border-strong: rgba(181, 255, 0, 0.28);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.65);
+  background: #000000 !important;
+  color: #FFFFFF !important;
+  color-scheme: dark;
+}
+
+.fitness-active-theme .active-session-hero {
+  background: linear-gradient(180deg, #1B2708 0%, #141C06 100%) !important;
+  border: 1px solid rgba(181, 255, 0, 0.20) !important;
+}
+
+.fitness-active-theme .exercise-block {
+  background: #141810 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+.fitness-active-theme .exercise-block.exercise-completed {
+  background: #162108 !important;
+  border-color: rgba(181, 255, 0, 0.34) !important;
+}
+
+.fitness-active-theme .exercise-row.active-target-set {
+  background: rgba(181, 255, 0, 0.10) !important;
+  border-color: rgba(181, 255, 0, 0.32) !important;
+}
+
+.fitness-active-theme .exercise-row-check-btn.done {
+  background: #B5FF00 !important;
+  color: #000000 !important;
+  border-color: #B5FF00 !important;
+}
+
+.fitness-active-theme .ios-rest-timer-bar {
+  background: rgba(22, 31, 7, 0.92) !important;
+  border-color: rgba(181, 255, 0, 0.32) !important;
+}
+
+/* Apple Fitness Workout Launcher Card (Borderless Deep Olive + Neon Lime Play) */
+.fitness-workout-card {
+  border-radius: 26px;
+  padding: 18px 18px 16px;
+  background: #151E06;
+  border: none;
+  box-shadow: none;
+  color: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fitness-workout-card.is-disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.fitness-workout-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fitness-workout-icon {
+  color: var(--fitness-lime);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fitness-play-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: var(--fitness-lime);
+  color: #000000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.fitness-workout-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fitness-workout-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.fitness-workout-subtitle {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.62);
+  margin: 0;
+}
+
+.fitness-workout-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fitness-workout-pill-btn {
+  height: 44px;
+  border-radius: 14px;
+  border: none;
+  background: #22300A;
+  color: rgba(255, 255, 255, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease;
+}
+
+.fitness-workout-pill-btn.is-active {
+  background: rgba(181, 255, 0, 0.22);
+  border-color: rgba(181, 255, 0, 0.36);
+  color: var(--fitness-lime);
+}
+
+/* Apple Salud Sleep / Wellness Hero Ring Block */
+.health-sleep-hero {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 24px;
+}
+
+.health-sleep-ring-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0 18px;
+}
+
+.health-sleep-headline {
+  font-size: clamp(26px, 6.8vw, 31px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  color: var(--white);
+  margin: 0 0 8px;
+}
+
+.health-sleep-subtitle {
+  font-size: 16px;
+  line-height: 1.38;
+  color: var(--gray-400);
+  margin: 0 0 20px;
+}
+
+.health-sleep-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.health-sleep-metric-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.health-sleep-metric-item:disabled {
+  cursor: default;
+}
+
+.health-sleep-metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--health-indigo);
+  letter-spacing: -0.01em;
+}
+
+.health-sleep-metric-val {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+
+/* ============================================================================
+   APPLE SALUD CLEAN FLAT CARD SYSTEM — ZERO HEAVY SHADOWS OR BRUSQUE BORDERS
+   Only floating Liquid Glass chrome (top pills & bottom tab bar) casts depth.
+   Content cards separate cleanly by pure white (#FFFFFF) on #F2F2F7 canvas.
+   ============================================================================ */
+
+[data-theme="light"] .card,
+[data-theme="light"] .nrc-metric-tile,
+[data-theme="light"] .nrc-metric-strip-item,
+[data-theme="light"] .dash-compact-card,
+[data-theme="light"] .dash-section:not(:has(.nrc-program-card)):not(:has(.nrc-plan-card)):not(:has(.nrc-meal-card)):not(:has(.fitness-workout-card)),
+[data-theme="light"] .nutrition-glass-card,
+[data-theme="light"] .nrc-session-card,
+[data-theme="light"] .summary-item,
+[data-theme="light"] .detail-header,
+[data-theme="light"] .exercise-block,
+[data-theme="light"] .health-summary-card,
+[data-theme="light"] .health-trend-card,
+[data-theme="light"] .health-alert-banner {
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 24px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Dark mode content cards: authentic Apple Salud borderless matte #1C1C1E on #000000 */
+[data-theme="dark"] .card,
+[data-theme="dark"] .nrc-metric-tile,
+[data-theme="dark"] .nrc-metric-strip-item,
+[data-theme="dark"] .dash-compact-card,
+[data-theme="dark"] .dash-section:not(:has(.nrc-program-card)):not(:has(.nrc-plan-card)):not(:has(.nrc-meal-card)):not(:has(.fitness-workout-card)),
+[data-theme="dark"] .nutrition-glass-card,
+[data-theme="dark"] .nrc-session-card,
+[data-theme="dark"] .summary-item,
+[data-theme="dark"] .detail-header,
+[data-theme="dark"] .exercise-block,
+[data-theme="dark"] .health-summary-card,
+[data-theme="dark"] .health-trend-card,
+[data-theme="dark"] .health-alert-banner,
+[data-theme="dark"] .health-metric-card {
+  background: #1C1C1E !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 24px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Apple Salud Horizontal Metric Row Card ("Todos los datos" style) */
+.health-metric-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.health-metric-card {
+  border-radius: 24px;
+  padding: 16px 18px 18px;
+  background: #FFFFFF;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.health-metric-card.is-interactive {
+  cursor: pointer;
+}
+
+.health-metric-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.health-metric-card-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.health-metric-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
+  font-variant-numeric: tabular-nums;
+}
+
+.health-metric-card-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.health-metric-card-val-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.health-metric-card-sub {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.health-metric-card-val-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.health-metric-card-val {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.health-metric-card-unit {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--gray-400);
+  white-space: nowrap;
+}
+
+.health-metric-sparkline {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.health-metric-spark-bar {
+  width: 6px;
+  border-radius: 3px;
+  background: rgba(142, 142, 147, 0.32);
+}
+
+[data-theme="light"] .health-metric-spark-bar {
+  background: #E5E5EA;
+}
+
+/* ============================================================================
+   APPLE FITNESS ACTIVE WORKOUT OVERRIDE (ALWAYS WINS OVER LIGHT/DARK CARD RULES)
+   Borderless deep olive (#151E06) cards on pure black (#000000) + neon lime.
+   ============================================================================ */
+
+.fitness-active-theme,
+[data-theme="light"] .fitness-active-theme,
+[data-theme="dark"] .fitness-active-theme {
+  background: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.fitness-active-theme .active-session-topbar,
+[data-theme="light"] .fitness-active-theme .active-session-topbar {
+  background: rgba(0, 0, 0, 0.84) !important;
+  border-bottom: none !important;
+}
+
+.fitness-active-theme .active-session-hero,
+[data-theme="light"] .fitness-active-theme .active-session-hero,
+[data-theme="dark"] .fitness-active-theme .active-session-hero {
+  background: #151E06 !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 26px !important;
+}
+
+.fitness-active-theme .exercise-block,
+[data-theme="light"] .fitness-active-theme .exercise-block,
+[data-theme="dark"] .fitness-active-theme .exercise-block,
+.fitness-active-theme .card,
+[data-theme="light"] .fitness-active-theme .card {
+  background: #151E06 !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 26px !important;
+  color: #FFFFFF !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.fitness-active-theme .exercise-block-pad {
+  padding: 20px 20px !important;
+}
+
+.fitness-active-theme .exercise-name {
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.02em !important;
+  margin-top: 8px !important;
+  display: inline-block;
+}
+
+.fitness-active-theme .active-session-topbar button {
+  border: none !important;
+}
+
+.fitness-active-theme .active-session-hero {
+  margin: 8px 0 12px !important;
+  padding: 18px 20px !important;
+}
+
+.fitness-active-theme .active-session-progress-track {
+  width: 100% !important;
+  margin: 14px 0 0 !important;
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: rgba(181, 255, 0, 0.16) !important;
+  overflow: hidden !important;
+}
+
+.fitness-active-theme .active-session-progress-fill {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: var(--fitness-lime) !important;
+}
+
+.fitness-active-theme .exercise-block.exercise-completed,
+[data-theme="light"] .fitness-active-theme .exercise-block.exercise-completed {
+  background: #1A2608 !important;
+  border: none !important;
+}
+
+.fitness-active-theme .exercise-row.active-target-set,
+[data-theme="light"] .fitness-active-theme .exercise-row.active-target-set {
+  background: #213009 !important;
+  border: none !important;
+  border-radius: 18px !important;
+}
+
+.fitness-active-theme .exercise-row,
+[data-theme="light"] .fitness-active-theme .exercise-row {
+  color: #FFFFFF !important;
+  border-color: rgba(181, 255, 0, 0.10) !important;
+}
+
+.fitness-active-theme .ios-stepper,
+[data-theme="light"] .fitness-active-theme .ios-stepper {
+  background: rgba(181, 255, 0, 0.12) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+}
+
+.fitness-active-theme .exercise-row-check-btn,
+[data-theme="light"] .fitness-active-theme .exercise-row-check-btn {
+  background: rgba(181, 255, 0, 0.14) !important;
+  border: none !important;
+  color: var(--fitness-lime) !important;
+}
+
+.fitness-active-theme .exercise-row-check-btn.done,
+[data-theme="light"] .fitness-active-theme .exercise-row-check-btn.done {
+  background: #B5FF00 !important;
+  color: #000000 !important;
+}
+
+.fitness-active-theme .footer-actions,
+[data-theme="light"] .fitness-active-theme .footer-actions {
+  background: rgba(12, 16, 6, 0.88) !important;
+  border-top: none !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+}
+
+.fitness-active-theme .btn-secondary,
+[data-theme="light"] .fitness-active-theme .btn-secondary {
+  background: #22300A !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+/* Remove remaining outlines on outer Workouts cards (.nrc-live-card, .nrc-program-card, .nrc-plan-card) */
+[data-theme="dark"] .nrc-live-card,
+[data-theme="dark"] .nrc-program-card:not(.nrc-hero-cover),
+[data-theme="dark"] .nrc-plan-card {
+  background: #1C1C1E !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 26px !important;
+}
+
+[data-theme="light"] .nrc-live-card,
+[data-theme="light"] .nrc-program-card:not(.nrc-hero-cover),
+[data-theme="light"] .nrc-plan-card {
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 26px !important;
+}
+
+/* Keep active set row cleanly tinted olive inside active workout exercise card */
+.fitness-active-theme .exercise-row.active-target-set,
+[data-theme="light"] .fitness-active-theme .exercise-row.active-target-set,
+[data-theme="dark"] .fitness-active-theme .exercise-row.active-target-set {
+  background: #1F2D08 !important;
+  border: none !important;
+  border-radius: 18px !important;
+}
+
+/* ── Complete Pro iPhone Apple Fitness Active Set & Exercise Styling ── */
+.fitness-active-theme .set-active-band {
+  margin: 4px 0 8px !important;
+  padding: 14px !important;
+  border-radius: 20px !important;
+  background: #1F2D08 !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fitness-active-theme .set-active-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 0 !important;
+}
+
+.fitness-active-theme .set-active-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  color: #FFFFFF !important;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.fitness-active-theme .set-active-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fitness-lime) !important;
+  box-shadow: 0 0 8px rgba(181, 255, 0, 0.55);
+}
+
+.fitness-active-theme .set-active-suggest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  background: #2C400C !important;
+  color: var(--fitness-lime) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+.fitness-active-theme .set-active-steppers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.fitness-active-theme .set-active-steppers-grid .ios-stepper {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  height: 68px !important;
+  padding: 8px !important;
+  border-radius: 16px !important;
+  background: rgba(0, 0, 0, 0.30) !important;
+  border: none !important;
+}
+
+.fitness-active-theme .set-active-steppers-grid .ios-stepper-btn {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: #FFFFFF !important;
+  font-size: 20px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 140ms var(--spring-css), background-color 140ms ease;
+}
+
+.fitness-active-theme .set-active-steppers-grid .ios-stepper-btn:active {
+  transform: scale(0.90);
+  background: rgba(181, 255, 0, 0.24) !important;
+}
+
+.fitness-active-theme .set-active-steppers-grid .set-active-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+}
+
+.fitness-active-theme .set-active-steppers-grid .ios-stepper-input {
+  width: 100% !important;
+  text-align: center !important;
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: #FFFFFF !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  line-height: 1.1 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.fitness-active-theme .set-active-steppers-grid .set-active-unit {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.54) !important;
+  margin-top: 2px;
+}
+
+.fitness-active-theme .set-complete-cta-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 999px;
+  border: none;
+  background: var(--fitness-lime);
+  color: #000000;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 150ms var(--spring-css), opacity 150ms ease;
+}
+
+.fitness-active-theme .set-complete-cta-btn:active {
+  transform: scale(0.97);
+}
+
+/* Crisp legible non-active set rows on olive card */
+.fitness-active-theme .set-flat-row {
+  padding: 12px 4px !important;
+  border-bottom: 1px solid rgba(181, 255, 0, 0.08) !important;
+  background: transparent !important;
+}
+
+.fitness-active-theme .set-flat-num {
+  color: rgba(255, 255, 255, 0.58) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+.fitness-active-theme .set-flat-summary {
+  color: rgba(255, 255, 255, 0.90) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.fitness-active-theme .set-flat-row.done .set-flat-summary {
+  color: rgba(255, 255, 255, 0.56) !important;
+}
+
+.fitness-active-theme .set-flat-check {
+  background: var(--fitness-lime) !important;
+  color: #000000 !important;
+}
+
+/* Exercise card bottom pills (+ Añadir serie & Replicar S1) */
+.fitness-ex-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fitness-ex-footer-btn {
+  flex: 1;
+  height: 42px;
+  border-radius: 14px;
+  border: none;
+  background: #22300A;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 140ms var(--spring-css), background-color 140ms ease;
+}
+
+.fitness-ex-footer-btn:active {
+  transform: scale(0.96);
+  background: #2B3D0D;
+}
+
+.fitness-ex-footer-btn.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Style "En progreso" live card in Entrenamientos to match Apple Fitness olive */
+[data-theme="dark"] .nrc-live-card,
+[data-theme="light"] .nrc-live-card {
+  background: #151E06 !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 26px !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-title,
+[data-theme="light"] .nrc-live-card .nrc-live-title {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-label,
+[data-theme="light"] .nrc-live-card .nrc-live-label {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-dot,
+[data-theme="light"] .nrc-live-card .nrc-live-dot {
+  background: var(--fitness-lime) !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-cta,
+[data-theme="light"] .nrc-live-card .nrc-live-cta {
+  background: var(--fitness-lime) !important;
+  color: #000000 !important;
+  border: none !important;
+}
+
+[data-theme="dark"] .nrc-live-card .nrc-live-progress-fill,
+[data-theme="light"] .nrc-live-card .nrc-live-progress-fill {
+  background: var(--fitness-lime) !important;
+}
+
+/* Unify Routine cards in Dashboard (.nrc-program-card.nrc-hero-cover) and Routines (.nrc-carousel-card)
+   with the exact Apple borderless 26px corner radius language */
+.nrc-program-card,
+.nrc-program-card.nrc-hero-cover,
+.nrc-carousel-card,
+.nrc-carousel-card.is-active,
+[data-theme="light"] .nrc-program-card,
+[data-theme="light"] .nrc-program-card.nrc-hero-cover,
+[data-theme="light"] .nrc-carousel-card,
+[data-theme="light"] .nrc-carousel-card.is-active,
+[data-theme="dark"] .nrc-program-card,
+[data-theme="dark"] .nrc-program-card.nrc-hero-cover,
+[data-theme="dark"] .nrc-carousel-card,
+[data-theme="dark"] .nrc-carousel-card.is-active {
+  border-radius: 26px !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+
+/* ============================================================================
+   NATIVE iOS 26 BOTTOM SHEETS — UNIFIED ACROSS ALL 6 SHEET FAMILIES
+   (BottomSheet, ExtraWorkoutModal, SessionSelectorSheet, WellnessDaySheet,
+    WeeklyAiReportSheet, RoutineDetailSheet)
+   ============================================================================ */
+
+/* 1. Consistent dimmed + subtly blurred backdrops */
+.bottom-sheet-overlay,
+.extra-sheet-overlay,
+.session-sheet-overlay,
+.wellness-sheet-overlay,
+.ai-report-sheet-overlay,
+.nrc-sheet-overlay {
+  background: rgba(0, 0, 0, 0.48) !important;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+[data-theme="light"] .bottom-sheet-overlay,
+[data-theme="light"] .extra-sheet-overlay,
+[data-theme="light"] .session-sheet-overlay,
+[data-theme="light"] .wellness-sheet-overlay,
+[data-theme="light"] .ai-report-sheet-overlay,
+[data-theme="light"] .nrc-sheet-overlay {
+  background: rgba(15, 20, 25, 0.28) !important;
+}
+
+/* 2. Unified iOS 26 grouped sheet surface (#1C1C1E dark / #F2F2F7 light, 38px radius) */
+.bottom-sheet-content,
+.extra-sheet-content,
+.session-sheet-content,
+.wellness-sheet-content,
+.ai-report-sheet-content,
+.nrc-sheet-content,
+.nrc-public-sheet-content,
+.fitness-active-theme .bottom-sheet-content,
+[data-theme="dark"] .bottom-sheet-content,
+[data-theme="dark"] .extra-sheet-content,
+[data-theme="dark"] .session-sheet-content,
+[data-theme="dark"] .wellness-sheet-content,
+[data-theme="dark"] .ai-report-sheet-content,
+[data-theme="dark"] .nrc-sheet-content {
+  background: #1C1C1E !important;
+  border: none !important;
+  border-top-left-radius: 38px !important;
+  border-top-right-radius: 38px !important;
+  box-shadow: 0 -16px 44px rgba(0, 0, 0, 0.48) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+[data-theme="light"] .bottom-sheet-content,
+[data-theme="light"] .extra-sheet-content,
+[data-theme="light"] .session-sheet-content,
+[data-theme="light"] .wellness-sheet-content,
+[data-theme="light"] .ai-report-sheet-content,
+[data-theme="light"] .nrc-sheet-content,
+[data-theme="light"] .nrc-public-sheet-content {
+  background: #F2F2F7 !important;
+  border: none !important;
+  border-top-left-radius: 38px !important;
+  border-top-right-radius: 38px !important;
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, 0.14) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 3. Unified grab handles across all sheets */
+.bottom-sheet-handle,
+.session-sheet-handle,
+.wellness-sheet-handle,
+.ai-report-sheet-handle,
+.nrc-sheet-handle {
+  width: 38px !important;
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: rgba(142, 142, 147, 0.44) !important;
+  opacity: 1 !important;
+}
+
+/* 4. Unified circular iOS 26 close buttons */
+.bottom-sheet-close-btn,
+.session-sheet-close,
+.wellness-sheet-close,
+.ai-report-sheet-close {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: rgba(120, 120, 128, 0.24) !important;
+  color: var(--white) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  transition: transform 120ms ease-out, background-color 160ms ease !important;
+}
+
+[data-theme="light"] .bottom-sheet-close-btn,
+[data-theme="light"] .session-sheet-close,
+[data-theme="light"] .wellness-sheet-close,
+[data-theme="light"] .ai-report-sheet-close {
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+  color: #1C1C1E !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+}
+
+.bottom-sheet-close-btn:active,
+.session-sheet-close:active,
+.wellness-sheet-close:active,
+.ai-report-sheet-close:active,
+.nrc-sheet-close:active {
+  transform: scale(0.91) !important;
+}
+
+/* 5. Unified elevated inner grouped cards & inputs (#2C2C2E dark / #FFFFFF light) */
+.fitness-active-theme .bottom-sheet-content .input,
+.fitness-active-theme .bottom-sheet-content .card,
+.bottom-sheet-content .input,
+.bottom-sheet-content textarea,
+.bottom-sheet-content select,
+.bottom-sheet-content .card,
+.session-sheet-list,
+.session-sheet-day-list,
+.wellness-sheet-stats,
+.wellness-sheet-notes,
+.wellness-sheet-soreness,
+.nrc-sheet-day-block {
+  border: none !important;
+  background: #2C2C2E !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .bottom-sheet-content .input,
+[data-theme="light"] .bottom-sheet-content textarea,
+[data-theme="light"] .bottom-sheet-content select,
+[data-theme="light"] .bottom-sheet-content .card,
+[data-theme="light"] .session-sheet-list,
+[data-theme="light"] .session-sheet-day-list,
+[data-theme="light"] .wellness-sheet-stats,
+[data-theme="light"] .wellness-sheet-notes,
+[data-theme="light"] .wellness-sheet-soreness,
+[data-theme="light"] .nrc-sheet-day-block {
+  border: none !important;
+  background: #FFFFFF !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+}
+
+.session-sheet-list,
+.session-sheet-day-list {
+  padding: 4px 16px !important;
+}
+
+.wellness-sheet-stats,
+.wellness-sheet-notes,
+.wellness-sheet-soreness,
+.nrc-sheet-day-block {
+  padding: 14px 16px !important;
+}
+
+.nrc-sheet-day-block {
+  margin-bottom: 12px !important;
+}
+
+.nrc-sheet-day-block:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Fix RoutineDetailSheet: full-height iOS 26 sheet (93dvh), 44px top-left glass X, no handle bar */
+.nrc-sheet-content {
+  height: 93dvh !important;
+  max-height: 94dvh !important;
+}
+
+.nrc-sheet-handle-bar {
+  display: none !important;
+}
+
+.nrc-sheet-hero {
+  padding-top: 72px !important;
+}
+
+.nrc-sheet-close {
+  top: 16px !important;
+  left: 18px !important;
+  right: auto !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 16px rgba(0, 0, 0, 0.30) !important;
+}
+
+.nrc-sheet-title {
+  text-transform: none !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.18 !important;
+  padding-right: 0 !important;
+}
+
+.nrc-sheet-day-filter {
+  position: relative !important;
+  top: auto !important;
+  background: #1C1C1E !important;
+  border-bottom: none !important;
+  padding: 14px 18px 8px !important;
+  gap: 8px !important;
+}
+
+[data-theme="light"] .nrc-sheet-day-filter {
+  background: #F2F2F7 !important;
+}
+
+.nrc-sheet-day-pill {
+  border: none !important;
+  background: #2C2C2E !important;
+  color: var(--gray-300) !important;
+  padding: 8px 15px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="light"] .nrc-sheet-day-pill {
+  background: #FFFFFF !important;
+  color: #3A3A3C !important;
+}
+
+.nrc-sheet-day-pill.active,
+[data-theme="light"] .nrc-sheet-day-pill.active {
+  background: var(--gold) !important;
+  color: var(--btn-text) !important;
+}
+
+.nrc-sheet-body {
+  padding: 8px 18px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Shared iOS 26 Inner Sheet Components (Nutrition, Workouts, Profile, etc.) */
+.sheet-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+  margin: 0 0 8px 4px;
+  letter-spacing: -0.01em;
+}
+
+/* iOS 26 Sheet Architecture for BottomSheet (exact twin of ExtraWorkoutModal) */
+.ios26-sheet {
+  padding: 0 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.ios26-sheet-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0 8px;
+}
+
+.ios26-sheet-glass-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(0, 0, 0, 0.30);
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+}
+
+[data-theme="light"] .ios26-sheet-glass-btn {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 14px rgba(0, 0, 0, 0.08);
+  color: #1C1C1E;
+}
+
+.ios26-sheet-header {
+  padding: 2px 2px 14px;
+}
+
+.ios26-sheet-title {
+  font-family: var(--font);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--white);
+  margin: 0;
+}
+
+.ios26-sheet-subtitle {
+  font-size: 13.5px;
+  color: var(--gray-400);
+  margin: 4px 0 0;
+}
+
+.sheet-inner-card {
+  background: #2C2C2E;
+  border: none;
+  border-radius: 22px;
+  padding: 14px 16px;
+}
+
+[data-theme="light"] .sheet-inner-card {
+  background: #FFFFFF;
+}
+
+.sheet-search-pill {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 38px;
+  border-radius: 999px;
+  border: none !important;
+  background: rgba(118, 118, 128, 0.18) !important;
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+
+[data-theme="light"] .sheet-search-pill {
+  background: rgba(118, 118, 128, 0.12) !important;
+  color: #1C1C1E;
+}
+
+.sheet-filter-pill.is-inset {
+  background: rgba(118, 118, 128, 0.22);
+  color: var(--gray-300);
+  padding: 7px 14px;
+}
+
+[data-theme="light"] .sheet-filter-pill.is-inset {
+  background: rgba(118, 118, 128, 0.12);
+  color: #3A3A3C;
+}
+
+.sheet-filter-pill.is-inset.active {
+  background: var(--gold-tint);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.sheet-grouped-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+
+.sheet-grouped-row:active {
+  opacity: 0.72;
+}
+
+.sheet-add-pill.is-selected {
+  background: var(--gold);
+  color: var(--btn-text);
+}
+
+/* Workout Detail View — Borderless Apple Fitness iOS 26 Cards & Clean Set Table */
+.detail-header,
+.exercise-block {
+  border: none !important;
+  box-shadow: none !important;
+  background: #1C1C1E !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+}
+
+[data-theme="light"] .detail-header,
+[data-theme="light"] .exercise-block {
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.detail-set-table th {
+  text-transform: none !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: var(--gray-400) !important;
+  letter-spacing: 0 !important;
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.detail-set-table td {
+  border-bottom: 1px solid var(--separator) !important;
+}
+
+.detail-set-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+/* Nutrition cards — Native iOS 26 borderless (#1C1C1E dark / #FFFFFF light, 26px radius) */
+.nutrition-glass-card,
+.nrc-cal-hero {
+  background: #1C1C1E !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 26px !important;
+  padding: 20px 18px !important;
+  margin-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .nutrition-glass-card,
+[data-theme="light"] .nrc-cal-hero {
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.nrc-cal-hero .nrc-metric-strip-item {
+  background: #2C2C2E !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 16px !important;
+  padding: 12px 10px !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .nrc-cal-hero .nrc-metric-strip-item {
+  background: #F2F2F7 !important;
+}
+
+.nrc-cal-hero .nrc-metric-strip-label {
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--gray-400) !important;
+}
+
+/* iOS PWA Edge-to-Edge Blurred Top Bar (extends behind status bar via safe-area-inset-top) */
+.nrc-top-bar,
+.app-header {
+  position: -webkit-sticky !important;
+  position: sticky !important;
+  top: 0 !important;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  background: rgba(0, 0, 0, 0.68) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+}
+
+[data-theme="light"] .nrc-top-bar,
+[data-theme="light"] .app-header {
+  background: rgba(242, 242, 247, 0.72) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+}
+
+.nrc-top-bar .nrc-sticky-title {
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+}
+
+.sheet-inner-card .exercise-menu-item:last-child {
+  border-bottom: none !important;
+}
+
+.sheet-action-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 150ms var(--spring-css), opacity 150ms ease;
+}
+
+.sheet-action-row:active {
+  transform: scale(0.985);
+  opacity: 0.85;
+}
+
+.sheet-action-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--gold-tint);
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sheet-meal-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sheet-meal-type-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: none;
+  background: #2C2C2E;
+  color: var(--gray-300);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms var(--spring-css), background-color 160ms ease, color 160ms ease;
+}
+
+[data-theme="light"] .sheet-meal-type-btn {
+  background: #FFFFFF;
+  color: #3A3A3C;
+}
+
+.sheet-meal-type-btn.active {
+  background: var(--gold);
+  color: var(--btn-text);
+  font-weight: 600;
+}
+
+.sheet-meal-type-btn:active {
+  transform: scale(0.96);
+}
+
+.sheet-pill-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-pill-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-filter-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: none;
+  background: #2C2C2E;
+  color: var(--gray-300);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms var(--spring-css), background-color 160ms ease, color 160ms ease;
+}
+
+[data-theme="light"] .sheet-filter-pill {
+  background: #FFFFFF;
+  color: #3A3A3C;
+}
+
+.sheet-filter-pill.active {
+  background: var(--gold);
+  color: var(--btn-text);
+  font-weight: 600;
+}
+
+.sheet-filter-pill:active {
+  transform: scale(0.95);
+}
+
+.sheet-meta-tag {
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--surface-subtle);
+  color: var(--gray-400);
+  padding: 3px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.sheet-qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(118, 118, 128, 0.16);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.sheet-qty-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="light"] .sheet-qty-btn {
+  background: rgba(255, 255, 255, 0.85);
+  color: #1C1C1E;
+}
+
+.sheet-qty-input {
+  width: 44px;
+  text-align: center;
+  border: none !important;
+  background: transparent !important;
+  color: var(--white);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  padding: 0;
+}
+
+.sheet-qty-unit {
+  font-size: 12px;
+  color: var(--gray-400);
+  padding-right: 4px;
+}
+
+.sheet-add-pill {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--gold-tint);
+  color: var(--gold);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: transform 140ms var(--spring-css), background-color 160ms ease;
+}
+
+.sheet-add-pill:active {
+  transform: scale(0.95);
+}
+
+.fitness-active-theme .bottom-sheet-content button[style*="border"] {
+  border-color: transparent !important;
+}
+
+/* Never wrap program/plan/meal/fitness cards inside a second outer card box */
+.dash-section:has(.nrc-program-card),
+.dash-section:has(.nrc-plan-card),
+.dash-section:has(.nrc-meal-card),
+.dash-section:has(.fitness-workout-card) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+/* Apple Salud / Fitness History Rows */
+.health-hist-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.health-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 2px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--separator);
+  transition: opacity 150ms ease, transform 150ms var(--spring-css);
+}
+
+.health-hist-row:active {
+  transform: scale(0.985);
+  opacity: 0.78;
+}
+
+.health-hist-icon-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(146, 232, 42, 0.16);
+  color: #65A30D;
+}
+
+[data-theme="dark"] .health-hist-icon-circle {
+  background: rgba(181, 255, 0, 0.14);
+  color: var(--fitness-lime);
+}
+
+.health-hist-icon-circle.is-extra {
+  background: var(--health-orange-soft);
+  color: var(--health-orange);
+}
+
+.health-hist-icon-circle.is-pending {
+  background: var(--surface-subtle);
+  color: var(--gray-400);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-hist-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.health-hist-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.health-hist-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.health-hist-metric {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.health-hist-sub {
+  font-size: 13px;
+  color: var(--gray-400);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.health-hist-divider-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-400);
+  padding: 14px 2px 6px;
+  letter-spacing: -0.01em;
+}
+
+.health-hist-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--health-orange-soft);
+  color: var(--health-orange);
+  flex-shrink: 0;
+}
+
+/* Keep top Liquid Glass pills light & airy with whisper-soft shadow */
+[data-theme="light"] .health-category-pill {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 2px 10px -2px rgba(15, 23, 42, 0.06);
+}
+
 
 

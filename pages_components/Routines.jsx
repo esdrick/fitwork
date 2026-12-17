@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { SPRING_LIQUID, SPRING_PRESS } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import { routineService, DAYS_OF_WEEK } from '@/services/routines'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
@@ -349,6 +350,8 @@ export default function Routines({ navigateTo, onFormViewChange }) {
         ref={carousel.setItemRef(index)}
         className={`nrc-carousel-card${isActive ? ' is-active' : ''}`}
         style={{ scale: metric?.scale ?? (index === 0 ? 1 : 0.94), opacity: metric?.opacity ?? (index === 0 ? 1 : 0.65) }}
+        whileTap={{ scale: 0.97 }}
+        transition={SPRING_PRESS}
         onClick={() => openSheet(routine, isCommunity)}
       >
         <div className="nrc-carousel-card-bg" style={{ backgroundImage: `url(${coverUrl})` }} />
@@ -439,13 +442,21 @@ export default function Routines({ navigateTo, onFormViewChange }) {
 
   const renderListView = () => (
     <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
-      {/* Tabs (Pill Segmented Control) */}
+      {/* Tabs (Pill Segmented Control with Liquid Glass sliding pill) */}
       <div className="pill-segmented" style={{ marginBottom: '4px' }}>
         <button
           type="button"
           onClick={() => setListTab('mine')}
-          className={`pill-segmented-btn ${listTab === 'mine' ? 'active' : ''}`}
+          className={`pill-segmented-btn has-liquid-pill ${listTab === 'mine' ? 'active' : ''}`}
         >
+          {listTab === 'mine' && (
+            <motion.span
+              layoutId="routines-list-tab-pill"
+              className="liquid-active-pill-accent"
+              transition={SPRING_LIQUID}
+              aria-hidden="true"
+            />
+          )}
           <User size={15} style={{ flexShrink: 0 }} />
           <span>Mis rutinas</span>
           {routines.length > 0 && (
@@ -455,8 +466,16 @@ export default function Routines({ navigateTo, onFormViewChange }) {
         <button
           type="button"
           onClick={() => setListTab('community')}
-          className={`pill-segmented-btn ${listTab === 'community' ? 'active' : ''}`}
+          className={`pill-segmented-btn has-liquid-pill ${listTab === 'community' ? 'active' : ''}`}
         >
+          {listTab === 'community' && (
+            <motion.span
+              layoutId="routines-list-tab-pill"
+              className="liquid-active-pill-accent"
+              transition={SPRING_LIQUID}
+              aria-hidden="true"
+            />
+          )}
           <Users size={15} style={{ flexShrink: 0 }} />
           <span>Comunidad</span>
           {publicRoutines.length > 0 && (

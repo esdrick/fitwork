@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { SPRING_APPLE_UI, SPRING_PRESS, PAGE_VARIANTS, SPRING_SHEET } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import Login from '@/pages_components/Login'
 import Onboarding from '@/pages_components/Onboarding'
@@ -23,7 +25,7 @@ import { useHaptic } from '@/hooks/useHaptic'
 function PageSkeleton({ onRefresh }) {
   return (
     <PullToRefresh onRefresh={onRefresh}>
-      <div className="app-container nrc-mono" style={{ opacity: 0.85 }}>
+      <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
         {/* Top Bar Skeleton */}
         <div className="nrc-top-bar">
           <div className="skeleton-box" style={{ width: 36, height: 36, borderRadius: '50%' }} />
@@ -32,69 +34,80 @@ function PageSkeleton({ onRefresh }) {
           </div>
         </div>
 
+        {/* HealthCategoryBar Pill Strip Skeleton (above Large Title, matching live Dashboard) */}
+        <div className="health-category-bar-wrap" aria-hidden="true">
+          <div className="health-category-scroll">
+            <div className="health-category-pill is-icon-only" style={{ pointerEvents: 'none' }}>
+              <div className="skeleton-box" style={{ width: 22, height: 22, borderRadius: '50%' }} />
+            </div>
+            {[128, 118, 126, 116].map((w, i) => (
+              <div key={i} className="health-category-pill" style={{ minWidth: w, pointerEvents: 'none' }}>
+                <div className="skeleton-box" style={{ width: 30, height: 30, borderRadius: '50%', flexShrink: 0 }} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, flex: 1 }}>
+                  <div className="skeleton-box" style={{ width: 58, height: 10, borderRadius: 99 }} />
+                  <div className="skeleton-box" style={{ width: 42, height: 12, borderRadius: 99 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Large Title Block Skeleton */}
         <div className="nrc-large-title-block">
           <div className="nrc-large-title-row">
             <div>
-              <div className="skeleton-box" style={{ width: 150, height: 28, borderRadius: 6, marginTop: 10, marginBottom: 8 }} />
-              <div className="skeleton-box" style={{ width: 110, height: 15, borderRadius: 4 }} />
-            </div>
-            <div className="nrc-quick-links">
-              <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
-              <span className="nrc-quick-dot" />
-              <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
+              <div className="skeleton-box" style={{ width: 158, height: 30, borderRadius: 10, marginTop: 4, marginBottom: 8 }} />
+              <div className="skeleton-box" style={{ width: 112, height: 14, borderRadius: 6 }} />
             </div>
           </div>
         </div>
 
-        <main className="main-container">
+        <main className="main-container" style={{ paddingBottom: 112 }}>
           <div className="bento-stack">
             {/* Hero Grid Skeleton: Program Card + Today State Card */}
             <div className="bento-hero-grid">
-              <div className="nrc-program-card">
-                <div style={{ padding: 24, minHeight: 108, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
-                  <div className="skeleton-box" style={{ width: 110, height: 12, borderRadius: 99 }} />
-                  <div className="skeleton-box" style={{ width: '70%', height: 26, borderRadius: 6 }} />
+              <div className="nrc-program-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="skeleton-box" style={{ width: 112, height: 12, borderRadius: 99 }} />
+                  <div className="skeleton-box" style={{ width: '74%', height: 24, borderRadius: 8 }} />
                 </div>
-                <div className="nrc-program-card-bottom">
-                  <div className="nrc-carousel-day-dots">
-                    {Array.from({ length: 7 }).map((_, i) => (
-                      <div key={i} className="skeleton-box" style={{ width: 24, height: 24, borderRadius: '50%' }} />
-                    ))}
-                  </div>
-                  <div className="skeleton-box" style={{ width: '60%', height: 13, borderRadius: 4 }} />
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <div className="skeleton-box" style={{ flex: 1, height: 46, borderRadius: 999 }} />
-                    <div className="skeleton-box" style={{ width: 46, height: 46, borderRadius: 999 }} />
-                  </div>
+                <div className="nrc-carousel-day-dots">
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <div key={i} className="skeleton-box" style={{ width: 26, height: 26, borderRadius: '50%' }} />
+                  ))}
+                </div>
+                <div className="skeleton-box" style={{ width: '56%', height: 13, borderRadius: 6 }} />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <div className="skeleton-box" style={{ flex: 1, height: 46, borderRadius: 999 }} />
+                  <div className="skeleton-box" style={{ width: 46, height: 46, borderRadius: 999 }} />
                 </div>
               </div>
 
               <div className="today-state-card">
                 <div>
-                  <div className="skeleton-box" style={{ width: 110, height: 16, borderRadius: 4, marginBottom: 14 }} />
+                  <div className="skeleton-box" style={{ width: 120, height: 16, borderRadius: 6, marginBottom: 16 }} />
                   <div className="state-rings-grid">
                     {[1, 2, 3].map(i => (
                       <div key={i} className="state-ring-item">
                         <div className="skeleton-box" style={{ width: 54, height: 54, borderRadius: '50%' }} />
-                        <div className="skeleton-box" style={{ width: 60, height: 12, borderRadius: 4, marginTop: 10 }} />
-                        <div className="skeleton-box" style={{ width: 44, height: 11, borderRadius: 4, marginTop: 4 }} />
+                        <div className="skeleton-box" style={{ width: 60, height: 12, borderRadius: 6, marginTop: 10 }} />
+                        <div className="skeleton-box" style={{ width: 44, height: 10, borderRadius: 6, marginTop: 5 }} />
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: 28 }}>
-                  <div className="skeleton-box" style={{ width: 90, height: 16, borderRadius: 4, marginBottom: 14 }} />
+                <div style={{ borderTop: '1px solid var(--separator)', paddingTop: 22 }}>
+                  <div className="skeleton-box" style={{ width: 96, height: 16, borderRadius: 6, marginBottom: 14 }} />
                   <div className="nrc-week-strip" style={{ marginTop: 0 }}>
                     {Array.from({ length: 7 }).map((_, i) => (
                       <div key={i} className="nrc-week-day">
-                        <div className="skeleton-box" style={{ width: 16, height: 10, borderRadius: 2 }} />
+                        <div className="skeleton-box" style={{ width: 14, height: 10, borderRadius: 4 }} />
                         <div className="skeleton-box" style={{ width: 32, height: 32, borderRadius: '50%' }} />
                       </div>
                     ))}
                   </div>
-                  <div className="skeleton-box" style={{ width: '100%', height: 42, borderRadius: 12, marginTop: 12 }} />
+                  <div className="skeleton-box" style={{ width: '100%', height: 42, borderRadius: 999, marginTop: 14 }} />
                 </div>
               </div>
             </div>
@@ -104,11 +117,11 @@ function PageSkeleton({ onRefresh }) {
               {[1, 2, 3, 4].map(i => (
                 <div key={i} className="nrc-metric-tile">
                   <div className="nrc-metric-tile-head">
-                    <div className="skeleton-box" style={{ width: 70, height: 13, borderRadius: 4 }} />
-                    <div className="skeleton-box" style={{ width: 20, height: 20, borderRadius: 4 }} />
+                    <div className="skeleton-box" style={{ width: 68, height: 13, borderRadius: 6 }} />
+                    <div className="skeleton-box" style={{ width: 18, height: 18, borderRadius: '50%' }} />
                   </div>
-                  <div className="skeleton-box" style={{ width: 56, height: 20, borderRadius: 4, marginTop: 10 }} />
-                  <div className="skeleton-box" style={{ width: 90, height: 12, borderRadius: 4, marginTop: 4 }} />
+                  <div className="skeleton-box" style={{ width: 54, height: 22, borderRadius: 6, marginTop: 10 }} />
+                  <div className="skeleton-box" style={{ width: 88, height: 11, borderRadius: 6, marginTop: 6 }} />
                 </div>
               ))}
             </div>
@@ -118,12 +131,12 @@ function PageSkeleton({ onRefresh }) {
               {[1, 2].map(i => (
                 <div key={i} className="dash-compact-card">
                   <div className="dash-card-head">
-                    <div className="skeleton-box" style={{ width: 140, height: 16, borderRadius: 4 }} />
+                    <div className="skeleton-box" style={{ width: 136, height: 16, borderRadius: 6 }} />
                     <div className="skeleton-box" style={{ width: 84, height: 30, borderRadius: 999 }} />
                   </div>
                   {[1, 2, 3].map(j => (
                     <div key={j} style={{ marginBottom: 12 }}>
-                      <div className="skeleton-box" style={{ width: '100%', height: 13, borderRadius: 4, marginBottom: 6 }} />
+                      <div className="skeleton-box" style={{ width: '100%', height: 12, borderRadius: 6, marginBottom: 6 }} />
                       <div className="skeleton-box" style={{ width: '100%', height: 6, borderRadius: 99 }} />
                     </div>
                   ))}
@@ -132,6 +145,18 @@ function PageSkeleton({ onRefresh }) {
             </div>
           </div>
         </main>
+
+        {/* Floating iOS 26 Bottom Nav Skeleton */}
+        <div className="floating-nav-wrapper" aria-hidden="true">
+          <div className="floating-bottom-nav" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: '0 14px' }}>
+            {[1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+                <div className="skeleton-box" style={{ width: 24, height: 24, borderRadius: 8 }} />
+                <div className="skeleton-box" style={{ width: 34, height: 9, borderRadius: 99 }} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </PullToRefresh>
   )
@@ -320,15 +345,13 @@ function ResetPasswordPage() {
 function BottomNavBar({ currentTab, navigateTo }) {
   const { vibrateTap } = useHaptic()
 
-  const leftTabs = [
+  const tabs = [
     { id: 'dashboard', label: 'Inicio', icon: Home },
     { id: 'workouts', label: 'Entreno', icon: Dumbbell },
-  ]
-  const rightTabs = [
+    { id: 'coach', label: 'Coach', icon: Sparkles },
     { id: 'routines', label: 'Rutinas', icon: Calendar },
     { id: 'nutrition', label: 'Nutrición', icon: Apple },
   ]
-  const isCoachActive = currentTab === 'coach'
 
   const handleTabClick = (id) => {
     vibrateTap?.()
@@ -336,53 +359,43 @@ function BottomNavBar({ currentTab, navigateTo }) {
   }
 
   return (
-    <div className="floating-nav-wrapper">
-      <nav className="floating-bottom-nav">
+    <motion.div
+      className="floating-nav-wrapper"
+      initial={{ y: 24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: 28, opacity: 0 }}
+      transition={SPRING_SHEET}
+    >
+      <nav className="floating-bottom-nav" aria-label="Navegación principal">
         <div className="nav-content-row">
-          {leftTabs.map(({ id, label, icon: Icon }) => {
-            const isActive = currentTab === id
-            return (
-              <button
-                key={id}
-                onClick={() => handleTabClick(id)}
-                className={`nav-tab-btn ${isActive ? 'active' : ''}`}
-                aria-label={label}
-              >
-                <Icon size={26} strokeWidth={isActive ? 2.5 : 1.9} />
-                <span className="nav-tab-label">{label}</span>
-              </button>
-            )
-          })}
-
-          {/* Center prominent elevated button (FitCoach IA) */}
-          <div className="center-tab-wrapper">
-            <button
-              onClick={() => handleTabClick('coach')}
-              className={`center-action-btn ${isCoachActive ? 'active' : ''}`}
-              aria-label="FitCoach IA"
-              title="FitCoach IA"
-            >
-              <Sparkles size={30} strokeWidth={2.4} />
-            </button>
-          </div>
-
-          {rightTabs.map(({ id, label, icon: Icon }) => {
+          {tabs.map(({ id, label, icon: Icon }) => {
             const isActive = currentTab === id || (id === 'nutrition' && currentTab === 'nutrition_plans')
             return (
-              <button
+              <motion.button
                 key={id}
                 onClick={() => handleTabClick(id)}
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
+                aria-current={isActive ? 'page' : undefined}
+                whileTap={{ scale: 0.92 }}
+                transition={SPRING_PRESS}
               >
-                <Icon size={26} strokeWidth={isActive ? 2.5 : 1.9} />
+                {isActive && (
+                  <motion.span
+                    layoutId="bottom-nav-pill"
+                    className="nav-active-pill"
+                    transition={SPRING_APPLE_UI}
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon size={21} strokeWidth={isActive ? 2.3 : 1.9} />
                 <span className="nav-tab-label">{label}</span>
-              </button>
+              </motion.button>
             )
           })}
         </div>
       </nav>
-    </div>
+    </motion.div>
   )
 }
 
@@ -540,15 +553,30 @@ export default function MainPage() {
       page = <Dashboard navigateTo={navigateTo} onLogout={logout} />
   }
 
+  const showBottomNav = currentPage !== 'coach' && !isWorkoutActive && !isRoutineFormActive && !isProfileEditActive
+
   return (
     <>
-      {page}
-      {currentPage !== 'coach' && !isWorkoutActive && !isRoutineFormActive && !isProfileEditActive && (
-        <BottomNavBar
-          currentTab={currentPage === 'weekly_summary' ? summaryOriginPage : currentPage}
-          navigateTo={navigateTo}
-        />
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={currentPage}
+          variants={PAGE_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          {page}
+        </motion.div>
+      </AnimatePresence>
+      <AnimatePresence>
+        {showBottomNav && (
+          <BottomNavBar
+            key="bottom-nav"
+            currentTab={currentPage === 'weekly_summary' ? summaryOriginPage : currentPage}
+            navigateTo={navigateTo}
+          />
+        )}
+      </AnimatePresence>
       <GlobalWorkoutFloatingWidget
         isWorkoutActive={isWorkoutActive}
         currentPage={currentPage}

@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
+import HealthSleepHeroRing from '@/components/HealthSleepHeroRing'
 import WellnessDaySheet from '@/components/WellnessDaySheet'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 
@@ -533,6 +535,14 @@ export default function Wellness({ navigateTo }) {
         </div>
       </div>
 
+      <HealthCategoryBar
+        activeId="wellness"
+        recoveryScore={todayLog ? Math.round((todaySleepPct * 0.6) + (todayMoodPct * 0.4)) : null}
+        onSelect={(targetPage) => {
+          if (targetPage !== 'wellness') navigateTo(targetPage)
+        }}
+      />
+
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>
@@ -549,6 +559,14 @@ export default function Wellness({ navigateTo }) {
 
       <PullToRefresh onRefresh={loadAll}>
       <main className="main-container">
+      <HealthSleepHeroRing
+        sleepHours={todayLog?.sleep_hours ?? null}
+        sleepGoal={SLEEP_GOAL_HOURS}
+        moodLabel={todayMood?.label || null}
+        moodPct={todayMoodPct}
+        streak={streak}
+        onEdit={todayLog ? () => setEditing(true) : undefined}
+      />
       <div className="bento-hero-grid">
       <div>
 
@@ -718,24 +736,24 @@ export default function Wellness({ navigateTo }) {
           )}
         </div>
 
-        {/* ─── TIRA SEMANAL: vistazo rápido de L a D, sin card — solo
-             tipografía + un divisor fino, igual que el resto de la pantalla
-             editorial. ───────────────────────────────────────────────── */}
+        {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card Liquid Glass ── */}
         <div className="wellness-eyebrow">Esta semana</div>
-        <div className="wellness-week-strip" style={{ marginBottom: 8 }}>
-          {weekStrip.map(cell => (
-            <button
-              key={cell.iso}
-              type="button"
-              disabled={cell.isFuture}
-              onClick={() => !cell.isFuture && setSheetDate(cell.iso)}
-              className={`wellness-week-cell${cell.isToday ? ' today' : ''}${cell.isFuture ? ' future' : ''}`}
-            >
-              <span className="wellness-week-weekday">{cell.weekday}</span>
-              <span className="wellness-week-daynum">{cell.dayNum}</span>
-              <span className={`wellness-week-dot${cell.hasLog && !cell.isFuture ? '' : ' empty'}`} />
-            </button>
-          ))}
+        <div className="card" style={{ marginBottom: 28 }}>
+          <div className="wellness-week-strip">
+            {weekStrip.map(cell => (
+              <button
+                key={cell.iso}
+                type="button"
+                disabled={cell.isFuture}
+                onClick={() => !cell.isFuture && setSheetDate(cell.iso)}
+                className={`wellness-week-cell${cell.isToday ? ' today' : ''}${cell.isFuture ? ' future' : ''}`}
+              >
+                <span className="wellness-week-weekday">{cell.weekday}</span>
+                <span className="wellness-week-daynum">{cell.dayNum}</span>
+                <span className={`wellness-week-dot${cell.hasLog && !cell.isFuture ? '' : ' empty'}`} />
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* ─── RESUMEN: racha / sueño medio / check-ins del mes ───────── */}

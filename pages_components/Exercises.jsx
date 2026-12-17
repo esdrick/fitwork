@@ -1,16 +1,19 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { SPRING_LIQUID, SPRING_PRESS } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import {
   Dumbbell, Plus, Edit2, Trash2, Search, X, ExternalLink,
-  Loader2, Video, User, Sun, Moon, Info
+  Loader2, Video, User, Sun, Moon, Info, ChevronRight
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
 
 export default function Exercises({ navigateTo }) {
   const { user } = useAuth()
@@ -149,6 +152,13 @@ export default function Exercises({ navigateTo }) {
         </div>
       </div>
 
+      <HealthCategoryBar
+        activeId="exercises"
+        onSelect={(targetPage) => {
+          if (targetPage !== 'exercises') navigateTo(targetPage)
+        }}
+      />
+
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>
@@ -161,39 +171,76 @@ export default function Exercises({ navigateTo }) {
         </div>
       </div>
 
-      <main className="main-container">
-        {/* Search */}
-        <div style={{ position: 'relative', marginBottom: '12px' }}>
-          <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', width: '15px', height: '15px' }} />
+      <main className="main-container" style={{ paddingBottom: 112 }}>
+        <div className="bento-stack">
+        {/* Search — Native iOS inset search pill with pinch-out clear button */}
+        <div style={{ position: 'relative' }}>
+          <Search style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', width: '16px', height: '16px', pointerEvents: 'none' }} />
           <input
             type="text"
             placeholder="Buscar ejercicio..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input"
-            style={{ paddingLeft: '38px', background: 'transparent', borderColor: 'var(--card-border-hover)' }}
+            className="sheet-search-pill"
+            style={{
+              height: '42px',
+              paddingLeft: '40px',
+              paddingRight: searchTerm ? '38px' : '14px',
+              fontSize: '15px',
+            }}
           />
+          <AnimatePresence>
+            {searchTerm && (
+              <motion.button
+                key="clear-search"
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => setSearchTerm('')}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.5 }}
+                whileTap={{ scale: 0.85 }}
+                transition={SPRING_PRESS}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  y: '-50%',
+                  width: '24px',
+                  height: '24px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'var(--surface-hover)',
+                  color: 'var(--gray-300)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={13} />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* Muscle group filter tabs (underlined, scrollable) */}
-        <div className="dash-tabs" style={{ overflowX: 'auto', flexWrap: 'nowrap', scrollbarWidth: 'none', marginBottom: '8px', gap: '16px' }}>
+        {/* Muscle group filter pills (native iOS 26 horizontal pill strip) */}
+        <div className="sheet-pill-strip" style={{ padding: '2px 0' }}>
           <button
             type="button"
             onClick={() => setSelectedGroup('')}
-            className={`dash-tab-btn${selectedGroup === '' ? ' active' : ''}`}
-            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+            className={`sheet-filter-pill${selectedGroup === '' ? ' active' : ''}`}
           >
-            Todos ({exercises.length})
+            Todos · {exercises.length}
           </button>
           {MUSCLE_GROUPS.filter(g => groupCount(g) > 0).map(group => (
             <button
               type="button"
               key={group}
               onClick={() => setSelectedGroup(group)}
-              className={`dash-tab-btn${selectedGroup === group ? ' active' : ''}`}
-              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+              className={`sheet-filter-pill${selectedGroup === group ? ' active' : ''}`}
             >
-              {group} ({groupCount(group)})
+              {group} · {groupCount(group)}
             </button>
           ))}
         </div>
@@ -223,80 +270,41 @@ export default function Exercises({ navigateTo }) {
             )}
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="dash-section exercises-list-card">
             {filteredExercises.map((exercise) => (
               <div
                 key={exercise.id}
                 onClick={() => setDetailExercise(exercise)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                  padding: '14px 0',
-                  borderBottom: '1px solid var(--card-border)',
-                  minWidth: 0,
-                  cursor: 'pointer',
-                }}
+                className="exercise-list-row"
               >
+                <span className="sheet-action-icon" style={{ width: 38, height: 38 }}>
+                  <Dumbbell size={17} strokeWidth={2} />
+                </span>
+
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{
-                      fontSize: '15px',
-                      fontWeight: 700,
-                      color: 'var(--white)',
-                      letterSpacing: '-0.2px',
-                      lineHeight: 1.25,
-                    }}>
-                      {exercise.name}
-                    </span>
+                  <div style={{
+                    fontSize: '15.5px',
+                    fontWeight: 600,
+                    color: 'var(--white)',
+                    letterSpacing: '-0.015em',
+                    lineHeight: 1.25,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}>
+                    {exercise.name}
                   </div>
                   <div style={{
-                    fontSize: '11.5px',
-                    fontWeight: 600,
-                    color: 'var(--gold)',
-                    marginTop: '3px',
-                    letterSpacing: '0.2px',
+                    fontSize: '13px',
+                    fontWeight: 400,
+                    color: 'var(--gray-400)',
+                    marginTop: '2px',
                   }}>
                     {exercise.muscle_group}
                   </div>
-                  {exercise.description && (
-                    <p style={{
-                      fontSize: '12.5px',
-                      color: 'var(--gray-400)',
-                      marginTop: '4px',
-                      lineHeight: 1.4,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}>
-                      {exercise.description}
-                    </p>
-                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setDetailExercise(exercise) }}
-                    className="icon-btn"
-                    title="Ver ficha e información"
-                    style={{ width: '32px', height: '32px', color: 'var(--gold)' }}
-                  >
-                    <Info className="w-4 h-4" />
-                  </button>
-                  <a
-                    href={getYoutubeSearchUrl(exercise.name)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="icon-btn"
-                    title="Ver ejecución en YouTube"
-                    style={{ width: '32px', height: '32px', color: 'var(--gray-400)' }}
-                  >
-                    <Video className="w-4 h-4" />
-                  </a>
                   {!exercise.is_system && (
                     <>
                       <button
@@ -319,6 +327,7 @@ export default function Exercises({ navigateTo }) {
                       </button>
                     </>
                   )}
+                  <ChevronRight size={17} style={{ color: 'var(--gray-500)', opacity: 0.65 }} />
                 </div>
               </div>
             ))}
@@ -331,7 +340,7 @@ export default function Exercises({ navigateTo }) {
             <div className="modal" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
                 <h2 className="modal-title">
-                  {editingExercise ? 'EDITAR EJERCICIO' : 'NUEVO EJERCICIO'}
+                  {editingExercise ? 'Editar ejercicio' : 'Nuevo ejercicio'}
                 </h2>
                 <button type="button" onClick={closeModal} className="icon-btn">
                   <X className="w-5 h-5" />
@@ -439,6 +448,7 @@ export default function Exercises({ navigateTo }) {
             </div>
           </div>
         )}
+        </div>
       </main>
     </div>
   )

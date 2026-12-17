@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Play } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { SPRING_LIQUID, SPRING_PRESS } from '@/lib/motion'
 
 const REST_STORAGE_KEY = 'fitwork_rest_timer'
 const WORKOUT_STORAGE_KEY = 'workoutInProgress'
@@ -173,8 +175,7 @@ export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPa
   }, [hasRest, inProgress])
 
   // Don't duplicate while inside active workout execution or fullscreen coach chat
-  if (isWorkoutActive || currentPage === 'coach') return null
-  if (!hasRest && !inProgress) return null
+  const isVisible = !isWorkoutActive && currentPage !== 'coach' && (hasRest || Boolean(inProgress))
 
   const secs = hasRest ? restState.remainingSeconds : 0
   const total = hasRest ? (restState.totalSeconds || 60) : 60
@@ -184,26 +185,40 @@ export default function GlobalWorkoutFloatingWidget({ isWorkoutActive, currentPa
   const displayClock = hasRest ? formatClock(secs) : lastClockRef.current
 
   return (
-    <button
-      type="button"
-      onClick={onResumeWorkout}
-      className={`global-workout-fab ${hasRest ? 'is-timer' : 'is-play'}${isUrgent ? ' is-urgent' : ''}${isPaused ? ' is-paused' : ''}${justCollapsed ? ' just-collapsed' : ''}`}
-      aria-label={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
-      title={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
-    >
-      <span className="global-workout-fab-icon" aria-hidden={hasRest}>
-        <Play size={27} fill="currentColor" strokeWidth={2} />
-      </span>
+    <AnimatePresence>
+      {isVisible && (
+        <motion.button
+          key="global-workout-fab"
+          layout
+          type="button"
+          onClick={onResumeWorkout}
+          initial={{ opacity: 0, scale: 0.72, y: 18 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.72, y: 18 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.93 }}
+          transition={SPRING_LIQUID}
+          className={`global-workout-fab ${hasRest ? 'is-timer' : 'is-play'}${isUrgent ? ' is-urgent' : ''}${isPaused ? ' is-paused' : ''}${justCollapsed ? ' just-collapsed' : ''}`}
+          aria-label={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
+          title={hasRest ? `Descanso ${displayClock} — Volver al entrenamiento` : 'Volver al entrenamiento en curso'}
+        >
+          <span className="global-workout-fab-icon" aria-hidden={hasRest}>
+            <Play size={27} fill="currentColor" strokeWidth={2} />
+          </span>
 
-      <span className="global-workout-fab-timer" aria-hidden={!hasRest}>
-        <span className="global-workout-fab-digits">{displayClock}</span>
-        <span className="global-workout-fab-progress">
-          <span
-            className="global-workout-fab-progress-fill"
-            style={{ width: `${pct}%` }}
-          />
-        </span>
-      </span>
-    </button>
+          <span className="global-workout-fab-timer" aria-hidden={!hasRest}>
+            <span className="global-workout-fab-digits">{displayClock}</span>
+            <span className="global-workout-fab-progress">
+              <motion.span
+                className="global-workout-fab-progress-fill"
+                initial={false}
+                animate={{ width: `${pct}%` }}
+                transition={SPRING_PRESS}
+              />
+            </span>
+          </span>
+        </motion.button>
+      )}
+    </AnimatePresence>
   )
 }

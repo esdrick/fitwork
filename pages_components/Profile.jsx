@@ -102,9 +102,9 @@ function DeleteAccountSection({ email, onDelete, onClose }) {
 function SectionLabel({ children }) {
   return (
     <p style={{
-      fontSize: '12px', fontWeight: 600, color: 'var(--gray-500)',
-      textTransform: 'uppercase', letterSpacing: '0.6px',
-      margin: '28px 0 2px',
+      fontSize: '12px', fontWeight: 600, color: 'var(--gray-400)',
+      textTransform: 'uppercase', letterSpacing: '0.04em',
+      margin: '0 0 8px 6px',
     }}>
       {children}
     </p>
@@ -113,12 +113,12 @@ function SectionLabel({ children }) {
 
 function EditableRow({ label, note, children }) {
   return (
-    <div style={{ borderBottom: '1px solid var(--separator)', padding: '14px 0' }}>
+    <div className="settings-row" style={{ borderBottom: '1px solid var(--card-border)', padding: '14px 0' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <span style={{ fontSize: '14.5px', color: 'var(--white)', flexShrink: 0 }}>{label}</span>
+        <span style={{ fontSize: '14.5px', fontWeight: 500, color: 'var(--white)', flexShrink: 0 }}>{label}</span>
         {children}
       </div>
-      {note && <p style={{ fontSize: '11px', color: 'var(--gray-500)', marginTop: '4px' }}>{note}</p>}
+      {note && <p style={{ fontSize: '11.5px', color: 'var(--gray-500)', marginTop: '4px' }}>{note}</p>}
     </div>
   )
 }
@@ -128,16 +128,17 @@ function ActionRow({ icon: Icon, label, onClick, danger }) {
     <button
       type="button"
       onClick={onClick}
+      className="settings-row"
       style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: '12px',
         padding: '14px 0', background: 'none', border: 'none',
-        borderBottom: '1px solid var(--separator)',
+        borderBottom: '1px solid var(--card-border)',
         cursor: 'pointer', textAlign: 'left',
       }}
     >
-      <Icon size={18} strokeWidth={1.75} style={{ color: danger ? 'var(--red)' : 'var(--gray-400)', flexShrink: 0 }} />
+      <Icon size={18} strokeWidth={1.75} style={{ color: danger ? 'var(--red)' : 'var(--gold)', flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: '14.5px', fontWeight: 500, color: danger ? 'var(--red)' : 'var(--white)' }}>{label}</span>
-      <ChevronRight size={16} style={{ color: 'var(--gray-600)', flexShrink: 0 }} />
+      <ChevronRight size={16} style={{ color: 'var(--gray-500)', flexShrink: 0 }} />
     </button>
   )
 }
@@ -336,82 +337,100 @@ function EditAccountView({ user, latestWeight, onClose, onSave, onDelete, onLogo
         </button>
       </div>
 
-      <main className="main-container" style={{ paddingTop: 8, paddingBottom: 60 }}>
+      <main className="main-container" style={{ paddingTop: 16, paddingBottom: 60 }}>
+        <div className="bento-stack" style={{ gap: 18 }}>
         {profileError && (
-          <div className="error" style={{ margin: '16px 0 0' }}>
+          <div className="error" style={{ margin: 0 }}>
             <span>{profileError}</span>
             <button type="button" className="error-close" onClick={() => setProfileError('')}>✕</button>
           </div>
         )}
 
-        <SectionLabel>Perfil</SectionLabel>
-        <EditableRow
-          label="Usuario"
-          note={user?.username
-            ? 'No se puede cambiar una vez establecido'
-            : 'Solo letras, números y guiones bajos. No se podrá cambiar después.'}
-        >
-          {user?.username ? (
-            <span style={{ fontSize: '14.5px', color: 'var(--gray-500)' }}>@{user.username}</span>
-          ) : (
-            <input
-              type="text" placeholder="elige_un_usuario" className="profile-edit-input"
-              style={{ flex: 1, minWidth: 0 }}
-              value={editForm.username}
-              onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase().replace(/\s/g, '_') }))}
-            />
-          )}
-        </EditableRow>
-        <EditableRow label="Nombre completo">
-          <input
-            type="text" placeholder="Tu nombre completo" className="profile-edit-input"
-            style={{ flex: 1, minWidth: 0 }}
-            value={editForm.full_name}
-            onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))}
-          />
-        </EditableRow>
-
-        <SectionLabel>Biometría</SectionLabel>
-        <EditableRow label="Edad">
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-            <input
-              type="number" min={1} max={120} placeholder="—" className="profile-edit-input"
-              style={{ width: '44px' }}
-              value={editForm.age}
-              onChange={e => setEditForm(p => ({ ...p, age: e.target.value }))}
-            />
-            <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>años</span>
+        <div>
+          <SectionLabel>Perfil</SectionLabel>
+          <div className="dash-section settings-group-card">
+            <EditableRow
+              label="Usuario"
+              note={user?.username
+                ? 'No se puede cambiar una vez establecido'
+                : 'Solo letras, números y guiones bajos. No se podrá cambiar después.'}
+            >
+              {user?.username ? (
+                <span style={{ fontSize: '14.5px', color: 'var(--gray-500)' }}>@{user.username}</span>
+              ) : (
+                <input
+                  type="text" placeholder="elige_un_usuario" className="profile-edit-input"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={editForm.username}
+                  onChange={e => setEditForm(p => ({ ...p, username: e.target.value.toLowerCase().replace(/\s/g, '_') }))}
+                />
+              )}
+            </EditableRow>
+            <EditableRow label="Nombre completo">
+              <input
+                type="text" placeholder="Tu nombre completo" className="profile-edit-input"
+                style={{ flex: 1, minWidth: 0 }}
+                value={editForm.full_name}
+                onChange={e => setEditForm(p => ({ ...p, full_name: e.target.value }))}
+              />
+            </EditableRow>
           </div>
-        </EditableRow>
-        <EditableRow label="Altura">
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-            <input
-              type="number" min={50} max={250} placeholder="—" className="profile-edit-input"
-              style={{ width: '44px' }}
-              value={editForm.height_cm}
-              onChange={e => setEditForm(p => ({ ...p, height_cm: e.target.value }))}
-            />
-            <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>cm</span>
-          </div>
-        </EditableRow>
-        <EditableRow label="Peso">
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-            <input
-              type="number" step="0.1" min={20} max={300} placeholder="—" className="profile-edit-input"
-              style={{ width: '54px' }}
-              value={editForm.weight_kg}
-              onChange={e => setEditForm(p => ({ ...p, weight_kg: e.target.value }))}
-            />
-            <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>kg</span>
-          </div>
-        </EditableRow>
+        </div>
 
-        <SectionLabel>Seguridad</SectionLabel>
-        <ActionRow icon={Lock} label="Cambiar contraseña" onClick={() => setPasswordSheetOpen(true)} />
+        <div>
+          <SectionLabel>Biometría</SectionLabel>
+          <div className="dash-section settings-group-card">
+            <EditableRow label="Edad">
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <input
+                  type="number" min={1} max={120} placeholder="—" className="profile-edit-input"
+                  style={{ width: '44px' }}
+                  value={editForm.age}
+                  onChange={e => setEditForm(p => ({ ...p, age: e.target.value }))}
+                />
+                <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>años</span>
+              </div>
+            </EditableRow>
+            <EditableRow label="Altura">
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <input
+                  type="number" min={50} max={250} placeholder="—" className="profile-edit-input"
+                  style={{ width: '44px' }}
+                  value={editForm.height_cm}
+                  onChange={e => setEditForm(p => ({ ...p, height_cm: e.target.value }))}
+                />
+                <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>cm</span>
+              </div>
+            </EditableRow>
+            <EditableRow label="Peso">
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                <input
+                  type="number" step="0.1" min={20} max={300} placeholder="—" className="profile-edit-input"
+                  style={{ width: '54px' }}
+                  value={editForm.weight_kg}
+                  onChange={e => setEditForm(p => ({ ...p, weight_kg: e.target.value }))}
+                />
+                <span style={{ fontSize: '13px', color: 'var(--gray-500)' }}>kg</span>
+              </div>
+            </EditableRow>
+          </div>
+        </div>
 
-        <SectionLabel>Cuenta</SectionLabel>
-        <ActionRow icon={LogOut} label="Cerrar sesión" onClick={onLogout} />
-        <ActionRow icon={Trash2} label="Eliminar cuenta" danger onClick={() => setDeleteSheetOpen(true)} />
+        <div>
+          <SectionLabel>Seguridad</SectionLabel>
+          <div className="dash-section settings-group-card">
+            <ActionRow icon={Lock} label="Cambiar contraseña" onClick={() => setPasswordSheetOpen(true)} />
+          </div>
+        </div>
+
+        <div>
+          <SectionLabel>Cuenta</SectionLabel>
+          <div className="dash-section settings-group-card">
+            <ActionRow icon={LogOut} label="Cerrar sesión" onClick={onLogout} />
+            <ActionRow icon={Trash2} label="Eliminar cuenta" danger onClick={() => setDeleteSheetOpen(true)} />
+          </div>
+        </div>
+        </div>
       </main>
 
       <BottomSheet isOpen={passwordSheetOpen} onClose={() => setPasswordSheetOpen(false)} title="Cambiar contraseña">
@@ -543,10 +562,10 @@ export default function Profile({ navigateTo, onLogout, previousPage, onEditView
                 </div>
               )}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+              <div className="bento-stack">
 
                 {/* Hero de perfil: avatar + identidad + editar */}
-                <div className="dash-section" style={{ paddingTop: '12px' }}>
+                <div className="dash-section">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <div className="nrc-profile-avatar">{initials}</div>
 

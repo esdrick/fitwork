@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { SPRING_LIQUID } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import {
   foodService,
@@ -24,6 +26,7 @@ import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import BottomSheet from '@/components/BottomSheet'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { workoutService } from '@/services/workouts'
 
@@ -909,7 +912,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
   const calPct = Math.min(100, Math.round((consumedStats.calories / Math.max(1, effectiveGoals.calories)) * 100))
   const macroItems = [
     { key: 'protein', label: 'Proteína', current: consumedStats.protein, goal: effectiveGoals.protein },
-    { key: 'carbs', label: 'Carbohidratos', current: consumedStats.carbs, goal: effectiveGoals.carbs },
+    { key: 'carbs', label: 'Carbs', current: consumedStats.carbs, goal: effectiveGoals.carbs },
     { key: 'fat', label: 'Grasas', current: consumedStats.fat, goal: effectiveGoals.fat },
   ]
   const weekDays = getWeekDays(selectedDate)
@@ -931,6 +934,14 @@ export default function Nutrition({ navigateTo, initialTab }) {
             </button>
           </div>
         </div>
+
+        <HealthCategoryBar
+          activeId="nutrition"
+          consumedCalories={consumedStats.calories}
+          onSelect={(targetPage) => {
+            if (targetPage !== 'nutrition') navigateTo(targetPage)
+          }}
+        />
 
         <div className="nrc-large-title-block">
           <div className="nrc-large-title-row">
@@ -957,16 +968,32 @@ export default function Nutrition({ navigateTo, initialTab }) {
               <button
                 type="button"
                 onClick={() => setActiveMainTab('diary')}
-                className={`pill-segmented-btn ${activeMainTab === 'diary' ? 'active' : ''}`}
+                className={`pill-segmented-btn has-liquid-pill ${activeMainTab === 'diary' ? 'active' : ''}`}
               >
+                {activeMainTab === 'diary' && (
+                  <motion.span
+                    layoutId="nutrition-main-tab-pill"
+                    className="liquid-active-pill-accent"
+                    transition={SPRING_LIQUID}
+                    aria-hidden="true"
+                  />
+                )}
                 <Utensils size={15} style={{ flexShrink: 0 }} />
                 <span>Diario</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveMainTab('plans')}
-                className={`pill-segmented-btn ${activeMainTab === 'plans' ? 'active' : ''}`}
+                className={`pill-segmented-btn has-liquid-pill ${activeMainTab === 'plans' ? 'active' : ''}`}
               >
+                {activeMainTab === 'plans' && (
+                  <motion.span
+                    layoutId="nutrition-main-tab-pill"
+                    className="liquid-active-pill-accent"
+                    transition={SPRING_LIQUID}
+                    aria-hidden="true"
+                  />
+                )}
                 <Sparkles size={15} style={{ flexShrink: 0 }} />
                 <span>Planes</span>
                 {plans.length > 0 && (
@@ -976,8 +1003,16 @@ export default function Nutrition({ navigateTo, initialTab }) {
               <button
                 type="button"
                 onClick={() => setActiveMainTab('insights')}
-                className={`pill-segmented-btn ${activeMainTab === 'insights' ? 'active' : ''}`}
+                className={`pill-segmented-btn has-liquid-pill ${activeMainTab === 'insights' ? 'active' : ''}`}
               >
+                {activeMainTab === 'insights' && (
+                  <motion.span
+                    layoutId="nutrition-main-tab-pill"
+                    className="liquid-active-pill-accent"
+                    transition={SPRING_LIQUID}
+                    aria-hidden="true"
+                  />
+                )}
                 <TrendingUp size={15} style={{ flexShrink: 0 }} />
                 <span>Tendencia</span>
               </button>
@@ -1295,7 +1330,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                     <Loader2 className="w-8 h-8 animate-spin" />
                   </div>
                 ) : (
-                  <div>
+                  <div className="bento-stack">
                     {/* HERO: Calorías y macros */}
                     <div className="nrc-cal-hero">
                       <div className="nrc-cal-hero-top">
@@ -1365,12 +1400,12 @@ export default function Nutrition({ navigateTo, initialTab }) {
                       )}
                     </div>
 
-                    {/* Sincronización entreno-nutrición dinámica */}
+                    {/* Sincronización entreno-nutrición + selector semanal */}
+                    <div className="nutrition-glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     <div style={{
                       padding: '4px 0 4px 10px',
                       borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gold)',
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap',
-                      marginBottom: '24px'
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '200px', flexWrap: 'wrap' }}>
                         <span style={{
@@ -1420,7 +1455,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                       </div>
                     </div>
 
-                    <div className="nrc-week-strip">
+                    <div className="nrc-week-strip" style={{ margin: 0, padding: 0, border: 'none' }}>
                       {weekDays.map((d, i) => {
                         const dStr = formatDate(d)
                         const isActive = dStr === formatDate(selectedDate)
@@ -1440,9 +1475,11 @@ export default function Nutrition({ navigateTo, initialTab }) {
                         )
                       })}
                     </div>
+                    </div>
 
-                    {/* Comidas del día: lista editorial minimalista Nike / Strava */}
-                    <div className="nrc-section-head">
+                    {/* Comidas del día — unified Liquid Glass card */}
+                    <div className="nutrition-glass-card">
+                    <div className="nrc-section-head" style={{ marginTop: 0 }}>
                       <h2 className="nrc-section-title">Comidas de hoy</h2>
                       {activeNutritionPlan && (
                         <button
@@ -1547,10 +1584,11 @@ export default function Nutrition({ navigateTo, initialTab }) {
                         )
                       })}
                     </div>
+                    </div>
 
-                    {/* Historial semanal */}
-                    <div style={{ marginBottom: '32px' }}>
-                      <div className="nrc-section-head">
+                    {/* Historial semanal — unified Liquid Glass card */}
+                    <div className="nutrition-glass-card">
+                      <div className="nrc-section-head" style={{ marginTop: 0 }}>
                         <h2 className="nrc-section-title">Historial semanal</h2>
                         <div className="nrc-week-nav">
                           <button type="button" onClick={() => setHistoryWeekOffset(p => p - 1)} className="nrc-week-nav-btn" aria-label="Semana anterior">
@@ -1625,9 +1663,9 @@ export default function Nutrition({ navigateTo, initialTab }) {
                       )}
                     </div>
 
-                    {/* Peso corporal */}
-                    <div style={{ marginBottom: '24px' }}>
-                      <div className="nrc-section-head">
+                    {/* Peso corporal — unified Liquid Glass card */}
+                    <div className="nutrition-glass-card">
+                      <div className="nrc-section-head" style={{ marginTop: 0 }}>
                         <h2 className="nrc-section-title">Peso corporal</h2>
                       </div>
 
@@ -1687,27 +1725,28 @@ export default function Nutrition({ navigateTo, initialTab }) {
         title={mealSheetView === 'search' ? 'Seleccionar alimento' : (editingMealId ? 'Editar comida' : 'Agregar comida')}
       >
         {mealSheetView === 'search' ? (
-          <div>
-            <button type="button" onClick={() => setMealSheetView('build')} className="back-btn" style={{ marginBottom: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <button type="button" onClick={() => setMealSheetView('build')} className="back-btn" style={{ marginBottom: 0, alignSelf: 'flex-start' }}>
               <ArrowLeft size={16} /> Volver
             </button>
 
-            <div style={{ position: 'relative', marginBottom: '8px' }}>
-              <Search style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px' }} />
+            <div style={{ position: 'relative' }}>
+              <Search style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-500)', width: '16px', height: '16px', pointerEvents: 'none' }} />
               <input
                 type="text"
                 placeholder="Buscar alimento (local + USDA)..."
                 value={searchTerm}
                 onChange={(e) => { setSearchTerm(e.target.value); searchFoods(e.target.value) }}
                 className="input"
-                style={{ paddingLeft: '40px', paddingRight: '40px' }}
+                style={{ paddingLeft: '40px', paddingRight: '40px', borderRadius: '999px' }}
                 autoFocus
               />
               {searchingUSDA && (
-                <Loader2 style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
+                <Loader2 style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
               )}
             </div>
-            <p style={{ fontSize: '12px', color: 'var(--gray-500)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+
+            <p style={{ fontSize: '12px', color: 'var(--gray-500)', margin: '-4px 0 0 4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Database className="w-3 h-3" /> Base local
               {usdaAvailable
                 ? <><span style={{ margin: '0 4px' }}>+</span><Globe className="w-3 h-3" /> USDA (600k+ alimentos)</>
@@ -1719,22 +1758,24 @@ export default function Nutrition({ navigateTo, initialTab }) {
               }
             </p>
 
-            <div className="tabs" style={{ paddingBottom: '8px', marginBottom: '8px' }}>
-              <button onClick={() => setSelectedCategory(null)} className={`tab tab-sm ${selectedCategory === null ? 'active' : ''}`}>
+            {/* Single-row horizontal scrollable category strip (matches Sustituir ejercicio & RoutineDetailSheet) */}
+            <div className="sheet-pill-strip">
+              <button type="button" onClick={() => setSelectedCategory(null)} className={`sheet-filter-pill${selectedCategory === null ? ' active' : ''}`}>
                 Todos
               </button>
               {FOOD_CATEGORIES.map((cat) => (
                 <button
+                  type="button"
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`tab tab-sm ${selectedCategory === cat.id ? 'active' : ''}`}
+                  className={`sheet-filter-pill${selectedCategory === cat.id ? ' active' : ''}`}
                 >
                   {cat.name}
                 </button>
               ))}
             </div>
 
-            <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
+            <div style={{ maxHeight: '48vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', paddingBottom: '8px' }}>
               {filteredFoods.length === 0 && usdaResults.length === 0 ? (
                 <p style={{ textAlign: 'center', color: 'var(--gray-500)', padding: '32px 0' }}>
                   No se encontraron alimentos
@@ -1746,8 +1787,8 @@ export default function Nutrition({ navigateTo, initialTab }) {
                   ))}
 
                   {usdaResults.length > 0 && (
-                    <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gray-700)' }}>
-                      <p style={{ fontSize: '13px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontWeight: 500 }}>
+                    <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <p style={{ fontSize: '12.5px', color: 'var(--gray-400)', display: 'flex', alignItems: 'center', gap: '6px', margin: '4px 0 0 4px', fontWeight: 600 }}>
                         <Globe className="w-3.5 h-3.5" /> Resultados USDA — toca para importar
                       </p>
                       {usdaResults.map((food) => (
@@ -1760,69 +1801,80 @@ export default function Nutrition({ navigateTo, initialTab }) {
             </div>
           </div>
         ) : (
-          <div>
-            <div style={{ marginBottom: '20px' }}>
-              <label className="label">Tipo de comida</label>
-              <div className="tabs" style={{ marginBottom: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div>
+              <p className="sheet-section-label">Tipo de comida</p>
+              <div className="sheet-meal-type-grid">
                 {MEAL_TYPES.map((type) => (
                   <button
+                    type="button"
                     key={type.id}
                     onClick={() => setSelectedMealType(type.id)}
-                    className={`tab ${selectedMealType === type.id ? 'active' : ''}`}
+                    className={`sheet-meal-type-btn${selectedMealType === type.id ? ' active' : ''}`}
                   >
-                    {type.icon} {type.name}
+                    <span>{type.icon}</span>
+                    <span>{type.name}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             {selectedFoods.length > 0 && (
-              <div style={{ background: 'var(--gray-800)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '16px' }}>
-                <p style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500, marginBottom: '12px' }}>
+              <div className="sheet-inner-card">
+                <p style={{ fontSize: '12.5px', color: 'var(--gray-400)', fontWeight: 600, marginBottom: '10px' }}>
                   Alimentos seleccionados
                 </p>
                 {selectedFoods.map((food, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--gray-700)' }}>
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: idx === selectedFoods.length - 1 ? 'none' : '1px solid var(--separator)' }}>
                     <div>
-                      <p style={{ fontSize: '15px', color: 'var(--white)' }}>{food.food.name}</p>
-                      <p style={{ fontSize: '13px', color: 'var(--gray-400)' }}>{food.quantity_grams}g — {food.calories} kcal</p>
+                      <p style={{ fontSize: '14.5px', fontWeight: 500, color: 'var(--white)' }}>{food.food.name}</p>
+                      <p style={{ fontSize: '12.5px', color: 'var(--gray-400)' }}>{food.quantity_grams}g · {food.calories} kcal</p>
                     </div>
-                    <button onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
+                    <button type="button" onClick={() => removeFoodFromSelection(idx)} className="action-icon delete">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
-                <p style={{ fontSize: '14px', color: 'var(--gold)', marginTop: '12px', fontWeight: 500 }}>
-                  Total: {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
-                </p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--separator)' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500 }}>Total</span>
+                  <span style={{ fontSize: '15px', color: 'var(--gold)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
+                  </span>
+                </div>
               </div>
             )}
 
             <button
+              type="button"
               onClick={() => setMealSheetView('search')}
-              style={{ width: '100%', minHeight: '44px', padding: '14px', border: '1px dashed var(--gray-600)', borderRadius: 'var(--radius-sm)', background: 'transparent', color: 'var(--gray-400)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', transition: 'all 200ms', fontSize: '14px' }}
-              onMouseEnter={e => { e.target.style.borderColor = 'var(--gold)'; e.target.style.color = 'var(--gold)' }}
-              onMouseLeave={e => { e.target.style.borderColor = 'var(--gray-600)'; e.target.style.color = 'var(--gray-400)' }}
+              className="sheet-inner-card sheet-action-row"
             >
-              <Plus className="w-5 h-5" />
-              Seleccionar alimento
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', fontSize: '14.5px', fontWeight: 600, color: 'var(--white)' }}>
+                <span className="sheet-action-icon">
+                  <Plus size={16} />
+                </span>
+                Seleccionar alimento
+              </span>
+              <ChevronRight size={16} style={{ color: 'var(--gray-400)' }} />
             </button>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--gray-800)' }}>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
               <button
+                type="button"
                 onClick={closeMealModal}
                 className="btn btn-secondary"
-                style={{ flex: 1 }}
+                style={{ flex: 1, borderRadius: '999px' }}
               >
                 Cancelar
               </button>
               <button
+                type="button"
                 onClick={saveMeal}
                 disabled={selectedFoods.length === 0 || saving}
                 className="btn"
-                style={{ flex: 1 }}
+                style={{ flex: 1.3, borderRadius: '999px' }}
               >
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
+                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 Guardar comida
               </button>
             </div>
@@ -2091,40 +2143,36 @@ function FoodQuantitySelector({ food, onSelect }) {
   const [quantity, setQuantity] = useState(100)
 
   return (
-    <div style={{ padding: '12px 0', borderBottom: '1px solid var(--gray-800)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-        <div>
-          <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--white)' }}>{food.name}</p>
-          <p style={{ fontSize: '12px', color: 'var(--gray-400)' }}>
+    <div className="sheet-inner-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '12px' }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <p style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--white)', lineHeight: 1.25 }}>{food.name}</p>
+          <p style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '3px', fontVariantNumeric: 'tabular-nums' }}>
             {food.calories_per_100g} kcal/100{food.serving_unit} · P:{food.protein_per_100g}g C:{food.carbs_per_100g}g G:{food.fat_per_100g}g
           </p>
         </div>
-        <span style={{ fontSize: '11px', background: 'var(--gray-800)', color: 'var(--gray-400)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start' }}>
+        <span className="sheet-meta-tag">
           {food.category}
         </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="sheet-qty-stepper">
+          <button type="button" onClick={() => setQuantity(Math.max(10, quantity - 10))} className="sheet-qty-btn">−</button>
+          <input
+            type="number"
+            value={quantity}
+            onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 0))}
+            className="sheet-qty-input"
+          />
+          <span className="sheet-qty-unit">g</span>
+          <button type="button" onClick={() => setQuantity(quantity + 10)} className="sheet-qty-btn">+</button>
+        </div>
         <button
-          onClick={() => setQuantity(Math.max(10, quantity - 10))}
-          style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >-</button>
-        <input
-          type="number"
-          value={quantity}
-          onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 0))}
-          style={{ width: '60px', textAlign: 'center', padding: '4px 8px', border: '1px solid var(--gray-700)', borderRadius: 'var(--radius-sm)', background: 'var(--gray-800)', color: 'var(--white)', fontSize: '14px' }}
-        />
-        <span style={{ fontSize: '13px', color: 'var(--gray-400)' }}>g</span>
-        <button
-          onClick={() => setQuantity(quantity + 10)}
-          style={{ width: '28px', height: '28px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--gray-700)', background: 'var(--gray-800)', color: 'var(--white)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >+</button>
-        <button
+          type="button"
           onClick={() => onSelect(food, quantity)}
-          className="btn btn-sm"
-          style={{ marginLeft: 'auto' }}
+          className="sheet-add-pill"
         >
-          Agregar ({Math.round(food.calories_per_100g * quantity / 100)} kcal)
+          Agregar · {Math.round(food.calories_per_100g * quantity / 100)} kcal
         </button>
       </div>
     </div>

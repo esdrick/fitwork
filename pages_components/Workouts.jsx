@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
+import { motion } from 'framer-motion'
+import { SPRING_PRESS } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '@/services/workouts'
 import { routineService, DAYS_OF_WEEK } from '@/services/routines'
@@ -8,6 +10,8 @@ import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { activeSessionService } from '@/services/activeSession'
 import BottomSheet from '@/components/BottomSheet'
+import HealthCategoryBar from '@/components/HealthCategoryBar'
+import FitnessWorkoutCard from '@/components/FitnessWorkoutCard'
 import {
   Dumbbell,
   Plus,
@@ -46,9 +50,10 @@ import {
   MapPin,
   MoreHorizontal,
   Copy,
-  ArrowUpRight
+  ArrowUpRight,
+  Activity
 } from 'lucide-react'
-import { useTheme } from '@/context/ThemeContext'
+import { useTheme, setThemeColorMeta, getBaseThemeColor } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { ConfettiCanvas, WorkoutSummaryModal } from '@/components/CelebrationEffects'
@@ -365,14 +370,28 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       setTitleCollapsed(false)
       return
     }
-    const threshold = view === 'active' ? 68 : 36
-    const onScroll = () => {
+    const collapseAt = view === 'active' ? 76 : 44
+    const expandAt = view === 'active' ? 44 : 18
+    let rafId = null
+    const update = () => {
+      rafId = null
       const y = window.scrollY || document.documentElement.scrollTop || 0
-      setTitleCollapsed(y > threshold)
+      setTitleCollapsed(prev => {
+        if (!prev && y >= collapseAt) return true
+        if (prev && y <= expandAt) return false
+        return prev
+      })
     }
-    onScroll()
+    const onScroll = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(update)
+    }
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+    }
   }, [view])
 
   useEffect(() => {
@@ -437,6 +456,22 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   }, [user?.active_routine_id])
 
   const { theme, toggleTheme } = useTheme()
+
+  // Apple Fitness dark mode for the active workout session (even when app is in Apple Salud light mode)
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    if (view === 'active') {
+      setThemeColorMeta('#000000')
+      document.documentElement.style.backgroundColor = '#000000'
+      if (document.body) document.body.style.backgroundColor = '#000000'
+      return () => {
+        const base = getBaseThemeColor(theme)
+        setThemeColorMeta(base)
+        document.documentElement.style.backgroundColor = base
+        if (document.body) document.body.style.backgroundColor = base
+      }
+    }
+  }, [view, theme])
   const [showManualTimer, setShowManualTimer] = useState(false)
   const [manualTimerElapsed, setManualTimerElapsed] = useState(0)
   const [manualTimerRunning, setManualTimerRunning] = useState(false)
@@ -915,6 +950,54 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     if (view !== 'active' || !selectedRoutine || Object.keys(exerciseSets).length === 0) return
     persistProgress(exerciseSets)
   }, [exerciseSets, activeExercises, view, selectedRoutine, workoutStartTime, activeWorkout, workoutTargetDate])
+
+  // Self-healing reconciliation: purge any stale in-progress session that already
+  // has a completed strength workout saved for that same date & routine.
+  useEffect(() => {
+    if (view === 'active') return
+    if (!workouts || workouts.length === 0) return
+    const entries = Object.entries(savedProgressMap || {})
+    if (entries.length === 0) return
+
+    const staleKeys = []
+    entries.forEach(([dateKey, prog]) => {
+      if (!prog) return
+      const matchingCompleted = workouts.find(w => {
+        if (isExtraWorkout(w)) return false
+        const wDateKey = new Date(w.date).toDateString()
+        if (wDateKey !== dateKey) return false
+        if (prog.routineId && w.routine_id && String(w.routine_id) !== String(prog.routineId)) return false
+        const setsMap = prog.exerciseSets || {}
+        const allSets = Object.values(setsMap).flat()
+        const allCompleted = allSets.length > 0 && allSets.every(s => s?.completed)
+        const progStart = prog.startTime ? new Date(prog.startTime).getTime() : 0
+        const wCreated = new Date(w.created_at || w.date).getTime()
+        return allCompleted || !progStart || progStart <= wCreated + 60_000
+      })
+      if (matchingCompleted) staleKeys.push({ dateKey, prog })
+    })
+
+    if (staleKeys.length === 0) return
+
+    let next = { ...savedProgressMap }
+    staleKeys.forEach(({ dateKey }) => {
+      delete next[dateKey]
+    })
+    try {
+      if (Object.keys(next).length === 0) {
+        localStorage.removeItem('workoutInProgress')
+      } else {
+        localStorage.setItem('workoutInProgress', JSON.stringify(next))
+      }
+      localStorage.removeItem('fitwork_rest_timer')
+      window.dispatchEvent(new Event('fitwork-rest-timer-changed'))
+      window.dispatchEvent(new Event('fitwork-live-session-changed'))
+    } catch {}
+    setSavedProgressMap(next)
+    staleKeys.forEach(({ dateKey }) => {
+      activeSessionService.remove(dateKey)
+    })
+  }, [workouts, savedProgressMap, view])
 
   const parseRoutines = (routinesData) => routinesData.map(r => {
     try {
@@ -2502,16 +2585,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         })
       }
       const dateKey = (workoutTargetDate || new Date()).toDateString()
+      const savedRoutineId = selectedRoutine?.id
+      const savedSessionDay = activeWorkout?.session_day
+      const savedTargetDate = workoutTargetDate
+      setWorkoutSummaryModal({ isOpen: false, data: null })
+      setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       discardProgress(
-        { targetDate: workoutTargetDate, routineId: selectedRoutine?.id, sessionDay: activeWorkout?.session_day },
+        { targetDate: savedTargetDate, routineId: savedRoutineId, sessionDay: savedSessionDay },
         dateKey
       )
       setRestEndTime(null)
       setIsRestActive(false)
       setRestSecondsLeft(0)
       await loadData(false, true)
-      setWorkoutSummaryModal({ isOpen: false, data: null })
-      setView('list'); setActiveWorkout(null); setActiveExercises([]); setExerciseSets({}); setWorkoutStartTime(null)
       const newCount = (workouts.length || 0) + (isEditing ? 0 : 1)
       const msg = getCompletionMsg(newCount)
       setSuccessMessage(msg)
@@ -2630,18 +2716,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     return (
       <div style={{display:'flex',flexDirection:'column',gap:'20px'}}>
 
-        {/* Stats: resumen compacto centrado */}
+        {/* Stats: resumen semanal consistente con los KPI del Dashboard */}
         <div className="nrc-metric-strip">
           {[
-            { label: 'Entrenos', value: stats.totalWorkouts },
-            { label: 'Series', value: stats.totalSets },
-            { label: 'Tiempo', value: formatDuration(stats.totalDuration) },
-          ].map((s, i) => (
-            <div key={i} className="nrc-metric-strip-item">
-              <div className="nrc-metric-strip-top">
-                <span className="nrc-metric-strip-value">{s.value}</span>
+            { label: 'Entrenos', value: stats.totalWorkouts, Icon: Activity },
+            { label: 'Series', value: stats.totalSets, Icon: Flame },
+            { label: 'Tiempo', value: formatDuration(stats.totalDuration), Icon: Clock },
+          ].map(({ label, value, Icon }, i) => (
+            <div key={i} className="nrc-metric-strip-item is-kpi-card">
+              <div className="nrc-metric-strip-head">
+                <span className="nrc-metric-strip-label">{label}</span>
+                <Icon size={15} strokeWidth={1.75} className="nrc-metric-strip-icon" />
               </div>
-              <div className="nrc-metric-strip-label">{s.label}</div>
+              <div className="nrc-metric-strip-value">{value}</div>
             </div>
           ))}
         </div>
@@ -2701,11 +2788,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 <button
                   type="button"
                   onClick={e => { e.stopPropagation(); restoreProgress(todayProgress) }}
-                  className="nrc-live-cta"
+                  className="fitness-play-btn"
+                  aria-label="Continuar entrenamiento"
                   title="Continuar entrenamiento"
                 >
-                  <Play size={13} fill="currentColor" />
-                  <span>Reanudar</span>
+                  <Play size={20} fill="currentColor" strokeWidth={2} style={{ marginLeft: 2 }} />
                 </button>
               </div>
               <div className="nrc-live-progress-track">
@@ -2749,52 +2836,40 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             const displayName = done ? (completedRoutine?.name || todayWorkout.routine?.name || 'Entrenamiento') : routine.name
             const displayDesc = done ? (completedRoutine?.description || '') : routine.description
 
-            return (
-              <div
-                className="nrc-program-card nrc-hero-cover nrc-hero-noir"
-                onClick={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
-                style={{ marginBottom: 24 }}
-              >
-                <div className="nrc-hero-noir-bg" />
-                <div className="nrc-program-card-top nrc-hero-cover-top nrc-hero-notop-btn">
-                  <span className="nrc-program-card-eyebrow nrc-hero-cover-eyebrow">
-                    {done ? 'COMPLETADO HOY' : isRestDay ? 'DÍA DE DESCANSO' : 'ACTIVA'}
-                  </span>
-                  <span className="nrc-program-card-title nrc-hero-cover-title">
-                    {displayName}{done && completedSessionDay && completedSessionDay !== today ? ` · ${getDayLabel(completedSessionDay)}` : ''}
-                  </span>
-                </div>
-                <div className="nrc-program-card-bottom nrc-hero-cover-bottom">
-                  <p className="nrc-hero-meta-line">
-                    {done
-                      ? `${todayWorkout.exercise_count || 0} ejercicios · ${formatDuration(todayWorkout.duration_minutes)}`
-                      : cnt > 0
-                        ? [`${cnt} ejercicios`, ...muscleGroups].join(' · ')
-                        : pendingList.length > 0
-                          ? `${pendingList[0].label} disponible`
-                          : 'Sin ejercicios · día de descanso'}
-                  </p>
+            const subtitleText = done
+              ? `${todayWorkout.exercise_count || 0} ejercicios · ${formatDuration(todayWorkout.duration_minutes)}`
+              : cnt > 0
+                ? [`${cnt} ejercicios`, ...muscleGroups].join(' · ')
+                : pendingList.length > 0
+                  ? `${pendingList[0].label} disponible`
+                  : 'Sin ejercicios · día de descanso'
 
-                  <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-                    <button
-                      type="button"
-                      className={`nrc-pill-btn nrc-hero-cover-cta${todayProgress ? ' is-secondary' : ''}`}
-                      style={{ flex: 1 }}
-                      onClick={e => { e.stopPropagation(); done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine) }}
-                    >
-                      {done ? 'Ver resumen' : 'Iniciar entrenamiento'}
-                    </button>
-                    <button
-                      type="button"
-                      className="nrc-pill-btn secondary nrc-hero-cover-highlight"
-                      title="Registrar actividad extra"
-                      onClick={e => { e.stopPropagation(); setEditingExtraWorkout(null); setExtraModalOpen(true) }}
-                    >
-                      <Plus size={18} strokeWidth={1.75} />
-                    </button>
-                  </div>
-                </div>
-              </div>
+            return (
+              <FitnessWorkoutCard
+                title={`${displayName}${done && completedSessionDay && completedSessionDay !== today ? ` · ${getDayLabel(completedSessionDay)}` : ''}`}
+                subtitle={`${done ? 'Completado hoy · ' : isRestDay ? 'Día de descanso · ' : 'Rutina activa · '}${subtitleText}`}
+                icon={Dumbbell}
+                showPlayButton={false}
+                onStart={() => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine)}
+                actions={[
+                  {
+                    icon: Play,
+                    label: done ? 'Ver resumen' : 'Iniciar entrenamiento',
+                    active: true,
+                    onClick: () => done ? loadWorkoutDetail(todayWorkout) : handleStartWorkoutClick(routine),
+                  },
+                  {
+                    icon: Calendar,
+                    label: 'Ver rutinas',
+                    onClick: () => navigateTo('routines'),
+                  },
+                  {
+                    icon: Plus,
+                    label: 'Actividad extra',
+                    onClick: () => { setEditingExtraWorkout(null); setExtraModalOpen(true) },
+                  },
+                ]}
+              />
             )
           })()}
 
@@ -2827,10 +2902,12 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                       const kcal = getWorkoutCalories(ew, userWeightKg)
                       const actMeta = getActivityMeta(ew.activity_type)
                       return (
-                        <div
+                        <motion.div
                           key={ew.id}
                           onClick={() => loadWorkoutDetail(ew)}
                           className="nrc-session-card"
+                          whileTap={{ scale: 0.975 }}
+                          transition={SPRING_PRESS}
                           style={{ cursor: 'pointer' }}
                         >
                           <span className="nrc-session-icon secondary static">
@@ -2861,7 +2938,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                               </a>
                             )}
                           </div>
-                        </div>
+                        </motion.div>
                       )
                     })}
                   </div>
@@ -2899,6 +2976,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           })()}
         </div>
 
+        {/* Apple Fitness Quick-Launch Card (3ª posición: Actividad extra / Cardio) */}
+        <FitnessWorkoutCard
+          title="Registrar actividad extra"
+          subtitle="Cardio, caminar, correr, bici o sesión libre"
+          icon={Flame}
+          actionIcon={Plus}
+          onStart={() => setExtraModalOpen(true)}
+          actions={[
+            { icon: Sparkles, label: 'FitCoach IA', onClick: () => navigateTo('coach') },
+            { icon: Calendar, label: 'Ver rutinas', onClick: () => navigateTo('routines') },
+          ]}
+        />
+
         {/* Historial */}
         <div className="dash-section no-border" style={{ paddingTop: 14 }}>
           <div className="dash-card-head" style={{ marginBottom: '12px' }}>
@@ -2933,38 +3023,40 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 {!hasAnyContent ? (
                   <div className="empty"><p>{weekOffset === 0 ? 'Sin entrenamientos esta semana' : 'Sin entrenamientos registrados esa semana'}</p></div>
                 ) : (
-                  <div className="hist-rows">
+                  <div className="health-hist-list">
                     {workouts.map(w => {
                       const extra = isExtraWorkout(w)
                       const kcal = getWorkoutCalories(w, userWeightKg)
                       const sessionLabel = extra
                         ? getWorkoutDisplayTitle(w, routines)
                         : (exMuscleGroups(w.exercises).join(', ') || getWorkoutDisplayTitle(w, routines))
-                      const metaParts = [`${w.duration_minutes || 0} min`]
+                      const metaParts = [cap(formatDate(w.date)), `${w.duration_minutes || 0} min`]
                       if (w.distance_km) metaParts.push(`${w.distance_km} km`)
                       if (kcal > 0) metaParts.push(`${kcal} kcal`)
-                      const badgeVal = extra ? (kcal > 0 ? kcal : (w.duration_minutes || 0)) : (w.total_sets || 0)
-                      const badgeLabel = extra ? (kcal > 0 ? 'KCAL' : 'MIN') : 'SERIES'
+                      const primaryMetric = extra
+                        ? (kcal > 0 ? `${kcal} kcal` : `${w.duration_minutes || 0} min`)
+                        : `${w.total_sets || 0} series`
                       return (
                         <SwipeableSetRow
                           key={w.id}
                           canDelete
                           label="Eliminar"
                           ariaLabel="Eliminar entrenamiento"
-                          surfaceBg="var(--black)"
+                          surfaceBg="var(--card-bg)"
                           onDelete={() => promptDeleteWorkout(w)}
                         >
-                          <div className="hist-row" onClick={() => loadWorkoutDetail(w)}>
-                            <div className="hist-badge done">
-                              <span className="hist-badge-num">{badgeVal}</span>
-                              <span className="hist-badge-label">{badgeLabel}</span>
+                          <div className="health-hist-row" onClick={() => loadWorkoutDetail(w)}>
+                            <div className={`health-hist-icon-circle${extra ? ' is-extra' : ''}`}>
+                              {extra ? <Flame size={19} strokeWidth={2.2} /> : <Dumbbell size={19} strokeWidth={2.2} />}
                             </div>
-                            <div className="hist-info">
-                              <div className="hist-title">{sessionLabel}</div>
-                              <div className="hist-meta">{metaParts.join(' · ')}</div>
-                              <div className="hist-date">{cap(formatDate(w.date))}</div>
+                            <div className="health-hist-body">
+                              <div className="health-hist-top">
+                                <span className="health-hist-title">{sessionLabel}</span>
+                                <span className="health-hist-metric">{primaryMetric}</span>
+                              </div>
+                              <div className="health-hist-sub">{metaParts.join(' · ')}</div>
                             </div>
-                            <ChevronRight size={18} className="hist-chevron" />
+                            <ChevronRight size={17} className="hist-chevron" />
                           </div>
                         </SwipeableSetRow>
                       )
@@ -2972,8 +3064,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     {missedDays.length > 0 && (
                       <>
                         {workouts.length > 0 && (
-                          <div style={{fontSize:'10px',color:'var(--gray-500)',letterSpacing:'1.5px',fontWeight:700}}>
-                            DÍAS SIN REGISTRAR
+                          <div className="health-hist-divider-label">
+                            Pendientes de registrar
                           </div>
                         )}
                         {missedDays.map((missed, i) => {
@@ -2987,25 +3079,26 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                               canDelete
                               label="Eliminar"
                               ariaLabel={hasSavedForDay ? 'Eliminar entrenamiento en proceso' : 'Omitir día sin registrar'}
-                              surfaceBg="var(--black)"
+                              surfaceBg="var(--card-bg)"
                               onDelete={() => dismissMissedDay(missedDateKey, hasSavedForDay ? missedProgress : null)}
                             >
                               <div
-                                className="hist-row"
+                                className="health-hist-row"
                                 onClick={() => hasSavedForDay ? restoreProgress(missedProgress) : startWorkout(missed.routine, new Date(), missed.dayName)}
                               >
-                                <div className="hist-badge pending">
-                                  <span className="hist-badge-num">{String(missed.date.getDate()).padStart(2, '0')}</span>
+                                <div className="health-hist-icon-circle is-pending">
+                                  {String(missed.date.getDate()).padStart(2, '0')}
                                 </div>
-                                <div className="hist-info">
-                                  <div className="hist-title">
-                                    <span>{sessionLabel}</span>
-                                    {hasSavedForDay && <span className="hist-tag">EN PROCESO</span>}
+                                <div className="health-hist-body">
+                                  <div className="health-hist-top">
+                                    <span className="health-hist-title">{sessionLabel}</span>
+                                    {hasSavedForDay && <span className="health-hist-pill-tag">En proceso</span>}
                                   </div>
-                                  <div className="hist-meta">{missed.count} ejercicios planificados</div>
-                                  <div className="hist-date">{cap(formatDate(missed.date.toISOString()))}</div>
+                                  <div className="health-hist-sub">
+                                    {cap(formatDate(missed.date.toISOString()))} · {missed.count} ejercicios planificados
+                                  </div>
                                 </div>
-                                <ChevronRight size={18} className="hist-chevron" />
+                                <ChevronRight size={17} className="hist-chevron" />
                               </div>
                             </SwipeableSetRow>
                           )
@@ -3014,25 +3107,28 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     )}
                     {displacedToday && !todayProgress && (
                       <>
-                        <div style={{fontSize:'10px',color:'var(--gray-500)',letterSpacing:'1.5px',fontWeight:700}}>
-                          SESIÓN EN COLA
+                        <div className="health-hist-divider-label">
+                          Sesión en cola
                         </div>
                         <div
-                          className="hist-row"
+                          className="health-hist-row"
                           onClick={() => startWorkout(activeRoutine, new Date(), displacedToday.dayName)}
                         >
-                          <div className="hist-badge pending">
-                            <span className="hist-badge-num">{String(new Date().getDate()).padStart(2, '0')}</span>
+                          <div className="health-hist-icon-circle is-pending">
+                            {String(new Date().getDate()).padStart(2, '0')}
                           </div>
-                          <div className="hist-info">
-                            <div className="hist-title">
-                              <span>{exMuscleGroups(displacedToday.plannedExercises).join(', ') || activeRoutine?.name || displacedToday.label}</span>
-                              <span className="hist-tag">EN COLA</span>
+                          <div className="health-hist-body">
+                            <div className="health-hist-top">
+                              <span className="health-hist-title">
+                                {exMuscleGroups(displacedToday.plannedExercises).join(', ') || activeRoutine?.name || displacedToday.label}
+                              </span>
+                              <span className="health-hist-pill-tag">En cola</span>
                             </div>
-                            <div className="hist-meta">{displacedToday.exerciseCount} ejercicios planificados</div>
-                            <div className="hist-date">{cap(formatDate(new Date().toISOString()))}</div>
+                            <div className="health-hist-sub">
+                              {cap(formatDate(new Date().toISOString()))} · {displacedToday.exerciseCount} ejercicios planificados
+                            </div>
                           </div>
-                          <ChevronRight size={18} className="hist-chevron" />
+                          <ChevronRight size={17} className="hist-chevron" />
                         </div>
                       </>
                     )}
@@ -3369,18 +3465,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     ).join(', ') || getWorkoutDisplayTitle(workoutDetail, routines)
 
     return (
-      <div>
+      <div className="bento-stack">
+        {/* Hero Card — Apple Fitness clean borderless header */}
         <div className="detail-header">
-          <div className="detail-header-top">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <span className="health-hist-icon-circle" style={{ width: 46, height: 46 }}>
+              <Dumbbell size={21} strokeWidth={2.1} />
+            </span>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <span style={{ color: 'var(--gold)', display: 'inline-flex' }}>
-                  <Dumbbell size={20} />
-                </span>
-                <div className="detail-title">{detailDayLabel} · {detailSessionLabel}</div>
+              <div className="detail-title" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                {detailDayLabel} · {detailSessionLabel}
               </div>
-              <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <div className="detail-date" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: 4 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: 13, color: 'var(--gray-400)' }}>
                   <Clock size={12} />
                   {formatDate(workoutDetail.date)} · {formatDuration(workoutDetail.duration_minutes)}
                 </span>
@@ -3388,29 +3485,61 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   <span
                     style={{
                       padding: '2px 8px',
-                      borderRadius: '6px',
-                      background: 'rgba(239, 68, 68, 0.15)',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      color: '#f87171',
-                      fontSize: '10px',
-                      fontWeight: 700
+                      borderRadius: '999px',
+                      background: 'rgba(255, 69, 58, 0.14)',
+                      color: 'var(--red)',
+                      fontSize: '11px',
+                      fontWeight: 600
                     }}
                     title="La duración guardada parece corresponder a una sesión desfasada en varios días"
                   >
-                    DESFASADO ({workoutDetail.duration_minutes}m)
+                    Desfasado ({workoutDetail.duration_minutes}m)
                   </span>
                 )}
-                {isToday && <span className="badge done">HOY</span>}
+                {isToday && <span className="badge done">Hoy</span>}
               </div>
-            </div>
-            <div className="detail-right">
-              <div className="detail-count">{totalSets}</div>
-              <div className="detail-count-label">Series</div>
             </div>
           </div>
         </div>
 
-        <div style={{display:'flex',flexDirection:'column',gap:12}}>
+        {/* 3 Apple KPI Cards (Ejercicios · Series · Duración editable) */}
+        <div className="nrc-metric-strip">
+          {[
+            { label: 'Ejercicios', value: workoutDetail.exercises?.length || 0, Icon: Dumbbell },
+            { label: 'Series', value: totalSets, Icon: Flame },
+            {
+              label: 'Duración',
+              value: formatDuration(workoutDetail.duration_minutes),
+              Icon: Clock,
+              clickable: true,
+              onClick: () => setEditingDurationModal({
+                isOpen: true,
+                duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
+                isSaving: false
+              })
+            },
+          ].map(({ label, value, Icon, clickable, onClick }, idx) => (
+            <div
+              key={idx}
+              className="nrc-metric-strip-item is-kpi-card"
+              onClick={onClick}
+              style={{ cursor: clickable ? 'pointer' : 'default' }}
+              title={clickable ? 'Toca para ajustar la duración' : undefined}
+            >
+              <div className="nrc-metric-strip-head">
+                <span className="nrc-metric-strip-label">{label}</span>
+                <Icon size={15} strokeWidth={1.75} className="nrc-metric-strip-icon" />
+              </div>
+              <div className="nrc-metric-strip-value" style={{ color: clickable ? 'var(--gold)' : undefined, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                {value}
+                {clickable && <Edit2 size={11} style={{ opacity: 0.7 }} />}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Exercise Breakdown Cards */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {workoutDetail.exercises?.map((ex, i) => {
             const histCardio = (ex.exercise?.muscle_group || getExerciseMuscleGroup(ex.exercise_id)) === 'Cardio'
             const prevSetsForDelta = !histCardio
@@ -3421,10 +3550,12 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 <div className="exercise-block-pad">
                 <div className="exercise-head">
                   <div>
-                    <div className="exercise-name">{ex.exercise?.name || getExerciseName(ex.exercise_id)}</div>
+                    <div className="exercise-name" style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.015em' }}>
+                      {ex.exercise?.name || getExerciseName(ex.exercise_id)}
+                    </div>
                   </div>
-                  <div className="sets-count">
-                    {histCardio ? `${ex.sets?.[0]?.reps || 0} MIN` : `${ex.sets?.length || 0} SERIES`}
+                  <div className="sets-count" style={{ fontSize: 12, fontWeight: 600, textTransform: 'none' }}>
+                    {histCardio ? `${ex.sets?.[0]?.reps || 0} min` : `${ex.sets?.length || 0} series`}
                   </div>
                 </div>
                 {histCardio ? (
@@ -3433,10 +3564,10 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                     Duración completada: <strong style={{color:'var(--white)'}}>{ex.sets?.[0]?.reps || 0} min</strong>
                   </div>
                 ) : (
-                  <table className="set-table">
+                  <table className="set-table detail-set-table">
                     <thead>
                       <tr>
-                        <th>SET</th><th>PESO</th><th>REPS</th><th>RPE</th>
+                        <th>Serie</th><th>Peso</th><th>Reps</th><th>RPE</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -3447,7 +3578,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           : null
                         return (
                         <tr key={si}>
-                          <td style={{color:'var(--gray-600)',fontSize:11,fontWeight:600}}>{si+1}</td>
+                          <td style={{color:'var(--gray-500)',fontSize:12,fontWeight:600}}>{si+1}</td>
                           <td>
                             <span className="val">{set.weight}</span><span className="unit">kg</span>
                             {weightDelta > 0 && <span className="set-weight-delta">+{weightDelta}</span>}
@@ -3456,7 +3587,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           <td>
                             {set.rpe
                               ? <span className={`rpe-badge ${set.rpe>=8?'rpe-high':set.rpe>=6?'rpe-mid':'rpe-low'}`}>RPE {set.rpe}</span>
-                              : <span style={{color:'var(--gray-700)'}}>—</span>}
+                              : <span style={{color:'var(--gray-600)'}}>—</span>}
                           </td>
                         </tr>
                         )
@@ -3468,39 +3599,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </div>
             )
           })}
-        </div>
-
-        <div className="summary">
-          {[
-            { val: workoutDetail.exercises?.length || 0, label: 'EJERCICIOS' },
-            { val: totalSets, label: 'SERIES' },
-            {
-              val: `${workoutDetail.duration_minutes || 0}m`,
-              label: 'DURACIÓN',
-              clickable: true,
-              onClick: () => setEditingDurationModal({
-                isOpen: true,
-                duration: isLongDuration ? 60 : (workoutDetail.duration_minutes || 60),
-                isSaving: false
-              })
-            },
-          ].map((s,i) => (
-            <div
-              key={i}
-              className="summary-item"
-              onClick={s.onClick}
-              style={{ cursor: s.clickable ? 'pointer' : 'default', transition: 'all 0.2s ease' }}
-              title={s.clickable ? 'Haz clic para ajustar la duración' : ''}
-            >
-              <div className="summary-val" style={{ color: s.clickable ? 'var(--gold)' : undefined }}>
-                {s.val}
-              </div>
-              <div className="summary-label">
-                {s.label}
-                {s.clickable && <Edit2 size={10} />}
-              </div>
-            </div>
-          ))}
         </div>
 
         {/* Modal for editing duration of a past/saved workout */}
@@ -3789,19 +3887,18 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               style={{
                 background: 'none',
                 border: 'none',
-                padding: '4px 6px 4px 0',
-                color: 'var(--gray-400)',
-                fontSize: '11px',
+                padding: '6px 8px 6px 0',
+                color: 'var(--gold)',
+                fontSize: '14.5px',
                 fontWeight: 600,
-                letterSpacing: '0.6px',
-                textTransform: 'uppercase',
+                letterSpacing: '-0.01em',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '3px',
                 cursor: 'pointer',
               }}
             >
-              <ChevronLeft size={16} style={{ color: 'var(--gray-400)' }} />
+              <ChevronLeft size={18} strokeWidth={2.2} style={{ color: 'var(--gold)' }} />
               <span>SESIONES</span>
             </button>
 
@@ -3967,8 +4064,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         </div>
 
-        {/* ── Flat Exercise List (Divider-separated) ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+        {/* ── Exercise Cards List (Unified Liquid Glass Bento) ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {(() => {
             let firstPendingEi = -1
             let firstPendingSi = -1
@@ -4150,72 +4247,22 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           </span>
                         </div>
                       </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                        {isExpanded && !cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
-                          const isDouble = volMult === 2
-                          return (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                const nextDouble = !isDouble
-                                setDoubleLoadOverrides(p => ({ ...p, [ei]: nextDouble }))
-                                saveExercisePref(ex, { doubleLoad: nextDouble })
-                              }}
-                              title={isDouble
-                                ? 'Peso por mancuerna (×2 en volumen total). Se recuerda para próximas sesiones'
-                                : 'Carga simple (×1 en volumen total). Se recuerda para próximas sesiones'}
-                              style={{
-                                padding: '2px 7px',
-                                borderRadius: '999px',
-                                fontSize: '10.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                border: '1px solid var(--card-border)',
-                                background: isDouble ? 'var(--surface-subtle)' : 'transparent',
-                                color: isDouble ? 'var(--white)' : 'var(--gray-500)',
-                                fontVariantNumeric: 'tabular-nums',
-                                lineHeight: 1.3,
-                              }}
-                            >
-                              ×{volMult}
-                            </button>
-                          )
-                        })()}
-                        <div className={`sets-count${allDone ? ' done' : ''}`} style={{ fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>
-                          {cardio ? (
-                            <strong>{cardioEntry.completed ? '✓' : '0/1'}</strong>
-                          ) : (
-                            <strong>{done}/{sets.length}</strong>
-                          )}
-                        </div>
-                        <span style={{
-                          color: 'var(--gray-500)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          transition: 'transform 0.25s ease',
-                          transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        }}>
-                          <ChevronDown size={15} />
-                        </span>
-                      </div>
                     </div>
 
-                    {/* Row 2: Clean single-line metadata (reps · rest · PR · vol) */}
+                    {/* Row 2: Bottom metadata left (4x10 · 60s · PR) + progress & chevron bottom-right */}
                     <div style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '8px',
-                      marginTop: '3px',
-                      minHeight: '22px'
+                      gap: '10px',
+                      marginTop: '14px',
+                      minHeight: '24px'
                     }}>
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '6px',
-                        fontSize: '12.5px',
+                        fontSize: '13px',
                         color: 'var(--gray-400)',
                         fontVariantNumeric: 'tabular-nums',
                         minWidth: 0,
@@ -4275,6 +4322,56 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             )}
                           </>
                         )}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                        {isExpanded && !cardio && isDumbbellExerciseName(getExerciseName(ex.exercise_id)) && (() => {
+                          const isDouble = volMult === 2
+                          return (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                const nextDouble = !isDouble
+                                setDoubleLoadOverrides(p => ({ ...p, [ei]: nextDouble }))
+                                saveExercisePref(ex, { doubleLoad: nextDouble })
+                              }}
+                              title={isDouble
+                                ? 'Peso por mancuerna (×2 en volumen total). Se recuerda para próximas sesiones'
+                                : 'Carga simple (×1 en volumen total). Se recuerda para próximas sesiones'}
+                              style={{
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                fontSize: '10.5px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                border: '1px solid var(--card-border)',
+                                background: isDouble ? 'var(--surface-subtle)' : 'transparent',
+                                color: isDouble ? 'var(--white)' : 'var(--gray-500)',
+                                fontVariantNumeric: 'tabular-nums',
+                                lineHeight: 1.3,
+                              }}
+                            >
+                              ×{volMult}
+                            </button>
+                          )
+                        })()}
+                        <div className={`sets-count${allDone ? ' done' : ''}`} style={{ fontSize: '13.5px', fontVariantNumeric: 'tabular-nums' }}>
+                          {cardio ? (
+                            <strong>{cardioEntry.completed ? '✓' : '0/1'}</strong>
+                          ) : (
+                            <strong>{done}/{sets.length}</strong>
+                          )}
+                        </div>
+                        <span style={{
+                          color: 'var(--gray-400)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          transition: 'transform 0.25s ease',
+                          transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                        }}>
+                          <ChevronDown size={16} />
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -4500,8 +4597,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                       onClick={() => toggleSetWarmup(ei, si)}
                                       title={set.isWarmup ? 'Serie de calentamiento (toca para cambiar a serie efectiva)' : 'Toca para marcar como calentamiento (C)'}
                                     >
-                                      <span>{set.isWarmup ? 'CALENTAMIENTO' : `SET ${workingSetNum}`}</span>
                                       <span className="set-active-dot" />
+                                      <span>{set.isWarmup ? 'Calentamiento' : `Serie ${workingSetNum}`}</span>
                                     </button>
                                     {prog && !allDone && prog.actionLabel && (
                                       <button
@@ -4510,12 +4607,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                         onClick={() => applySmartOverload(ei, prog)}
                                         title="Aplicar sugerencia a las series pendientes"
                                       >
-                                        <Zap size={10} fill="currentColor" style={{ color: 'var(--gold)' }} />
+                                        <Zap size={12} fill="currentColor" style={{ color: 'var(--fitness-lime)' }} />
                                         {prog.actionLabel}
                                       </button>
                                     )}
                                   </div>
-                                  <div className="set-active-main">
+
+                                  <div className="set-active-steppers-grid">
                                     <div className="ios-stepper">
                                       <button type="button" className="ios-stepper-btn" onClick={() => {
                                         const base = parseFloat(set.weight !== '' ? set.weight : ghostWeight) || 0
@@ -4552,7 +4650,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                         updateSet(ei, si, 'weight', String(nextW))
                                       }} aria-label="Sumar 2.5 kg">+</button>
                                     </div>
-                                    <span className="set-active-x">×</span>
+
                                     <div className="ios-stepper">
                                       <button type="button" className="ios-stepper-btn" onClick={() => {
                                         const base = parseInt(set.reps !== '' ? set.reps : ghostReps, 10) || 0
@@ -4580,10 +4678,17 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                         updateSet(ei, si, 'reps', String(nextR))
                                       }} aria-label="Sumar 1 repetición">+</button>
                                     </div>
-                                    <button type="button" className="set-mark-circle" onClick={() => toggleSetComplete(ei, si)} aria-label="Completar serie">
-                                      <Check size={22} strokeWidth={3} />
-                                    </button>
                                   </div>
+
+                                  <button
+                                    type="button"
+                                    className="set-complete-cta-btn"
+                                    onClick={() => toggleSetComplete(ei, si)}
+                                  >
+                                    <Check size={18} strokeWidth={2.8} />
+                                    <span>{set.isWarmup ? 'Completar calentamiento' : `Completar serie ${workingSetNum}`}</span>
+                                  </button>
+
                                   {isNewPR && (
                                     <div className="set-active-prev">
                                       <span className="pr">Nuevo PR</span>
@@ -4638,44 +4743,31 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                         )
                       })}
 
-                      {/* ── Exercise Footer: Add Set + Replicate Set 1 ── */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                      {/* ── Exercise Footer: Add Set + Replicate Set 1 (Apple Fitness Pills) ── */}
+                      <div className="fitness-ex-footer">
                         {sets.length >= 10 ? (
-                          <div className="add-set add-set-limit" style={{ marginTop: 0, flex: 1 }}>
+                          <div className="fitness-ex-footer-btn is-disabled">
                             Máximo 10 series
                           </div>
                         ) : (
                           <button
                             type="button"
-                            className="add-set"
-                            style={{ marginTop: 0, flex: 1 }}
+                            className="fitness-ex-footer-btn"
                             onClick={() => addSet(ei)}
                           >
-                            + Añadir serie
+                            <Plus size={15} strokeWidth={2.3} />
+                            <span>Añadir serie</span>
                           </button>
                         )}
 
                         {sets.length > 1 && !allDone && (sets[0]?.weight !== '' || sets[0]?.reps !== '') && (
                           <button
                             type="button"
+                            className="fitness-ex-footer-btn"
                             onClick={() => copyFirstSetToAll(ei)}
-                            style={{
-                              padding: '6px 10px',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: 'transparent',
-                              color: 'var(--gray-400)',
-                              fontSize: '11.5px',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              whiteSpace: 'nowrap',
-                            }}
                             title="Copiar peso y repeticiones de la Serie 1 al resto"
                           >
-                            Replicar S1
+                            <span>Replicar S1</span>
                           </button>
                         )}
                       </div>
@@ -4778,129 +4870,99 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           )
         })()}
 
-        {/* Swap Exercise Modal */}
+        {/* Swap Exercise Modal — iOS 26 Grouped Sheet (exact match to ExtraWorkoutModal) */}
         {swapModal.isOpen && (
           <BottomSheet
             isOpen
             onClose={() => setSwapModal({ isOpen: false, exerciseIndex: null, search: '', selectedMuscleGroup: '', makePermanent: false })}
             title="Sustituir ejercicio"
+            subtitle={swapModal.exerciseIndex !== null && activeExercises[swapModal.exerciseIndex]
+              ? `Reemplazar · ${getExerciseName(activeExercises[swapModal.exerciseIndex].exercise_id)}`
+              : undefined}
           >
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {swapModal.exerciseIndex !== null && activeExercises[swapModal.exerciseIndex] && (
-                <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: -8, marginBottom: 12 }}>
-                  Reemplazar: <strong style={{ color: 'var(--white)' }}>{getExerciseName(activeExercises[swapModal.exerciseIndex].exercise_id)}</strong>
-                </p>
-              )}
-
-              {/* Opción de guardar permanente en la rutina */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Card 1: Toggle permanente con interruptor nativo iOS */}
               {selectedRoutine && !selectedRoutine.is_system && (
-                <label style={{
+                <label className="sheet-inner-card" style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
-                  padding: '9px 12px',
-                  borderRadius: '10px',
-                  border: swapModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
-                  background: swapModal.makePermanent ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
+                  justifyContent: 'space-between',
+                  gap: '14px',
                   cursor: 'pointer',
-                  marginBottom: '10px',
                   userSelect: 'none',
-                  transition: 'all 0.15s ease'
                 }}>
-                  <input
-                    type="checkbox"
-                    checked={!!swapModal.makePermanent}
-                    onChange={e => setSwapModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
-                    style={{ accentColor: 'var(--gold)', width: 16, height: 16, cursor: 'pointer' }}
-                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: swapModal.makePermanent ? 'var(--gold)' : 'var(--white)' }}>
-                      Guardar cambio permanente en la rutina
+                    <div style={{ fontSize: '14.5px', fontWeight: 500, color: 'var(--white)', lineHeight: 1.25 }}>
+                      Guardar en la rutina
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '1px' }}>
-                      Se actualizará "{selectedRoutine.name}" para los próximos entrenamientos
+                    <div style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px', lineHeight: 1.35 }}>
+                      Actualizar «{selectedRoutine.name}» para próximas sesiones
                     </div>
                   </div>
+                  <input
+                    type="checkbox"
+                    className="extra-sheet-switch"
+                    checked={!!swapModal.makePermanent}
+                    onChange={e => setSwapModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
+                  />
                 </label>
               )}
 
-              {/* Search Bar */}
-              <div style={{ position: 'relative', marginBottom: 10 }}>
-                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Buscar máquina, polea o variante..."
-                  value={swapModal.search}
-                  onChange={e => setSwapModal(prev => ({ ...prev, search: e.target.value }))}
-                  style={{ paddingLeft: 32, fontSize: 13 }}
-                  autoFocus
-                />
-                {swapModal.search && (
+              {/* Card 2: Buscador + tira de grupos musculares agrupados */}
+              <div className="sheet-inner-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={15} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    className="sheet-search-pill"
+                    placeholder="Buscar máquina, polea o variante..."
+                    value={swapModal.search}
+                    onChange={e => setSwapModal(prev => ({ ...prev, search: e.target.value }))}
+                    autoFocus
+                  />
+                  {swapModal.search && (
+                    <button
+                      type="button"
+                      onClick={() => setSwapModal(prev => ({ ...prev, search: '' }))}
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer', display: 'inline-flex' }}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="sheet-pill-strip" style={{ padding: 0 }}>
                   <button
                     type="button"
-                    onClick={() => setSwapModal(prev => ({ ...prev, search: '' }))}
-                    style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}
+                    onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
+                    className={`sheet-filter-pill is-inset${swapModal.selectedMuscleGroup === '' ? ' active' : ''}`}
                   >
-                    <X size={14} />
+                    Todos
                   </button>
-                )}
+                  {MUSCLE_GROUPS.map(mg => {
+                    const isSel = swapModal.selectedMuscleGroup === mg
+                    return (
+                      <button
+                        key={mg}
+                        type="button"
+                        onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
+                        className={`sheet-filter-pill is-inset${isSel ? ' active' : ''}`}
+                      >
+                        {mg}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
-              {/* Muscle Group Filter Chips */}
-              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 8, scrollbarWidth: 'none' }}>
-                <button
-                  type="button"
-                  onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 16,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    border: '1px solid',
-                    cursor: 'pointer',
-                    background: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
-                    color: swapModal.selectedMuscleGroup === '' ? 'var(--btn-text)' : 'var(--gray-300)',
-                    borderColor: swapModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
-                  }}
-                >
-                  Todos
-                </button>
-                {MUSCLE_GROUPS.map(mg => {
-                  const isSel = swapModal.selectedMuscleGroup === mg
-                  return (
-                    <button
-                      key={mg}
-                      type="button"
-                      onClick={() => setSwapModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: 16,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                        border: '1px solid',
-                        cursor: 'pointer',
-                        background: isSel ? 'var(--gold)' : 'var(--gray-800)',
-                        color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
-                        borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
-                      }}
-                    >
-                      {mg}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Exercise List */}
-              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 180, maxHeight: 360, paddingRight: 4 }}>
+              {/* Card 3: Lista agrupada iOS 26 sin bordes externos por fila */}
+              <div className="sheet-inner-card" style={{ padding: '4px 16px', maxHeight: '42vh', overflowY: 'auto' }}>
                 {filteredSwapExercises.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--gray-400)', fontSize: 13 }}>
+                  <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--gray-400)', fontSize: 13.5 }}>
                     No se encontraron ejercicios alternativos.
                   </div>
                 ) : (
-                  filteredSwapExercises.map(ex => {
+                  filteredSwapExercises.map((ex, idx) => {
                     const lastPerf = getLastPerformanceForExercise(ex.id)
                     const isCurrentlySelected = swapModal.exerciseIndex !== null && parseInt(activeExercises[swapModal.exerciseIndex]?.exercise_id) === parseInt(ex.id)
                     const isElsewhereInSession = !isCurrentlySelected && activeExercises.some(ae => parseInt(ae.exercise_id) === parseInt(ex.id))
@@ -4908,40 +4970,31 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                       <div
                         key={ex.id}
                         onClick={() => handleSwapExercise(ex)}
+                        className="sheet-grouped-row"
                         style={{
-                          padding: '10px 12px',
-                          background: isCurrentlySelected ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--gray-800)',
-                          border: isCurrentlySelected ? '1px solid var(--gold)' : '1px solid var(--gray-700)',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                          transition: 'all 0.15s ease'
+                          borderBottom: idx === filteredSwapExercises.length - 1 ? 'none' : '1px solid var(--separator)',
                         }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {ex.name}
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>
                               {ex.muscle_group}
                             </span>
                             {isElsewhereInSession && (
-                              <span style={{ fontSize: 10, color: 'var(--gold)', background: 'var(--gold-tint)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                En sesión · intercambiar orden
+                              <span style={{ fontSize: 11.5, color: 'var(--gold)', fontWeight: 500 }}>
+                                · En sesión
                               </span>
                             )}
                             {lastPerf ? (
-                              <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
-                                <Clock size={11} />
-                                Último: {lastPerf.lastWeight} kg × {lastPerf.lastReps} reps
+                              <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                · {lastPerf.lastWeight} kg × {lastPerf.lastReps}
                               </span>
                             ) : (
-                              <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>
-                                Sin historial previo
+                              <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>
+                                · Sin historial
                               </span>
                             )}
                           </div>
@@ -4949,17 +5002,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
 
                         <button
                           type="button"
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: isCurrentlySelected ? 'var(--gold)' : 'rgba(var(--gold-rgb), 0.15)',
-                            color: isCurrentlySelected ? 'var(--btn-text)' : 'var(--gold)',
-                            border: '1px solid var(--gold)',
-                            cursor: 'pointer',
-                            flexShrink: 0
-                          }}
+                          className={`sheet-add-pill${isCurrentlySelected ? ' is-selected' : ''}`}
                         >
                           {isCurrentlySelected ? 'Actual' : 'Elegir'}
                         </button>
@@ -5591,7 +5634,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   return (
     <div
       ref={setMonoRoot}
-      className={(view === 'list' || view === 'active' || view === 'detail') ? 'app-container nrc-mono' : 'app-container'}
+      className={
+        view === 'active'
+          ? 'app-container nrc-mono fitness-active-theme'
+          : (view === 'list' || view === 'detail')
+            ? 'app-container nrc-mono'
+            : 'app-container'
+      }
       style={(view === 'list' || view === 'active' || view === 'detail') ? { margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' } : undefined}
     >
       {view === 'list' ? (
@@ -5610,6 +5659,13 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </button>
             </div>
           </div>
+          <HealthCategoryBar
+            activeId="workouts"
+            workoutsThisWeek={getWeeklyStats().totalWorkouts}
+            onSelect={(targetPage) => {
+              if (targetPage !== 'workouts') navigateTo(targetPage)
+            }}
+          />
           <div className="nrc-large-title-block">
             <h1 className="nrc-page-title">Entrenamientos</h1>
           </div>
@@ -5619,25 +5675,27 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           <button
             type="button"
             onClick={() => { setShowDetailMenu(false); setView('list') }}
-            className="exercise-detail-back-btn"
+            className="ios26-sheet-glass-btn"
+            style={{ width: 40, height: 40 }}
             title="Volver a sesiones"
           >
             <ArrowLeft size={18} />
           </button>
-          <div className="exercise-detail-title-wrapper">
-            <h2 className="exercise-detail-title">Detalle del entrenamiento</h2>
+          <div className="exercise-detail-title-wrapper" style={{ textAlign: 'center' }}>
+            <h2 className="exercise-detail-title" style={{ fontSize: 16, fontWeight: 600 }}>Detalle del entrenamiento</h2>
           </div>
           {workoutDetail ? (
             <button
               type="button"
               onClick={() => setShowDetailMenu(true)}
-              className="exercise-detail-back-btn"
+              className="ios26-sheet-glass-btn"
+              style={{ width: 40, height: 40 }}
               title="Más opciones"
             >
               <MoreHorizontal size={18} />
             </button>
           ) : (
-            <div style={{ width: 44, flexShrink: 0 }} />
+            <div style={{ width: 40, flexShrink: 0 }} />
           )}
         </div>
       ) : null}
@@ -5648,7 +5706,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
         const sheetTitle = isExtra ? getWorkoutDisplayTitle(workoutDetail, routines) : (workoutDetail.routine?.name || 'Entrenamiento')
         return (
           <BottomSheet isOpen onClose={() => setShowDetailMenu(false)} title={sheetTitle}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="sheet-inner-card" style={{ padding: '4px 16px', display: 'flex', flexDirection: 'column' }}>
               <button
                 type="button"
                 className="exercise-menu-item"

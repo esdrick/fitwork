@@ -10,6 +10,11 @@ import { coachService } from '@/services/coach'
 import { cacheGet, cacheSet } from '@/services/dataCache'
 import PullToRefresh from '@/components/PullToRefresh'
 import WeeklySummaryCard from '@/components/WeeklySummaryCard'
+import {
+  computeHealthTrends,
+  HealthWeeklyAvgBarCard,
+  HealthLongTermBarCard,
+} from '@/components/HealthTrendCharts'
 import { getActivityIcon } from '@/components/ExtraWorkoutModal'
 import {
   DEFAULT_WEIGHT_KG,
@@ -133,6 +138,11 @@ export default function WeeklySummary({
     const w = parseFloat(user?.weight_kg)
     return w > 0 ? w : DEFAULT_WEIGHT_KG
   }, [user?.weight_kg])
+
+  const healthTrends = useMemo(
+    () => computeHealthTrends(allWorkouts, userWeightKg),
+    [allWorkouts, userWeightKg]
+  )
 
   useEffect(() => {
     const capped = Math.min(0, Number(initialWeekOffset) || 0)
@@ -437,8 +447,8 @@ export default function WeeklySummary({
               <RotateCcw className="w-6 h-6 animate-spin" />
             </div>
           ) : (
-            <div>
-              {/* Bloques planos del Resumen Semanal */}
+            <div className="bento-stack">
+              {/* Bloques Liquid Glass del Resumen Semanal */}
               <WeeklySummaryCard
                 summary={summary}
                 aiAnalysis={aiAnalysis}
@@ -447,8 +457,24 @@ export default function WeeklySummary({
                 onOpenMuscleMap={() => navigateTo('muscle_map')}
               />
 
+              {weekOffset === 0 && (
+                <div className="health-trends-section">
+                  <HealthWeeklyAvgBarCard
+                    days={healthTrends.last7Days}
+                    average={healthTrends.avg7Kcal}
+                  />
+                  <h2 className="health-trends-heading">A largo plazo</h2>
+                  <HealthLongTermBarCard
+                    currentLabel={healthTrends.longTerm.currentLabel}
+                    previousLabel={healthTrends.longTerm.previousLabel}
+                    currentValue={healthTrends.longTerm.currentValue}
+                    previousValue={healthTrends.longTerm.previousValue}
+                  />
+                </div>
+              )}
+
               {/* FitCoach IA: profundizar en el chat + pills horizontales */}
-              <div className="dash-section" style={{ padding: '18px 0' }}>
+              <div className="dash-section">
                 {!aiAnalysis && (
                   <div
                     onClick={() => handleConsultCoach('')}
@@ -497,7 +523,7 @@ export default function WeeklySummary({
               </div>
 
               {/* Sesiones registradas: mismo formato que Historial semanal en Entrenos */}
-              <div className="dash-section no-border" style={{ padding: '18px 0 0' }}>
+              <div className="dash-section no-border">
                 <div className="dash-card-head" style={{ marginBottom: 12 }}>
                   <div className="card-title" style={{ margin: 0 }}>
                     <Calendar size={15} />

@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 const ThemeContext = createContext()
 
 // Exact background hex matching globals.css --black and --header-bg
-const THEME_COLORS = { light: '#FFFFFF', dark: '#000000' }
+const THEME_COLORS = { light: '#F2F2F7', dark: '#000000' }
 
 let lastAppliedMetaColor = null
 
@@ -14,28 +14,21 @@ export function setThemeColorMeta(color) {
   if (lastAppliedMetaColor === color) return
   lastAppliedMetaColor = color
 
-  // 1. Remove all existing theme-color meta tags so iOS WebKit fully re-evaluates
-  document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove())
-
-  // 2. Generic meta theme-color
-  const metaGeneric = document.createElement('meta')
-  metaGeneric.name = 'theme-color'
-  metaGeneric.content = color
-  document.head.appendChild(metaGeneric)
-
-  // 3. Light scheme override for Safari
-  const metaLight = document.createElement('meta')
-  metaLight.name = 'theme-color'
-  metaLight.media = '(prefers-color-scheme: light)'
-  metaLight.content = color
-  document.head.appendChild(metaLight)
-
-  // 4. Dark scheme override for Safari (forces Safari in iOS dark mode to respect app light mode)
-  const metaDark = document.createElement('meta')
-  metaDark.name = 'theme-color'
-  metaDark.media = '(prefers-color-scheme: dark)'
-  metaDark.content = color
-  document.head.appendChild(metaDark)
+  // Safari on iOS updates the status bar most reliably when mutating a single
+  // media-less <meta name="theme-color"> tag in place.
+  const existing = Array.from(document.querySelectorAll('meta[name="theme-color"]'))
+  if (existing.length > 1) {
+    existing.slice(1).forEach(el => el.remove())
+  }
+  let meta = existing[0]
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    document.head.appendChild(meta)
+  } else {
+    meta.removeAttribute('media')
+  }
+  meta.setAttribute('content', color)
 }
 
 export function getBaseThemeColor(themeName) {
@@ -61,27 +54,38 @@ function applyThemeMeta(themeName) {
     document.body.style.backgroundColor = color
   }
 
-  // 7. Ensure status-bar-style is ALWAYS 'default'
-  // 'default' allows iOS to paint the theme-color background dynamically with correct light/dark icon contrast
+  // 7. Keep black-translucent so iOS PWA extends the blurred header behind the status bar
+  //    (iOS adapts status bar icon tint via theme-color + color-scheme)
   let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
   if (!metaStatus) {
     metaStatus = document.createElement('meta')
     metaStatus.name = 'apple-mobile-web-app-status-bar-style'
     document.head.appendChild(metaStatus)
   }
-  metaStatus.setAttribute('content', 'default')
+  metaStatus.setAttribute('content', 'black-translucent')
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('theme') || 'dark' } catch { return 'dark' }
-  })
+  const [theme, setTheme] = useState('light')
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('theme')
+      if (saved === 'light' || saved === 'dark') {
+        setTheme(saved)
+      }
+    } catch {}
+    setHydrated(true)
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
-    try { localStorage.setItem('theme', theme) } catch {}
+    if (hydrated) {
+      try { localStorage.setItem('theme', theme) } catch {}
+    }
     applyThemeMeta(theme)
-  }, [theme])
+  }, [theme, hydrated])
 
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
 

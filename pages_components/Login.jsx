@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { SPRING_LIQUID, SPRING_PAGE } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import { authService } from '@/services/auth'
 import { Dumbbell, Loader2, KeyRound, Mail, ArrowLeft, RefreshCw, ShieldCheck, Eye, EyeOff } from 'lucide-react'
@@ -299,7 +301,7 @@ export default function Login() {
           </p>
         </div>
 
-        {/* Native iOS Segmented Picker */}
+        {/* Native iOS Segmented Picker with Liquid Glass sliding pill */}
         {!isOtpMode && mode !== 'forgot' && (
           <div className="ios-segmented" style={{ marginBottom: '20px' }}>
             {[
@@ -313,8 +315,17 @@ export default function Login() {
                   type="button"
                   onClick={() => switchMode(m)}
                   className={`ios-segmented-btn ${active ? 'active' : ''}`}
+                  style={{ position: 'relative', background: 'transparent' }}
                 >
-                  {label}
+                  {active && (
+                    <motion.span
+                      layoutId="login-mode-pill"
+                      className="liquid-active-pill"
+                      transition={SPRING_LIQUID}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span style={{ position: 'relative', zIndex: 2 }}>{label}</span>
                 </button>
               )
             })}

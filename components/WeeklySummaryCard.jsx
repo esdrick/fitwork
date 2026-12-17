@@ -143,9 +143,9 @@ export default function WeeklySummaryCard({
   const aiRecsCount = aiAnalysis?.recommendations?.length || 0
 
   return (
-    <div>
-      {/* 1. Veredicto compacto + Calendario 7 días (plano) */}
-      <div className="dash-section" style={{ paddingTop: 14, paddingBottom: 20 }}>
+    <div className="bento-stack">
+      {/* 1. Veredicto compacto + Calendario 7 días */}
+      <div className="dash-section">
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
           <ScoreRing score={summary.score} color={accent} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -240,7 +240,7 @@ export default function WeeklySummaryCard({
         </div>
 
         {/* Tira semanal estilo Nutrición / Dashboard (.nrc-week-strip) */}
-        <div className="nrc-week-strip" style={{ marginTop: 4, marginBottom: 4 }}>
+        <div className="nrc-week-strip" style={{ margin: '4px 0 0', padding: 0, border: 'none' }}>
           {dayBreakdown.map((d) => {
             const isCompleted = d.status === 'completed'
             const isMissed = d.status === 'missed'
@@ -370,7 +370,7 @@ export default function WeeklySummaryCard({
 
       {/* 2.5 Cardio y actividades extra / entrenamientos cortos */}
       {hasCardioOrExtra && (
-        <div className="dash-section" style={{ padding: '16px 0' }}>
+        <div className="dash-section">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
             <div className="card-title" style={{ margin: 0 }}>
               <Flame size={15} style={{ color: 'var(--gold)' }} />
@@ -493,7 +493,7 @@ export default function WeeklySummaryCard({
       )}
 
       {/* 3. Impacto (filas limpias 2x2) + Músculos + Días faltantes desplegables */}
-      <div className="dash-section" style={{ padding: '18px 0' }}>
+      <div className="dash-section">
         <div className="card-title" style={{ marginBottom: 12 }}>
           <Activity size={15} />
           Impacto semanal
@@ -663,7 +663,7 @@ export default function WeeklySummaryCard({
 
       {/* 4. Informe de desempeño (IA) — teaser compacto; el detalle vive en un bottom sheet */}
       {(aiLoading || aiAnalysis) && (
-        <div className="dash-section" style={{ padding: '18px 0' }}>
+        <div className="dash-section">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
             <div className="card-title" style={{ margin: 0 }}>
               <Sparkles size={15} style={{ color: 'var(--gold)' }} />

@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { motion } from 'framer-motion'
+import { SPRING_LIQUID } from '@/lib/motion'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '@/services/workouts'
 import { exerciseService, MUSCLE_GROUPS } from '@/services/exercises'
 import { MUSCLE_PARTS, MUSCLE_LABELS, getExerciseGuideInfo } from '@/data/exerciseGuideData'
@@ -507,9 +509,9 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
               <RotateCcw className="w-6 h-6 animate-spin" />
             </div>
           ) : (
-          <>
-          {/* Selector de Período (Tabs subrayados) */}
-          <div className="dash-tabs" style={{ marginBottom: '12px', gap: 0 }}>
+          <div className="bento-stack">
+          {/* Selector de Período (Pill Segmented Liquid Glass como Rutinas/Nutrición) */}
+          <div className="pill-segmented" style={{ marginBottom: 0 }}>
             {[
               { id: 'week', label: '7 días' },
               { id: 'month', label: '30 días' },
@@ -521,17 +523,24 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
                   key={p.id}
                   type="button"
                   onClick={() => { vibrateTap(); setSelectedPeriod(p.id) }}
-                  className={`dash-tab-btn${isActive ? ' active' : ''}`}
-                  style={{ flex: 1, textAlign: 'center' }}
+                  className={`pill-segmented-btn has-liquid-pill${isActive ? ' active' : ''}`}
                 >
-                  {p.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="muscle-period-pill"
+                      className="liquid-active-pill-accent"
+                      transition={SPRING_LIQUID}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{p.label}</span>
                 </button>
               )
             })}
           </div>
 
-          {/* Resumen Global del Período (Tira plana) */}
-          <div className="bento-kpi-grid" style={{ marginBottom: '18px' }}>
+          {/* Resumen Global del Período */}
+          <div className="bento-kpi-grid">
             <div className="bento-kpi-tile">
               <div className="bento-kpi-top">
                 <span>Volumen</span>
@@ -581,8 +590,7 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
             display: 'flex',
             gap: '8px',
             overflowX: 'auto',
-            paddingBottom: '12px',
-            marginBottom: '16px',
+            paddingBottom: '2px',
             scrollbarWidth: 'none',
             WebkitOverflowScrolling: 'touch'
           }}>
@@ -597,17 +605,17 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
                   style={{
                     flexShrink: 0,
                     padding: '8px 14px',
-                    borderRadius: '20px',
-                    border: isSelected ? '1px solid var(--gold)' : '1px solid var(--card-border)',
-                    background: isSelected ? 'var(--gold)' : 'var(--gray-800)',
+                    borderRadius: '999px',
+                    border: isSelected ? '1px solid var(--gold)' : '1px solid var(--glass-border)',
+                    background: isSelected ? 'var(--gold)' : 'var(--glass-bg)',
                     color: isSelected ? 'var(--btn-text)' : hasWork ? 'var(--white)' : 'var(--gray-400)',
-                    fontSize: '12px',
-                    fontWeight: isSelected ? 800 : 600,
+                    fontSize: '12.5px',
+                    fontWeight: isSelected ? 600 : 500,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '6px',
-                    boxShadow: isSelected ? '0 0 12px rgba(var(--gold-rgb), 0.4)' : 'none',
+                    boxShadow: isSelected ? 'none' : 'var(--glass-shadow)',
                     transition: 'all 0.2s ease'
                   }}
                 >
@@ -629,8 +637,8 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
             })}
           </div>
 
-          {/* Mapa Anatómico 3D & Selector Visual */}
-          <div style={{ marginBottom: '24px' }}>
+          {/* Mapa Anatómico 3D & Selector Visual en card Liquid Glass */}
+          <div className="dash-section">
             <MuscleMap
               selectedMuscle={selectedMuscleKey}
               onSelectMuscle={handleSelectMuscle}
@@ -642,7 +650,7 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
 
           {/* ─── DETALLE DEL MÚSCULO SELECCIONADO ───────────────────────── */}
           {currentMuscle && (
-            <div className="dash-section no-border" style={{ borderTop: '1px solid var(--card-border)' }}>
+            <div className="dash-section">
               {/* Encabezado del Músculo */}
               <div style={{
                 display: 'flex',
@@ -690,8 +698,8 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
                 </div>
               </div>
 
-              {/* Grid plano de 4 Estadísticas del Músculo */}
-              <div className="bento-kpi-grid" style={{ marginBottom: '20px' }}>
+              {/* Grid de 4 Estadísticas del Músculo */}
+              <div className="bento-kpi-grid" style={{ marginTop: '16px', marginBottom: '20px' }}>
                 <div className="bento-kpi-tile">
                   <div className="bento-kpi-top"><span>Series</span></div>
                   <div className="bento-kpi-val" style={{ fontSize: '19px', color: currentMuscle.totalSets > 0 ? 'var(--gold)' : 'var(--gray-500)' }}>
@@ -913,7 +921,7 @@ export default function MuscleProgress({ navigateTo, previousPage, initialPeriod
               </div>
             </div>
           )}
-          </>
+          </div>
           )}
         </main>
       </PullToRefresh>

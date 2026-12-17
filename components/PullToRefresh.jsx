@@ -3,8 +3,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 
-const THRESHOLD = 80
-const HEADER_HEIGHT = 60
+const THRESHOLD = 78
+
+// Apple WWDC "Designing Fluid Interfaces" progressive rubber-band curve (§9)
+function rubberband(overshoot, dimension = 180, constant = 0.55) {
+  return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot))
+}
 
 export default function PullToRefresh({ onRefresh, disabled = false, children }) {
   const [pullDistance, setPullDistance] = useState(0)
@@ -13,6 +17,7 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
   const startY = useRef(null)
   const isPulling = useRef(false)
   const pullDistRef = useRef(0)
+  const crossedThresholdRef = useRef(false)
   const onRefreshRef = useRef(onRefresh)
 
   useEffect(() => { onRefreshRef.current = onRefresh }, [onRefresh])
@@ -71,9 +76,17 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
       const delta = e.touches[0].clientY - startY.current
       if (delta > 0) {
         e.preventDefault()
-        const clamped = Math.min(delta * 0.5, THRESHOLD + 30)
-        pullDistRef.current = clamped
-        setPullDistance(clamped)
+        const damped = rubberband(delta, 180, 0.55)
+        pullDistRef.current = damped
+        setPullDistance(damped)
+        if (damped >= THRESHOLD && !crossedThresholdRef.current) {
+          crossedThresholdRef.current = true
+          if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try { navigator.vibrate(10) } catch {}
+          }
+        } else if (damped < THRESHOLD && crossedThresholdRef.current) {
+          crossedThresholdRef.current = false
+        }
       }
     }
 
@@ -83,6 +96,7 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
       const dist = pullDistRef.current
       startY.current = null
       pullDistRef.current = 0
+      crossedThresholdRef.current = false
       if (dist >= THRESHOLD) {
         setPullDistance(0)
         setRefreshing(true)
@@ -122,17 +136,19 @@ export default function PullToRefresh({ onRefresh, disabled = false, children })
             position: 'fixed',
             top: `calc(64px + env(safe-area-inset-top, 0px) + ${Math.round(progress * 12)}px)`,
             left: '50%',
-            transform: 'translateX(-50%)',
+            transform: `translateX(-50%) scale(${(0.75 + progress * 0.25).toFixed(3)})`,
             zIndex: 200,
-            width: '34px',
-            height: '34px',
+            width: '36px',
+            height: '36px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'var(--gray-900)',
-            border: '1px solid var(--card-border)',
+            background: 'var(--glass-bg-elevated)',
+            WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+            backdropFilter: 'blur(18px) saturate(180%)',
+            border: '1px solid var(--glass-border-strong)',
             borderRadius: '50%',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.28)',
+            boxShadow: 'var(--glass-shadow), var(--glass-specular)',
             opacity: progress,
             transition: 'opacity 0.12s ease',
             pointerEvents: 'none',
