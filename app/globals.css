@@ -10506,6 +10506,129 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-color: transparent !important;
 }
 
+/* ── Apple iOS 26 Session Selector Sheet Polish ── */
+.session-sheet-header {
+  border-bottom: none !important;
+  padding: 6px 56px 14px 20px !important;
+}
+
+.session-sheet-title {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.2 !important;
+}
+
+.session-sheet-subtitle {
+  font-size: 14px !important;
+  line-height: 1.38 !important;
+  margin-top: 4px !important;
+}
+
+.session-sheet-close {
+  top: 18px !important;
+  right: 18px !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: rgba(120, 120, 128, 0.22) !important;
+}
+
+.session-sheet-body {
+  padding: 4px 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 20px !important;
+}
+
+.session-sheet-list,
+.session-sheet-day-list {
+  background: #2C2C2E !important;
+  border: none !important;
+  border-radius: 22px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  gap: 0 !important;
+}
+
+[data-theme="light"] .session-sheet-list,
+[data-theme="light"] .session-sheet-day-list {
+  background: #FFFFFF !important;
+}
+
+.session-sheet-row {
+  padding: 16px 18px !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  margin: 0 !important;
+  gap: 12px !important;
+}
+
+[data-theme="light"] .session-sheet-row {
+  border-bottom-color: rgba(60, 60, 67, 0.10) !important;
+}
+
+.session-sheet-row:last-child {
+  border-bottom: none !important;
+}
+
+.session-sheet-muscles {
+  text-transform: none !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.25 !important;
+  margin-top: 3px !important;
+}
+
+.session-sheet-meta {
+  font-size: 13px !important;
+  margin-top: 3px !important;
+}
+
+.session-sheet-cta {
+  border-radius: 999px !important;
+  padding: 9px 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  flex-shrink: 0;
+}
+
+.session-sheet-other {
+  border-top: none !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.session-sheet-section-label {
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--gray-400) !important;
+  padding: 0 6px !important;
+  margin-bottom: 8px !important;
+}
+
+.session-sheet-day-row {
+  padding: 14px 18px !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+[data-theme="light"] .session-sheet-day-row {
+  border-bottom-color: rgba(60, 60, 67, 0.10) !important;
+}
+
+.session-sheet-day-row:last-child {
+  border-bottom: none !important;
+}
+
 /* Never wrap program/plan/meal/fitness cards inside a second outer card box */
 .dash-section:has(.nrc-program-card),
 .dash-section:has(.nrc-plan-card),

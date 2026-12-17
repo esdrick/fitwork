@@ -4598,7 +4598,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                       title={set.isWarmup ? 'Serie de calentamiento (toca para cambiar a serie efectiva)' : 'Toca para marcar como calentamiento (C)'}
                                     >
                                       <span className="set-active-dot" />
-                                      <span>{set.isWarmup ? 'Calentamiento' : `Serie ${workingSetNum}`}</span>
+                                      <span>{set.isWarmup ? 'Calentamiento' : `SET ${workingSetNum}`}</span>
                                     </button>
                                     {prog && !allDone && prog.actionLabel && (
                                       <button
@@ -4686,7 +4686,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                     onClick={() => toggleSetComplete(ei, si)}
                                   >
                                     <Check size={18} strokeWidth={2.8} />
-                                    <span>{set.isWarmup ? 'Completar calentamiento' : `Completar serie ${workingSetNum}`}</span>
+                                    <span>{set.isWarmup ? 'Completar calentamiento' : `Completar SET ${workingSetNum}`}</span>
                                   </button>
 
                                   {isNewPR && (
