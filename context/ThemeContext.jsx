@@ -14,21 +14,26 @@ export function setThemeColorMeta(color) {
   if (lastAppliedMetaColor === color) return
   lastAppliedMetaColor = color
 
-  // Safari on iOS updates the status bar most reliably when mutating a single
-  // media-less <meta name="theme-color"> tag in place.
-  const existing = Array.from(document.querySelectorAll('meta[name="theme-color"]'))
-  if (existing.length > 1) {
-    existing.slice(1).forEach(el => el.remove())
-  }
-  let meta = existing[0]
-  if (!meta) {
-    meta = document.createElement('meta')
-    meta.name = 'theme-color'
-    document.head.appendChild(meta)
-  } else {
-    meta.removeAttribute('media')
-  }
-  meta.setAttribute('content', color)
+  // Remove and recreate theme-color meta tags so iOS WebKit / PWA immediately
+  // re-evaluates and repaints the status bar when toggling light <-> dark.
+  document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove())
+
+  const metaGeneric = document.createElement('meta')
+  metaGeneric.name = 'theme-color'
+  metaGeneric.content = color
+  document.head.appendChild(metaGeneric)
+
+  const metaLight = document.createElement('meta')
+  metaLight.name = 'theme-color'
+  metaLight.media = '(prefers-color-scheme: light)'
+  metaLight.content = color
+  document.head.appendChild(metaLight)
+
+  const metaDark = document.createElement('meta')
+  metaDark.name = 'theme-color'
+  metaDark.media = '(prefers-color-scheme: dark)'
+  metaDark.content = color
+  document.head.appendChild(metaDark)
 }
 
 export function getBaseThemeColor(themeName) {
