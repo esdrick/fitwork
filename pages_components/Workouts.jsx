@@ -4591,15 +4591,32 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             <Fragment key={si}>
                                 <div className="set-active-band">
                                   <div className="set-active-top">
-                                    <button
-                                      type="button"
-                                      className="set-active-label"
-                                      onClick={() => toggleSetWarmup(ei, si)}
-                                      title={set.isWarmup ? 'Serie de calentamiento (toca para cambiar a serie efectiva)' : 'Toca para marcar como calentamiento (C)'}
-                                    >
-                                      <span className="set-active-dot" />
-                                      <span>{set.isWarmup ? 'Calentamiento' : `SET ${workingSetNum}`}</span>
-                                    </button>
+                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                      <button
+                                        type="button"
+                                        className="set-active-label"
+                                        onClick={() => toggleSetWarmup(ei, si)}
+                                        title={set.isWarmup ? 'Serie de calentamiento (toca para cambiar a serie efectiva)' : 'Toca para marcar como calentamiento (C)'}
+                                      >
+                                        <span className="set-active-dot" />
+                                        <span>{set.isWarmup ? 'Calentamiento' : `SET ${workingSetNum}`}</span>
+                                      </button>
+                                      {isNewPR && (
+                                        <span style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          padding: '2px 8px',
+                                          borderRadius: '999px',
+                                          background: 'rgba(181, 255, 0, 0.18)',
+                                          color: 'var(--fitness-lime)',
+                                          fontSize: '11px',
+                                          fontWeight: 700,
+                                          letterSpacing: '0.01em',
+                                        }}>
+                                          Nuevo PR
+                                        </span>
+                                      )}
+                                    </div>
                                     {prog && !allDone && prog.actionLabel && (
                                       <button
                                         type="button"
@@ -4686,14 +4703,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                                     onClick={() => toggleSetComplete(ei, si)}
                                   >
                                     <Check size={18} strokeWidth={2.8} />
-                                    <span>{set.isWarmup ? 'Completar calentamiento' : `Completar SET ${workingSetNum}`}</span>
+                                    <span>{set.isWarmup ? 'Completar calentamiento' : 'Completar set'}</span>
                                   </button>
-
-                                  {isNewPR && (
-                                    <div className="set-active-prev">
-                                      <span className="pr">Nuevo PR</span>
-                                    </div>
-                                  )}
                                 </div>
                             </Fragment>
                           )
