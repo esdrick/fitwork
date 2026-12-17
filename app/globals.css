@@ -9537,11 +9537,33 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 }
 
 .fitness-active-theme .footer-actions,
-[data-theme="light"] .fitness-active-theme .footer-actions {
-  background: rgba(12, 16, 6, 0.88) !important;
+[data-theme="light"] .fitness-active-theme .footer-actions,
+[data-theme="dark"] .fitness-active-theme .footer-actions {
+  background: transparent !important;
   border-top: none !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+}
+
+.fitness-active-theme .footer-actions button {
+  pointer-events: auto;
+}
+
+.fitness-active-theme .footer-actions .btn-secondary,
+[data-theme="light"] .fitness-active-theme .footer-actions .btn-secondary {
+  background: rgba(24, 32, 10, 0.72) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.55) !important;
+}
+
+.fitness-active-theme .footer-actions .btn:not(.btn-secondary),
+[data-theme="light"] .fitness-active-theme .footer-actions .btn:not(.btn-secondary) {
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.50) !important;
 }
 
 .fitness-active-theme .btn-secondary,
@@ -9550,6 +9572,33 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border: none !important;
   color: #FFFFFF !important;
   box-shadow: none !important;
+}
+
+/* Fix rest-complete notification toast (.ios-rest-hud-island) inside active workout in light mode */
+.fitness-active-theme .ios-rest-hud-island,
+[data-theme="light"] .fitness-active-theme .ios-rest-hud-island,
+[data-theme="dark"] .fitness-active-theme .ios-rest-hud-island {
+  background: rgba(21, 30, 6, 0.90) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(181, 255, 0, 0.22) !important;
+  box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.60) !important;
+  color: #FFFFFF !important;
+}
+
+.fitness-active-theme .ios-rest-hud-title,
+[data-theme="light"] .fitness-active-theme .ios-rest-hud-title {
+  color: #FFFFFF !important;
+}
+
+.fitness-active-theme .ios-rest-hud-subtitle,
+[data-theme="light"] .fitness-active-theme .ios-rest-hud-subtitle {
+  color: rgba(255, 255, 255, 0.70) !important;
+}
+
+.fitness-active-theme .ios-rest-hud-icon,
+[data-theme="light"] .fitness-active-theme .ios-rest-hud-icon {
+  background: rgba(181, 255, 0, 0.16) !important;
 }
 
 /* Remove remaining outlines on outer Workouts cards (.nrc-live-card, .nrc-program-card, .nrc-plan-card) */
