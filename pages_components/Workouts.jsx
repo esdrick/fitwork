@@ -2745,14 +2745,16 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           ))}
         </div>
 
-        {/* Banner de éxito tras guardar */}
+        {/* Banner de éxito iOS 26 sin bordes */}
         {successMessage && (
-          <div className="alert" style={{borderColor:'var(--green,#4caf50)',background:'rgba(76,175,80,0.08)',margin:0}}>
-            <div className="alert-title" style={{color:'var(--green,#4caf50)'}}>
-              <CheckCircle2 size={14} style={{display:'inline',marginRight:6}} />
-              ¡Listo!
+          <div className="ios-status-banner">
+            <span className="ios-status-banner-icon">
+              <CheckCircle2 size={20} strokeWidth={2.2} />
+            </span>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="ios-status-banner-title">Entrenamiento guardado</div>
+              <p className="ios-status-banner-text">{successMessage}</p>
             </div>
-            <p className="alert-text">{successMessage}</p>
           </div>
         )}
 
@@ -5462,50 +5464,52 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         )}
 
-        {/* Floating Rest Countdown Bar (iOS Live Activity Minimalist Pill) */}
+        {/* Floating Rest Countdown Bar (iOS 26 Live Activity Card) */}
         {(isRestActive || restSecondsLeft > 0) && (
           <div className="ios-rest-timer-bar ios-live-timer-pill">
-            <div className="ios-live-timer-controls">
-              <button
-                type="button"
-                className="ios-live-timer-circle is-accent"
-                onClick={() => {
-                  restSyncReadyRef.current = true
-                  const nextRunning = !isRestActive
-                  setIsRestActive(nextRunning)
-                  setRestEndTime(nextRunning && restSecondsLeft > 0 ? Date.now() + restSecondsLeft * 1000 : null)
-                }}
-                aria-label={isRestActive ? 'Pausar temporizador' : 'Reanudar temporizador'}
-                title={isRestActive ? 'Pausar' : 'Reanudar'}
-              >
-                {isRestActive ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
-              </button>
-              <button
-                type="button"
-                className="ios-live-timer-circle is-close"
-                onClick={() => {
-                  restSyncReadyRef.current = true
-                  setIsRestActive(false)
-                  setRestSecondsLeft(0)
-                  setRestEndTime(null)
-                }}
-                aria-label="Cerrar temporizador"
-                title="Saltar descanso"
-              >
-                <X size={18} strokeWidth={2.2} />
-              </button>
-            </div>
+            <div className="ios-live-timer-main-row">
+              <div className="ios-live-timer-controls">
+                <button
+                  type="button"
+                  className="ios-live-timer-circle is-accent"
+                  onClick={() => {
+                    restSyncReadyRef.current = true
+                    const nextRunning = !isRestActive
+                    setIsRestActive(nextRunning)
+                    setRestEndTime(nextRunning && restSecondsLeft > 0 ? Date.now() + restSecondsLeft * 1000 : null)
+                  }}
+                  aria-label={isRestActive ? 'Pausar temporizador' : 'Reanudar temporizador'}
+                  title={isRestActive ? 'Pausar' : 'Reanudar'}
+                >
+                  {isRestActive ? <Pause size={19} fill="currentColor" strokeWidth={0} /> : <Play size={19} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
+                </button>
+                <button
+                  type="button"
+                  className="ios-live-timer-circle is-close"
+                  onClick={() => {
+                    restSyncReadyRef.current = true
+                    setIsRestActive(false)
+                    setRestSecondsLeft(0)
+                    setRestEndTime(null)
+                  }}
+                  aria-label="Cerrar temporizador"
+                  title="Saltar descanso"
+                >
+                  <X size={19} strokeWidth={2.2} />
+                </button>
+              </div>
 
-            <div className="ios-live-timer-readout">
-              <span className="ios-live-timer-label">
-                {restInfo?.isBetweenExercises ? 'Siguiente' : 'Descanso'}
-              </span>
-              <span
-                className="ios-live-timer-digits apple-tabular"
-                style={{ color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--fitness-lime)' }}
-              >
-                {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
-              </span>
+              <div className="ios-live-timer-readout">
+                <span className="ios-live-timer-label">
+                  {restInfo?.isBetweenExercises ? 'Siguiente' : 'Descanso'}
+                </span>
+                <span
+                  className="ios-live-timer-digits apple-tabular"
+                  style={{ color: restSecondsLeft <= 5 ? 'var(--red)' : 'var(--fitness-lime)' }}
+                >
+                  {String(Math.floor(restSecondsLeft / 60)).padStart(2, '0')}:{String(restSecondsLeft % 60).padStart(2, '0')}
+                </span>
+              </div>
             </div>
 
             <div className="ios-live-timer-hairline" aria-hidden="true">
