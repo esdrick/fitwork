@@ -9304,6 +9304,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
    ============================================================================ */
 
 [data-theme="light"] .card,
+[data-theme="light"] .bento-kpi-tile,
 [data-theme="light"] .nrc-metric-tile,
 [data-theme="light"] .nrc-metric-strip-item,
 [data-theme="light"] .dash-compact-card,
@@ -9332,6 +9333,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 /* Dark mode content cards: authentic Apple Salud borderless matte #1C1C1E on #000000 */
 [data-theme="dark"] .card,
+[data-theme="dark"] .bento-kpi-tile,
 [data-theme="dark"] .nrc-metric-tile,
 [data-theme="dark"] .nrc-metric-strip-item,
 [data-theme="dark"] .dash-compact-card,
