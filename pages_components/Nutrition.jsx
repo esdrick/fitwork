@@ -274,6 +274,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
   const [selectedMealType, setSelectedMealType] = useState('desayuno')
   const [selectedFoods, setSelectedFoods] = useState([])
   const [editingMealId, setEditingMealId] = useState(null)
+  const [editingExtraMealIds, setEditingExtraMealIds] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -671,18 +672,25 @@ export default function Nutrition({ navigateTo, initialTab }) {
     setMealSheetView('build')
   }
 
-  const openEditMeal = (meal) => {
-    setEditingMealId(meal.id)
-    setSelectedMealType(meal.meal_type || 'almuerzo')
-    setSelectedFoods((meal.foods || []).map(f => ({
-      food_id: f.food_id,
-      food: f.food,
-      quantity_grams: f.quantity_grams,
-      calories: Math.round(f.calories),
-      protein: Math.round(f.protein * 10) / 10,
-      carbs: Math.round(f.carbs * 10) / 10,
-      fat: Math.round(f.fat * 10) / 10,
-    })))
+  const openEditMeal = (mealOrMeals) => {
+    const slotMeals = Array.isArray(mealOrMeals) ? mealOrMeals.filter(Boolean) : (mealOrMeals ? [mealOrMeals] : [])
+    if (slotMeals.length === 0) return
+    const primary = slotMeals[0]
+    setEditingMealId(primary.id)
+    setEditingExtraMealIds(slotMeals.slice(1).map(m => m.id))
+    setSelectedMealType(primary.meal_type || 'almuerzo')
+    const mergedFoods = slotMeals.flatMap(meal =>
+      (meal.foods || []).map(f => ({
+        food_id: f.food_id,
+        food: f.food,
+        quantity_grams: f.quantity_grams,
+        calories: Math.round(f.calories),
+        protein: Math.round(f.protein * 10) / 10,
+        carbs: Math.round(f.carbs * 10) / 10,
+        fat: Math.round(f.fat * 10) / 10,
+      }))
+    )
+    setSelectedFoods(mergedFoods)
     setMealSheetView('build')
     setShowAddModal(true)
   }
@@ -691,6 +699,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
     setShowAddModal(false)
     setSelectedFoods([])
     setEditingMealId(null)
+    setEditingExtraMealIds([])
     setMealSheetView('build')
   }
 
@@ -760,6 +769,9 @@ export default function Nutrition({ navigateTo, initialTab }) {
       }
       if (editingMealId) {
         await mealService.update(editingMealId, payload)
+        for (const extraId of editingExtraMealIds) {
+          await mealService.delete(extraId).catch(() => {})
+        }
       } else {
         await mealService.create(payload)
       }
@@ -778,14 +790,23 @@ export default function Nutrition({ navigateTo, initialTab }) {
     }
   }
 
-  const deleteMeal = async (mealId) => {
-    if (!confirm('¿Eliminar esta comida?')) return
+  const deleteMeal = async (mealIds, { closeSheet = false } = {}) => {
+    const ids = (Array.isArray(mealIds) ? mealIds : [mealIds]).filter(Boolean)
+    if (ids.length === 0) return
+    if (!confirm('¿Eliminar esta comida del registro?')) return
     if (!navigator.onLine) { alert('Sin conexión — no se puede eliminar ahora'); return }
+    setSaving(true)
     try {
-      await mealService.delete(mealId)
+      for (const id of ids) {
+        await mealService.delete(id)
+      }
+      if (closeSheet) closeMealModal()
       await loadData()
     } catch (error) {
       console.error('Error deleting meal:', error)
+      alert('No se pudo eliminar la comida. Inténtalo de nuevo.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -1370,7 +1391,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                             ))}
                           </div>
                           <button onClick={saveGoals} disabled={goalsLoading} className="btn btn-full">
-                            {goalsLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                            {goalsLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" strokeWidth={2.4} />}
                             Guardar objetivos base
                           </button>
                         </div>
@@ -1521,10 +1542,11 @@ export default function Nutrition({ navigateTo, initialTab }) {
                           ? (foodNames.join(', ') || 'Comida registrada')
                           : (plannedMeal ? plannedMeal.food_name : 'Sin registrar')
                         const openCard = () => {
-                          if (type.meals[0]) {
-                            openEditMeal(type.meals[0])
+                          if (type.meals.length > 0) {
+                            openEditMeal(type.meals)
                           } else {
                             setEditingMealId(null)
+                            setEditingExtraMealIds([])
                             setSelectedFoods([])
                             setSelectedMealType(type.id)
                             setMealSheetView('build')
@@ -1564,17 +1586,37 @@ export default function Nutrition({ navigateTo, initialTab }) {
                                 {isQuickLogging ? <Loader2 size={14} className="animate-spin" /> : <Check size={15} />}
                               </button>
                             )}
+                            {isLogged && (
+                              <button
+                                type="button"
+                                className="nrc-meal-card-add"
+                                title="Eliminar comida registrada"
+                                aria-label={`Eliminar ${type.name}`}
+                                style={{ color: 'var(--red)', background: 'rgba(255, 59, 48, 0.12)' }}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  deleteMeal(type.meals.map(m => m.id))
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="nrc-meal-card-add"
                               title="Registrar alimento manualmente"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                setEditingMealId(null)
-                                setSelectedFoods([])
-                                setSelectedMealType(type.id)
-                                setMealSheetView('build')
-                                setShowAddModal(true)
+                                if (type.meals.length > 0) {
+                                  openEditMeal(type.meals)
+                                } else {
+                                  setEditingMealId(null)
+                                  setEditingExtraMealIds([])
+                                  setSelectedFoods([])
+                                  setSelectedMealType(type.id)
+                                  setMealSheetView('build')
+                                  setShowAddModal(true)
+                                }
                               }}
                             >
                               <Plus size={15} />
@@ -1873,10 +1915,36 @@ export default function Nutrition({ navigateTo, initialTab }) {
                 className="btn"
                 style={{ flex: 1.3, borderRadius: '999px' }}
               >
-                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : editingMealId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.5} />}
                 Guardar comida
               </button>
             </div>
+            {editingMealId && (
+              <button
+                type="button"
+                onClick={() => deleteMeal([editingMealId, ...editingExtraMealIds], { closeSheet: true })}
+                disabled={saving}
+                style={{
+                  width: '100%',
+                  height: '44px',
+                  marginTop: '4px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: 'rgba(255, 59, 48, 0.12)',
+                  color: 'var(--red)',
+                  fontSize: '14.5px',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                }}
+              >
+                <Trash2 size={15} />
+                <span>Eliminar comida</span>
+              </button>
+            )}
           </div>
         )}
       </BottomSheet>
