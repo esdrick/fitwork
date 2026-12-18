@@ -244,11 +244,51 @@ function ProgressRings({ rings, size = 140 }) {
   )
 }
 
+const SLEEP_META_REGEX = /\s*<!--SLEEP_META:(.*?)-->\s*$/
+
+function parseSleepNotes(raw) {
+  if (!raw || typeof raw !== 'string') return { cleanNotes: '', bedtime: '', wakeTime: '' }
+  const match = raw.match(SLEEP_META_REGEX)
+  if (!match) return { cleanNotes: raw, bedtime: '', wakeTime: '' }
+  let bedtime = ''
+  let wakeTime = ''
+  try {
+    const parsed = JSON.parse(match[1])
+    bedtime = typeof parsed?.bedtime === 'string' ? parsed.bedtime : ''
+    wakeTime = typeof parsed?.wakeTime === 'string' ? parsed.wakeTime : ''
+  } catch {}
+  return {
+    cleanNotes: raw.replace(SLEEP_META_REGEX, '').trim(),
+    bedtime,
+    wakeTime,
+  }
+}
+
+function encodeSleepNotes(cleanNotes, bedtime, wakeTime) {
+  const trimmed = (cleanNotes || '').trim()
+  if (!bedtime && !wakeTime) return trimmed || null
+  const meta = `<!--SLEEP_META:${JSON.stringify({ bedtime: bedtime || '', wakeTime: wakeTime || '' })}-->`
+  return trimmed ? `${trimmed}\n${meta}` : meta
+}
+
+function computeSleepHoursFromTimes(bedtime, wakeTime) {
+  if (!bedtime || !wakeTime) return null
+  const [bh, bm] = bedtime.split(':').map(Number)
+  const [wh, wm] = wakeTime.split(':').map(Number)
+  if ([bh, bm, wh, wm].some(Number.isNaN)) return null
+  let diffMins = (wh * 60 + wm) - (bh * 60 + bm)
+  if (diffMins <= 0) diffMins += 24 * 60
+  const hrs = Math.round((diffMins / 60) * 10) / 10
+  return Math.max(0.5, Math.min(16, hrs))
+}
+
 export default function Wellness({ navigateTo }) {
   const { user } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
   const [sleepHours, setSleepHours] = useState('')
+  const [bedtime, setBedtime] = useState('')
+  const [wakeTime, setWakeTime] = useState('')
   const [mood, setMood] = useState(null)
   const [notes, setNotes] = useState('')
   const [showNotes, setShowNotes] = useState(false)
@@ -342,9 +382,12 @@ export default function Wellness({ navigateTo }) {
   const applyTodayLog = (log) => {
     setSleepHours(log.sleep_hours != null ? String(log.sleep_hours) : '')
     setMood(log.mood ?? null)
-    setNotes(log.notes ?? '')
+    const parsedMeta = parseSleepNotes(log.notes)
+    setBedtime(parsedMeta.bedtime)
+    setWakeTime(parsedMeta.wakeTime)
+    setNotes(parsedMeta.cleanNotes)
     setTodayLog(log)
-    if (log.notes) setShowNotes(true)
+    if (parsedMeta.cleanNotes) setShowNotes(true)
   }
 
   useEffect(() => { loadAll() }, [])
@@ -369,7 +412,7 @@ export default function Wellness({ navigateTo }) {
         date: todayISO(),
         sleep_hours: sleepHours !== '' ? parseFloat(sleepHours) : null,
         mood: mood ?? null,
-        notes: notes || null,
+        notes: encodeSleepNotes(notes, bedtime, wakeTime),
       }
       const log = await wellnessLogService.upsert(payload)
       applyTodayLog(log)
@@ -497,7 +540,13 @@ export default function Wellness({ navigateTo }) {
   const nowDate = new Date()
   const isCurrentOrFutureMonth = year > nowDate.getFullYear() || (year === nowDate.getFullYear() && month >= nowDate.getMonth())
 
-  const sheetLog = sheetDate ? (logsMap[sheetDate] || { date: sheetDate, formattedDate: new Date(sheetDate + 'T12:00:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' }) }) : null
+  const rawSheetLog = sheetDate ? (logsMap[sheetDate] || { date: sheetDate, formattedDate: new Date(sheetDate + 'T12:00:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' }) }) : null
+  const sheetLog = rawSheetLog ? (() => {
+    const parsed = parseSleepNotes(rawSheetLog.notes)
+    const timeSummary = (parsed.bedtime && parsed.wakeTime) ? `Dormiste ${parsed.bedtime} – ${parsed.wakeTime}` : ''
+    const displayNote = [timeSummary, parsed.cleanNotes].filter(Boolean).join(' · ')
+    return { ...rawSheetLog, notes: displayNote || null }
+  })() : null
   const sheetWorkout = sheetDate ? (workoutsByDate[sheetDate] || null) : null
 
   const showForm = !todayLog || editing
@@ -563,29 +612,38 @@ export default function Wellness({ navigateTo }) {
 
       <PullToRefresh onRefresh={loadAll}>
       <main className="main-container">
-      <HealthSleepHeroRing
-        sleepHours={todayLog?.sleep_hours ?? null}
-        sleepGoal={SLEEP_GOAL_HOURS}
-        moodLabel={todayMood?.label || null}
-        moodPct={todayMoodPct}
-        streak={streak}
-        onEdit={() => setEditing(true)}
-      />
+      {(() => {
+        const todayMeta = parseSleepNotes(todayLog?.notes)
+        return (
+          <HealthSleepHeroRing
+            sleepHours={todayLog?.sleep_hours ?? null}
+            sleepGoal={SLEEP_GOAL_HOURS}
+            bedtime={todayMeta.bedtime}
+            wakeTime={todayMeta.wakeTime}
+            moodLabel={todayMood?.label || null}
+            onEdit={() => setEditing(true)}
+          />
+        )
+      })()}
       <div className="bento-hero-grid">
       <div>
 
-        {/* Nota del día si existe (el editor vive ahora en BottomSheet iOS 26) */}
-        {todayLog?.notes && (
-          <div className="card" style={{ marginBottom: 16 }}>
-            <div className="wellness-today-note" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
-              «{todayLog.notes}»
+        {/* Nota del día si existe (sin metadata interna) */}
+        {(() => {
+          const clean = parseSleepNotes(todayLog?.notes).cleanNotes
+          if (!clean) return null
+          return (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <div className="wellness-today-note" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
+                «{clean}»
+              </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
 
         {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card iOS 26 ── */}
         <div className="wellness-eyebrow">Esta semana</div>
-        <div className="card" style={{ marginBottom: 20 }}>
+        <div className="card wellness-week-card" style={{ marginBottom: 20 }}>
           <div className="wellness-week-strip">
             {weekStrip.map(cell => (
               <button
@@ -797,6 +855,36 @@ export default function Wellness({ navigateTo }) {
                   <Plus size={18} strokeWidth={1.75} />
                 </button>
               </div>
+            </div>
+
+            {/* Hora de acostarse y despertar (calcula horas automáticamente) */}
+            <div className="wellness-sleep-times-grid">
+              <label className="wellness-time-field">
+                <span>Me dormí</span>
+                <input
+                  type="time"
+                  value={bedtime}
+                  onChange={e => {
+                    const nextBed = e.target.value
+                    setBedtime(nextBed)
+                    const calc = computeSleepHoursFromTimes(nextBed, wakeTime)
+                    if (calc != null) setSleepHours(String(calc))
+                  }}
+                />
+              </label>
+              <label className="wellness-time-field">
+                <span>Me desperté</span>
+                <input
+                  type="time"
+                  value={wakeTime}
+                  onChange={e => {
+                    const nextWake = e.target.value
+                    setWakeTime(nextWake)
+                    const calc = computeSleepHoursFromTimes(bedtime, nextWake)
+                    if (calc != null) setSleepHours(String(calc))
+                  }}
+                />
+              </label>
             </div>
           </div>
 

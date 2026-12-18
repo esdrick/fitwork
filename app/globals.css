@@ -11212,6 +11212,59 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-bottom: none !important;
 }
 
+/* Compact Esta semana calendar card (zero wasted bottom space) */
+.wellness-week-card {
+  padding: 14px 12px 14px !important;
+  min-height: 0 !important;
+}
+
+.wellness-week-card .wellness-week-strip {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+.wellness-week-card .wellness-week-cell {
+  padding: 4px 0 !important;
+  min-height: 0 !important;
+}
+
+/* Bedtime / Wake-time Apple iOS pickers inside Bienestar BottomSheet */
+.wellness-sleep-times-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--separator);
+}
+
+.wellness-time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wellness-time-field span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+.wellness-time-field input[type="time"] {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: none;
+  background: var(--surface-subtle);
+  color: var(--white);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Never wrap program/plan/meal/fitness cards inside a second outer card box */
 .dash-section:has(.nrc-program-card),
 .dash-section:has(.nrc-plan-card),
