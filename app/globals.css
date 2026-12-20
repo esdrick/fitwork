@@ -1956,7 +1956,6 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 body.modal-open {
   overflow: hidden !important;
   overscroll-behavior: none !important;
-  touch-action: none !important;
 }
 
 .modal-overlay {
@@ -1970,7 +1969,6 @@ body.modal-open {
   z-index: 1200;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: none;
 }
 
 .modal-overlay > * {
@@ -4325,21 +4323,21 @@ input:-webkit-autofill:active {
   align-items: flex-end;
   justify-content: center;
   overscroll-behavior: contain;
-  touch-action: none;
   animation: fadeToastIn 0.2s ease;
 }
 .bottom-sheet-content {
   width: 100%;
   max-width: 520px;
-  max-height: 85vh;
-  overflow-y: auto;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   background: var(--card-bg);
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 20px 0;
   box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.25);
   animation: iosTimerSpringUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -4395,6 +4393,13 @@ input:-webkit-autofill:active {
   cursor: pointer;
 }
 .bottom-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   font-size: 14.5px;
   color: var(--white);
   line-height: 1.55;
@@ -10448,7 +10453,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 /* iOS 26 Sheet Architecture for BottomSheet (exact twin of ExtraWorkoutModal) */
 .ios26-sheet {
-  padding: 0 18px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 0 18px 0 !important;
 }
 
 .ios26-sheet-topbar {
@@ -10456,6 +10461,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   align-items: center;
   justify-content: space-between;
   padding: 16px 0 8px;
+  flex-shrink: 0;
 }
 
 .ios26-sheet-glass-btn {
@@ -10484,6 +10490,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .ios26-sheet-header {
   padding: 2px 2px 14px;
+  flex-shrink: 0;
 }
 
 .ios26-sheet-title {

@@ -79,6 +79,7 @@ export default function BottomSheet({ isOpen, onClose, title, subtitle, rightAct
             dragControls={dragControls}
             dragConstraints={{ top: 0 }}
             dragElastic={{ top: 0.04, bottom: 0.35 }}
+            style={{ touchAction: 'pan-y' }}
             onDragEnd={(_, info) => {
               if (info.offset.y > 140 || info.velocity.y > 700) {
                 onClose?.()

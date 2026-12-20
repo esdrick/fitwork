@@ -5181,7 +5181,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </div>
 
               {/* Card 3: Lista agrupada iOS 26 sin bordes externos por fila */}
-              <div className="sheet-inner-card" style={{ padding: '4px 16px', maxHeight: '42vh', overflowY: 'auto' }}>
+              <div className="sheet-inner-card" style={{ padding: '4px 16px' }}>
                 {filteredSwapExercises.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--gray-400)', fontSize: 13.5 }}>
                     No se encontraron ejercicios alternativos.
@@ -5324,7 +5324,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               </div>
 
               {/* Card 3: Lista agrupada iOS 26 sin bordes externos por fila */}
-              <div className="sheet-inner-card" style={{ padding: '4px 16px', maxHeight: '42vh', overflowY: 'auto' }}>
+              <div className="sheet-inner-card" style={{ padding: '4px 16px' }}>
                 {filteredAddExercises.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--gray-400)', fontSize: 13.5 }}>
                     No se encontraron ejercicios.
