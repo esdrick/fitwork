@@ -591,12 +591,6 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     }
     return k
   }
-
-  useEffect(() => {
-    if (view !== 'active' || activeExercises.length <= 1) {
-      setIsReorderingExercises(false)
-    }
-  }, [view, activeExercises.length])
   const [openTechIndex, setOpenTechIndex] = useState(null)
   const [techModalExercise, setTechModalExercise] = useState(null)
   const [isPausedUI, setIsPausedUI] = useState(false)
@@ -664,6 +658,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     return 4
   }
   const [activeExercises, setActiveExercises] = useState([])
+  useEffect(() => {
+    if (view !== 'active' || activeExercises.length <= 1) {
+      setIsReorderingExercises(false)
+    }
+  }, [view, activeExercises.length])
   const [allWorkoutsHistory, setAllWorkoutsHistory] = useState(() => {
     const ca = cacheGet('all_workouts_history')
     return (ca && ca.length > 0 && ca.some(w => Array.isArray(w.exercises))) ? ca : []
