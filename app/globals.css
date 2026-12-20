@@ -1257,31 +1257,21 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 28px;
+  width: 36px;
+  height: 24px;
   border-radius: 9999px;
-  background: rgba(28, 28, 32, 0.86);
-  backdrop-filter: blur(14px) saturate(180%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 4px 12px -2px rgba(0, 0, 0, 0.45);
-  color: var(--gold);
+  background: #1C1C1E;
+  border: none;
+  box-shadow: none;
+  color: var(--gray-300);
   cursor: pointer;
   padding: 0;
+  transition: background 120ms ease, color 120ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 .exercise-reorder-pill:active {
-  background: rgba(253, 210, 9, 0.18);
-  border-color: rgba(253, 210, 9, 0.35);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .exercise-reorder-pill {
-    background: #1C1C1E;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--white);
 }
 .exercise-completion-badge {
   display: inline-flex;

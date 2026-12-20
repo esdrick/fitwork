@@ -4201,41 +4201,27 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         </div>
 
-        {/* ── Reorder Mode Hint Banner (only while reordering) ── */}
+        {/* ── Reorder Mode Hint (minimal iOS caption, no card/shadow) ── */}
         <AnimatePresence initial={false}>
           {isReorderingExercises && (
             <motion.div
               key="reorder-banner"
-              initial={{ opacity: 0, y: -6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
               transition={SPRING_APPLE_UI}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-                padding: '9px 12px',
-                marginBottom: '6px',
-                borderRadius: '12px',
-                background: 'rgba(28, 28, 32, 0.72)',
-                backdropFilter: 'blur(16px) saturate(180%)',
-                WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12)',
-              }}
-            >
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
+                gap: '6px',
+                padding: '2px 0 8px',
                 fontSize: '12px',
                 fontWeight: 500,
-                color: 'var(--gray-300)',
-              }}>
-                <ArrowUpDown size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-                <span>Toca entre ejercicios para subir o bajar</span>
-              </span>
+                color: 'var(--gray-500)',
+              }}
+            >
+              <ArrowUpDown size={12} style={{ color: 'var(--gray-400)', flexShrink: 0 }} />
+              <span>Toca entre ejercicios para intercambiar</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -5254,174 +5240,128 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </BottomSheet>
         )}
 
-        {/* Add Exercise Modal */}
+        {/* Add Exercise Modal — iOS 26 Grouped Sheet (exact match to Swap Exercise & ExtraWorkoutModal) */}
         {addExerciseModal.isOpen && (
-          <div className="modal-overlay" onClick={() => setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })}>
-            <div className="modal" style={{ maxWidth: 440, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
-              <div className="modal-header" style={{ marginBottom: 12 }}>
-                <div>
-                  <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 16 }}>
-                    <Plus size={18} color="var(--gold)" />
-                    AGREGAR EJERCICIO
-                  </h2>
-                  <p style={{ fontSize: 12, color: 'var(--gray-400)', marginTop: 2 }}>
-                    Añade un nuevo ejercicio a tu sesión
-                  </p>
-                </div>
-                <button type="button" onClick={() => setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })} className="icon-btn">
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Opción de guardar permanente en la rutina */}
+          <BottomSheet
+            isOpen
+            onClose={() => setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })}
+            title="Añadir ejercicio"
+            subtitle="Incluye un ejercicio en esta sesión"
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Card 1: Toggle permanente con interruptor nativo iOS */}
               {selectedRoutine && !selectedRoutine.is_system && (
-                <label style={{
+                <label className="sheet-inner-card" style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
-                  padding: '9px 12px',
-                  borderRadius: '10px',
-                  border: addExerciseModal.makePermanent ? '1px solid var(--gold)' : '1px solid var(--border-subtle)',
-                  background: addExerciseModal.makePermanent ? 'rgba(var(--gold-rgb), 0.12)' : 'var(--surface-subtle)',
+                  justifyContent: 'space-between',
+                  gap: '14px',
                   cursor: 'pointer',
-                  marginBottom: '10px',
                   userSelect: 'none',
-                  transition: 'all 0.15s ease'
                 }}>
-                  <input
-                    type="checkbox"
-                    checked={!!addExerciseModal.makePermanent}
-                    onChange={e => setAddExerciseModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
-                    style={{ accentColor: 'var(--gold)', width: 16, height: 16, cursor: 'pointer' }}
-                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: addExerciseModal.makePermanent ? 'var(--gold)' : 'var(--white)' }}>
-                      Guardar permanentemente en la rutina
+                    <div style={{ fontSize: '14.5px', fontWeight: 500, color: 'var(--white)', lineHeight: 1.25 }}>
+                      Guardar en la rutina
                     </div>
-                    <div style={{ fontSize: '11px', color: 'var(--gray-400)', marginTop: '1px' }}>
-                      Se incluirá en "{selectedRoutine.name}" para cuando la vuelvas a hacer
+                    <div style={{ fontSize: '12px', color: 'var(--gray-400)', marginTop: '2px', lineHeight: 1.35 }}>
+                      Incluir en «{selectedRoutine.name}» para próximas sesiones
                     </div>
                   </div>
+                  <input
+                    type="checkbox"
+                    className="extra-sheet-switch"
+                    checked={!!addExerciseModal.makePermanent}
+                    onChange={e => setAddExerciseModal(prev => ({ ...prev, makePermanent: e.target.checked }))}
+                  />
                 </label>
               )}
 
-              {/* Search Bar */}
-              <div style={{ position: 'relative', marginBottom: 10 }}>
-                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)' }} />
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Buscar ejercicio..."
-                  value={addExerciseModal.search}
-                  onChange={e => setAddExerciseModal(prev => ({ ...prev, search: e.target.value }))}
-                  style={{ paddingLeft: 32, fontSize: 13 }}
-                  autoFocus
-                />
-                {addExerciseModal.search && (
+              {/* Card 2: Buscador + tira de grupos musculares agrupados */}
+              <div className="sheet-inner-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={15} style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    className="sheet-search-pill"
+                    placeholder="Buscar ejercicio..."
+                    value={addExerciseModal.search}
+                    onChange={e => setAddExerciseModal(prev => ({ ...prev, search: e.target.value }))}
+                    autoFocus
+                  />
+                  {addExerciseModal.search && (
+                    <button
+                      type="button"
+                      onClick={() => setAddExerciseModal(prev => ({ ...prev, search: '' }))}
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer', display: 'inline-flex' }}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="sheet-pill-strip" style={{ padding: 0 }}>
                   <button
                     type="button"
-                    onClick={() => setAddExerciseModal(prev => ({ ...prev, search: '' }))}
-                    style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--gray-400)', cursor: 'pointer' }}
+                    onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
+                    className={`sheet-filter-pill is-inset${addExerciseModal.selectedMuscleGroup === '' ? ' active' : ''}`}
                   >
-                    <X size={14} />
+                    Todos
                   </button>
-                )}
+                  {MUSCLE_GROUPS.map(mg => {
+                    const isSel = addExerciseModal.selectedMuscleGroup === mg
+                    return (
+                      <button
+                        key={mg}
+                        type="button"
+                        onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
+                        className={`sheet-filter-pill is-inset${isSel ? ' active' : ''}`}
+                      >
+                        {mg}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
-              {/* Muscle Group Filter Chips */}
-              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 8, scrollbarWidth: 'none' }}>
-                <button
-                  type="button"
-                  onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: '' }))}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 16,
-                    fontSize: 11,
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    border: '1px solid',
-                    cursor: 'pointer',
-                    background: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-800)',
-                    color: addExerciseModal.selectedMuscleGroup === '' ? 'var(--btn-text)' : 'var(--gray-300)',
-                    borderColor: addExerciseModal.selectedMuscleGroup === '' ? 'var(--gold)' : 'var(--gray-700)'
-                  }}
-                >
-                  Todos
-                </button>
-                {MUSCLE_GROUPS.map(mg => {
-                  const isSel = addExerciseModal.selectedMuscleGroup === mg
-                  return (
-                    <button
-                      key={mg}
-                      type="button"
-                      onClick={() => setAddExerciseModal(prev => ({ ...prev, selectedMuscleGroup: mg }))}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: 16,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                        border: '1px solid',
-                        cursor: 'pointer',
-                        background: isSel ? 'var(--gold)' : 'var(--gray-800)',
-                        color: isSel ? 'var(--btn-text)' : 'var(--gray-300)',
-                        borderColor: isSel ? 'var(--gold)' : 'var(--gray-700)'
-                      }}
-                    >
-                      {mg}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Exercise List */}
-              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 180, maxHeight: 360, paddingRight: 4 }}>
+              {/* Card 3: Lista agrupada iOS 26 sin bordes externos por fila */}
+              <div className="sheet-inner-card" style={{ padding: '4px 16px', maxHeight: '42vh', overflowY: 'auto' }}>
                 {filteredAddExercises.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--gray-400)', fontSize: 13 }}>
+                  <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--gray-400)', fontSize: 13.5 }}>
                     No se encontraron ejercicios.
                   </div>
                 ) : (
-                  filteredAddExercises.map(ex => {
+                  filteredAddExercises.map((ex, idx) => {
                     const lastPerf = getLastPerformanceForExercise(ex.id)
                     const isInSession = activeExercises.some(ae => parseInt(ae.exercise_id) === parseInt(ex.id))
                     return (
                       <div
                         key={ex.id}
                         onClick={() => handleAddExerciseToSession(ex)}
+                        className="sheet-grouped-row"
                         style={{
-                          padding: '10px 12px',
-                          background: 'var(--gray-800)',
-                          border: '1px solid var(--gray-700)',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                          transition: 'all 0.15s ease'
+                          borderBottom: idx === filteredAddExercises.length - 1 ? 'none' : '1px solid var(--separator)',
                         }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 500, color: 'var(--white)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {ex.name}
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 12, color: 'var(--gray-400)' }}>
                               {ex.muscle_group}
                             </span>
                             {isInSession && (
-                              <span style={{ fontSize: 10, color: 'var(--gold)', background: 'var(--gold-tint)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                En sesión
+                              <span style={{ fontSize: 11.5, color: 'var(--gold)', fontWeight: 500 }}>
+                                · En sesión
                               </span>
                             )}
                             {lastPerf ? (
-                              <span style={{ fontSize: 11, color: 'var(--gold)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 600 }}>
-                                <Clock size={11} />
-                                Último: {lastPerf.lastWeight} kg × {lastPerf.lastReps} reps
+                              <span style={{ fontSize: 12, color: 'var(--gray-400)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                                · {lastPerf.lastWeight} kg × {lastPerf.lastReps}
                               </span>
                             ) : (
-                              <span style={{ fontSize: 11, color: 'var(--gray-500)' }}>
-                                Sin historial previo
+                              <span style={{ fontSize: 12, color: 'var(--gray-500)' }}>
+                                · Sin historial
                               </span>
                             )}
                           </div>
@@ -5429,22 +5369,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
 
                         <button
                           type="button"
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            background: 'rgba(var(--gold-rgb), 0.15)',
-                            color: 'var(--gold)',
-                            border: '1px solid var(--gold)',
-                            cursor: 'pointer',
-                            flexShrink: 0,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px'
-                          }}
+                          className={`sheet-add-pill${isInSession ? ' is-selected' : ''}`}
                         >
-                          <Plus size={12} />
                           Añadir
                         </button>
                       </div>
@@ -5453,7 +5379,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 )}
               </div>
             </div>
-          </div>
+          </BottomSheet>
         )}
 
         {showManualTimer && (
