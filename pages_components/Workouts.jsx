@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, Fragment } from 'react'
-import { motion } from 'framer-motion'
-import { SPRING_PRESS } from '@/lib/motion'
+import { motion, AnimatePresence } from 'framer-motion'
+import { SPRING_PRESS, SPRING_APPLE_UI } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
 import { workoutService, getWeekRange, formatDate, formatDuration } from '@/services/workouts'
 import { routineService, DAYS_OF_WEEK } from '@/services/routines'
@@ -41,6 +41,7 @@ import {
   Video,
   HelpCircle,
   ArrowLeftRight,
+  ArrowUpDown,
   Search,
   Sparkles,
   RefreshCw,
@@ -577,6 +578,25 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
   const [openNoteIndex, setOpenNoteIndex] = useState(null)
   const [exerciseOptionsIndex, setExerciseOptionsIndex] = useState(null)
   const [manualExpandedEx, setManualExpandedEx] = useState({})
+  const [isReorderingExercises, setIsReorderingExercises] = useState(false)
+  const exKeyMapRef = useRef(new WeakMap())
+  const exKeySeqRef = useRef(0)
+  const getExerciseRenderKey = (ex, fallbackIdx) => {
+    if (!ex || typeof ex !== 'object') return `ex-${fallbackIdx}`
+    let k = exKeyMapRef.current.get(ex)
+    if (!k) {
+      exKeySeqRef.current += 1
+      k = `ex-${ex.exercise_id ?? 'x'}-${exKeySeqRef.current}`
+      exKeyMapRef.current.set(ex, k)
+    }
+    return k
+  }
+
+  useEffect(() => {
+    if (view !== 'active' || activeExercises.length <= 1) {
+      setIsReorderingExercises(false)
+    }
+  }, [view, activeExercises.length])
   const [openTechIndex, setOpenTechIndex] = useState(null)
   const [techModalExercise, setTechModalExercise] = useState(null)
   const [isPausedUI, setIsPausedUI] = useState(false)
@@ -1961,6 +1981,68 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     }
 
     setAddExerciseModal({ isOpen: false, search: '', selectedMuscleGroup: '', makePermanent: true })
+  }
+
+  const swapExercisesInActive = (indexA, indexB) => {
+    if (
+      indexA === indexB ||
+      indexA < 0 ||
+      indexB < 0 ||
+      indexA >= activeExercises.length ||
+      indexB >= activeExercises.length
+    ) {
+      return
+    }
+
+    const newActiveExercises = [...activeExercises]
+    const tmpEx = newActiveExercises[indexA]
+    newActiveExercises[indexA] = newActiveExercises[indexB]
+    newActiveExercises[indexB] = tmpEx
+    setActiveExercises(newActiveExercises)
+
+    const nextSets = { ...exerciseSets }
+    const setsA = exerciseSets[indexA]
+    const setsB = exerciseSets[indexB]
+    if (setsB !== undefined) nextSets[indexA] = setsB
+    else delete nextSets[indexA]
+    if (setsA !== undefined) nextSets[indexB] = setsA
+    else delete nextSets[indexB]
+    setExerciseSets(nextSets)
+
+    setDoubleLoadOverrides(prev => {
+      if (prev[indexA] === undefined && prev[indexB] === undefined) return prev
+      const next = { ...prev }
+      const valA = prev[indexA]
+      const valB = prev[indexB]
+      if (valB !== undefined) next[indexA] = valB
+      else delete next[indexA]
+      if (valA !== undefined) next[indexB] = valA
+      else delete next[indexB]
+      return next
+    })
+
+    setManualExpandedEx(prev => {
+      if (prev[indexA] === undefined && prev[indexB] === undefined) return prev
+      const next = { ...prev }
+      const expA = prev[indexA]
+      const expB = prev[indexB]
+      if (expB !== undefined) next[indexA] = expB
+      else delete next[indexA]
+      if (expA !== undefined) next[indexB] = expA
+      else delete next[indexB]
+      return next
+    })
+
+    setOpenNoteIndex(prev => {
+      if (prev === indexA) return indexB
+      if (prev === indexB) return indexA
+      return prev
+    })
+
+    persistProgress(nextSets, workoutTargetDate, selectedRoutine, workoutStartTime, activeWorkout?.id, newActiveExercises)
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      try { navigator.vibrate(10) } catch {}
+    }
   }
 
   const removeExerciseFromActive = (ei) => {
@@ -3930,6 +4012,33 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {isReorderingExercises ? (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_PRESS}
+                  onClick={() => setIsReorderingExercises(false)}
+                  style={{
+                    height: '28px',
+                    padding: '0 12px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--gold-border)',
+                    background: 'var(--gold)',
+                    color: '#000000',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    letterSpacing: '-0.01em',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Check size={13} strokeWidth={2.6} />
+                  <span>Listo</span>
+                </motion.button>
+              ) : (
+                <>
               <button
                 type="button"
                 onClick={() => setShowManualTimer(true)}
@@ -3980,6 +4089,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 <HelpCircle size={11} />
                 <span>RPE</span>
               </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -4091,8 +4202,47 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
           </div>
         </div>
 
+        {/* ── Reorder Mode Hint Banner (only while reordering) ── */}
+        <AnimatePresence initial={false}>
+          {isReorderingExercises && (
+            <motion.div
+              key="reorder-banner"
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={SPRING_APPLE_UI}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                padding: '9px 12px',
+                marginBottom: '6px',
+                borderRadius: '12px',
+                background: 'rgba(28, 28, 32, 0.72)',
+                backdropFilter: 'blur(16px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+              }}
+            >
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'var(--gray-300)',
+              }}>
+                <ArrowUpDown size={13} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                <span>Toca entre ejercicios para subir o bajar</span>
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* ── Exercise Cards List (Unified Liquid Glass Bento) ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: isReorderingExercises ? 0 : 12 }}>
           {(() => {
             let firstPendingEi = -1
             let firstPendingSi = -1
@@ -4106,7 +4256,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               }
             }
 
-            return todayEx.map((ex, ei) => {
+            return todayEx.flatMap((ex, ei) => {
               const sets = exerciseSets[ei] || []
               const cardio = isCardioEx(ex.exercise_id)
               const done = sets.filter(s => s.completed).length
@@ -4120,23 +4270,33 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
               const todayVolKg = !cardio ? Math.round(sets.filter(s => s.completed && !s.isWarmup).reduce((acc, s) => acc + toKg(s.weight, exUnit) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
               const lastVolKg = (!cardio && lastPerf?.sets?.length) ? Math.round(lastPerf.sets.reduce((acc, s) => acc + (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0) * volMult, 0)) : 0
               const volPct = lastVolKg > 0 && todayVolKg > 0 ? Math.round((todayVolKg / lastVolKg) * 100) : null
-              const isExpanded = manualExpandedEx[ei] !== undefined
-                ? manualExpandedEx[ei]
-                : (ei === firstPendingEi || (firstPendingEi === -1 && ei === 0))
+              const isExpanded = isReorderingExercises
+                ? false
+                : (manualExpandedEx[ei] !== undefined
+                  ? manualExpandedEx[ei]
+                  : (ei === firstPendingEi || (firstPendingEi === -1 && ei === 0)))
 
-              return (
-                <div key={ei} className={`exercise-block${allDone ? ' exercise-completed' : ''}`}>
+              const cardNode = (
+                <motion.div
+                  key={getExerciseRenderKey(ex, ei)}
+                  layout={isReorderingExercises ? 'position' : false}
+                  transition={SPRING_APPLE_UI}
+                  className={`exercise-block${allDone ? ' exercise-completed' : ''}${isReorderingExercises ? ' is-reordering' : ''}`}
+                >
                   {/* ── Flat Conquer-style Exercise Header (identical position open/closed) ── */}
                   <div
                     className="exercise-block-pad"
-                    onClick={() => setManualExpandedEx(() => {
-                      const next = {}
-                      todayEx.forEach((_, idx) => { next[idx] = false })
-                      next[ei] = !isExpanded
-                      return next
-                    })}
+                    onClick={() => {
+                      if (isReorderingExercises) return
+                      setManualExpandedEx(() => {
+                        const next = {}
+                        todayEx.forEach((_, idx) => { next[idx] = false })
+                        next[ei] = !isExpanded
+                        return next
+                      })
+                    }}
                     style={{
-                      cursor: 'pointer',
+                      cursor: isReorderingExercises ? 'default' : 'pointer',
                       userSelect: 'none',
                       paddingBottom: isExpanded ? '6px' : '12px',
                     }}
@@ -4154,18 +4314,19 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                           fontSize: '11px',
                           fontWeight: 600,
                           letterSpacing: '0.6px',
-                          color: 'var(--gray-500)',
+                          color: isReorderingExercises ? 'var(--gold)' : 'var(--gray-500)',
                           fontVariantNumeric: 'tabular-nums',
                         }}>
                           {String(ei + 1).padStart(2, '0')} / {String(todayEx.length).padStart(2, '0')}
                         </span>
-                        {!isExpanded && ei === firstPendingEi && (
+                        {!isExpanded && !isReorderingExercises && ei === firstPendingEi && (
                           <span className="exercise-running-badge">
                             <span className="exercise-running-dot" />
                             En ejecución
                           </span>
                         )}
                       </span>
+                      {!isReorderingExercises && (
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setExerciseOptionsIndex(ei) }}
@@ -4186,6 +4347,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                       >
                         <MoreHorizontal size={16} />
                       </button>
+                      )}
                     </div>
 
                     {/* Row 1: Exercise title + Unit/x2/Sets Completed + Chevron */}
@@ -4814,12 +4976,37 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               )
+
+              if (isReorderingExercises && ei < todayEx.length - 1) {
+                return [
+                  cardNode,
+                  <div
+                    key={`reorder-seam-${ei}`}
+                    className="exercise-reorder-seam"
+                  >
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.92 }}
+                      transition={SPRING_PRESS}
+                      onClick={() => swapExercisesInActive(ei, ei + 1)}
+                      className="exercise-reorder-pill"
+                      aria-label={`Intercambiar ejercicio ${ei + 1} con ${ei + 2}`}
+                      title="Intercambiar orden"
+                    >
+                      <ArrowUpDown size={13} strokeWidth={2.2} />
+                    </motion.button>
+                  </div>
+                ]
+              }
+
+              return [cardNode]
             })
           })()}
 
           {/* Botón para agregar nuevo ejercicio al final de la rutina */}
+          {!isReorderingExercises && (
           <button
             type="button"
             onClick={openAddExerciseModal}
@@ -4846,9 +5033,10 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
             <Plus size={15} />
             <span>Agregar ejercicio a la rutina</span>
           </button>
+          )}
         </div>
 
-        {/* Exercise Options Menu: Nota / Sustituir / Eliminar */}
+        {/* Exercise Options Menu: Nota / Reordenar / Sustituir / Eliminar */}
         {exerciseOptionsIndex !== null && (() => {
           const optEx = activeExercises[exerciseOptionsIndex]
           if (!optEx) return null
@@ -4868,6 +5056,20 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   <StickyNote size={17} />
                   <span>{getExerciseNote(optEx).trim() ? 'Editar nota' : 'Añadir nota'}</span>
                 </button>
+                {activeExercises.length > 1 && (
+                  <button
+                    type="button"
+                    className="exercise-menu-item"
+                    onClick={() => {
+                      setExerciseOptionsIndex(null)
+                      setOpenNoteIndex(null)
+                      setIsReorderingExercises(true)
+                    }}
+                  >
+                    <ArrowUpDown size={17} />
+                    <span>Reordenar ejercicios</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="exercise-menu-item"
@@ -5182,6 +5384,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                 ) : (
                   filteredAddExercises.map(ex => {
                     const lastPerf = getLastPerformanceForExercise(ex.id)
+                    const isInSession = activeExercises.some(ae => parseInt(ae.exercise_id) === parseInt(ex.id))
                     return (
                       <div
                         key={ex.id}
@@ -5207,9 +5410,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                             <span style={{ fontSize: 10, color: 'var(--gray-400)', background: 'var(--gray-900)', padding: '1px 6px', borderRadius: 4 }}>
                               {ex.muscle_group}
                             </span>
-                            {isElsewhereInSession && (
+                            {isInSession && (
                               <span style={{ fontSize: 10, color: 'var(--gold)', background: 'var(--gold-tint)', padding: '1px 6px', borderRadius: 4, fontWeight: 600 }}>
-                                En sesión · intercambiar orden
+                                En sesión
                               </span>
                             )}
                             {lastPerf ? (
