@@ -117,6 +117,16 @@
 html, body { min-height: 100vh; }
 html {
   -webkit-text-size-adjust: 100%;
+  background-color: var(--black);
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  background-color: #F2F2F7;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  background-color: #000000;
+  color-scheme: dark;
 }
 body {
   font-family: var(--font);
@@ -10759,7 +10769,11 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* iOS 26 Progressive Scroll-Edge Blur Top Bar (seamless with black-translucent status bar) */
+/* iOS 26 Progressive Scroll-Edge Blur Top Bar:
+   - At scroll y=0, keep background completely transparent so Safari 26 samples html/body
+     cleanly and activates native Liquid Glass top/bottom bars (never solid black fallback).
+   - When scrolled (.is-compact / .is-collapsed) or in standalone PWA, fade in a soft
+     progressive edge blur with zero hard divider line. */
 .nrc-top-bar,
 .app-header {
   position: -webkit-sticky !important;
@@ -10780,20 +10794,34 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   top: 0;
   left: 50%;
   width: 100vw;
-  bottom: -18px;
+  bottom: -14px;
   transform: translateX(-50%);
   z-index: -1;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.78) 0%,
-    rgba(0, 0, 0, 0.52) 62%,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.44) 62%,
     rgba(0, 0, 0, 0) 100%
   );
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+}
+
+.nrc-top-bar.is-compact::before,
+.app-header.is-collapsed::before {
+  opacity: 1;
+}
+
+@media (display-mode: standalone) {
+  .nrc-top-bar::before,
+  .app-header::before {
+    opacity: 1;
+  }
 }
 
 [data-theme="light"] .nrc-top-bar,
@@ -10807,8 +10835,8 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 [data-theme="light"] .app-header::before {
   background: linear-gradient(
     to bottom,
-    rgba(242, 242, 247, 0.84) 0%,
-    rgba(242, 242, 247, 0.58) 62%,
+    rgba(242, 242, 247, 0.80) 0%,
+    rgba(242, 242, 247, 0.50) 62%,
     rgba(242, 242, 247, 0) 100%
   );
 }

@@ -51,13 +51,6 @@ export default function RootLayout({ children }) {
               document.documentElement.style.backgroundColor=c;
               document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
               document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
-              ['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(function(m){
-                var meta=document.createElement('meta');
-                meta.name='theme-color';
-                if(m)meta.media=m;
-                meta.content=c;
-                document.head.appendChild(meta);
-              });
               var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
               if(s)s.setAttribute('content','black-translucent');
             }catch(e){document.documentElement.setAttribute('data-theme','light');}`,
