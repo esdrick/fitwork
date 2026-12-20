@@ -125,7 +125,58 @@ export default function ModalScrollLockManager() {
     // Initial check
     updateState()
 
+    // iOS Safari / standalone PWA fix: when returning to the app from background
+    // (or after keyboard dismissal), WebKit can leave position:fixed bottom bars
+    // composited at a stale viewport offset (floating in the middle of the screen).
+    // Re-sync modal scroll lock and gently force WebKit to recomposite fixed bars.
+    let resyncRaf1 = null
+    let resyncRaf2 = null
+    const resyncFixedViewport = () => {
+      updateState()
+      const fixedBars = document.querySelectorAll('.floating-nav-wrapper, .footer-actions, .global-workout-fab')
+      fixedBars.forEach((el) => {
+        el.style.transform = 'translate3d(0, 0.01px, 0)'
+      })
+      if (resyncRaf1) cancelAnimationFrame(resyncRaf1)
+      if (resyncRaf2) cancelAnimationFrame(resyncRaf2)
+      resyncRaf1 = requestAnimationFrame(() => {
+        resyncRaf2 = requestAnimationFrame(() => {
+          fixedBars.forEach((el) => {
+            el.style.transform = ''
+          })
+          // Nudge scroll position by 0 so iOS WebKit re-anchors fixed layers to live viewport bottom
+          if (!document.body.classList.contains('modal-open')) {
+            window.scrollTo(window.scrollX, window.scrollY)
+          }
+        })
+      })
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        resyncFixedViewport()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pageshow', resyncFixedViewport)
+    window.addEventListener('focus', resyncFixedViewport)
+    window.addEventListener('orientationchange', resyncFixedViewport)
+    const vv = window.visualViewport
+    if (vv) {
+      vv.addEventListener('resize', resyncFixedViewport)
+    }
+
     return () => {
+      if (resyncRaf1) cancelAnimationFrame(resyncRaf1)
+      if (resyncRaf2) cancelAnimationFrame(resyncRaf2)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pageshow', resyncFixedViewport)
+      window.removeEventListener('focus', resyncFixedViewport)
+      window.removeEventListener('orientationchange', resyncFixedViewport)
+      if (vv) {
+        vv.removeEventListener('resize', resyncFixedViewport)
+      }
       bodyObserver.disconnect()
       rootObserver.disconnect()
       if (isLocked) {

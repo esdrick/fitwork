@@ -359,14 +359,15 @@ function BottomNavBar({ currentTab, navigateTo }) {
   }
 
   return (
-    <motion.div
-      className="floating-nav-wrapper"
-      initial={{ y: 24, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 28, opacity: 0 }}
-      transition={SPRING_SHEET}
-    >
-      <nav className="floating-bottom-nav" aria-label="Navegación principal">
+    <div className="floating-nav-wrapper">
+      <motion.nav
+        className="floating-bottom-nav"
+        aria-label="Navegación principal"
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 28, opacity: 0 }}
+        transition={SPRING_SHEET}
+      >
         <div className="nav-content-row">
           {tabs.map(({ id, label, icon: Icon }) => {
             const isActive = currentTab === id || (id === 'nutrition' && currentTab === 'nutrition_plans')
@@ -394,8 +395,8 @@ function BottomNavBar({ currentTab, navigateTo }) {
             )
           })}
         </div>
-      </nav>
-    </motion.div>
+      </motion.nav>
+    </div>
   )
 }
 

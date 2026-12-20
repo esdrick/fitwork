@@ -16,7 +16,7 @@ export const metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'FitWork',
   },
   other: {
@@ -31,7 +31,6 @@ export const viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  interactiveWidget: 'resizes-content',
 }
 
 export default function RootLayout({ children }) {
@@ -60,7 +59,7 @@ export default function RootLayout({ children }) {
                 document.head.appendChild(meta);
               });
               var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-              if(s)s.setAttribute('content','default');
+              if(s)s.setAttribute('content','black-translucent');
             }catch(e){document.documentElement.setAttribute('data-theme','light');}`,
           }}
         />

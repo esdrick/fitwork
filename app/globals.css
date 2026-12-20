@@ -1906,6 +1906,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     justify-content: space-between;
     gap: 12px;
     box-sizing: border-box;
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
   [data-theme="light"] .footer-actions {
     background: var(--black);
@@ -2018,6 +2020,8 @@ body.modal-open {
   z-index: 500;
   pointer-events: none;
   padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 
 .floating-bottom-nav {
@@ -8161,19 +8165,10 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-optical-sizing: auto;
 }
 
-/* Clean solid sticky header matching iOS status bar color with zero blur seam */
+/* Sticky top bars — translucent scroll-edge blur is defined in the iOS 26 block below */
 .app-header,
 .nrc-top-bar {
   border-bottom: none !important;
-  background: var(--black) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-.app-header::before,
-.nrc-top-bar::before {
-  display: none !important;
-  content: none !important;
 }
 
 /* Liquid Glass Floating Bottom Tab Bar — Native iOS 26 Apple Fitness / Health scale */
@@ -9540,10 +9535,35 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .fitness-active-theme .active-session-topbar,
 [data-theme="light"] .fitness-active-theme .active-session-topbar {
-  background: #000000 !important;
+  background: transparent !important;
   border-bottom: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  isolation: isolate;
+}
+
+.fitness-active-theme .active-session-topbar::before,
+[data-theme="light"] .fitness-active-theme .active-session-topbar::before {
+  content: '' !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  bottom: -16px;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.80) 0%,
+    rgba(0, 0, 0, 0.54) 62%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
 }
 
 .fitness-active-theme .active-session-hero,
@@ -10739,23 +10759,76 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* Solid Sticky Top Bar (matches iOS status bar cleanly with zero blur seam) */
+/* iOS 26 Progressive Scroll-Edge Blur Top Bar (seamless with black-translucent status bar) */
 .nrc-top-bar,
 .app-header {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: 0 !important;
   padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
-  background: #000000 !important;
+  background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  isolation: isolate;
+}
+
+.nrc-top-bar::before,
+.app-header::before {
+  content: '' !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  bottom: -18px;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.52) 62%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
 }
 
 [data-theme="light"] .nrc-top-bar,
 [data-theme="light"] .app-header {
-  background: #F2F2F7 !important;
+  background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+[data-theme="light"] .nrc-top-bar::before,
+[data-theme="light"] .app-header::before {
+  background: linear-gradient(
+    to bottom,
+    rgba(242, 242, 247, 0.84) 0%,
+    rgba(242, 242, 247, 0.58) 62%,
+    rgba(242, 242, 247, 0) 100%
+  );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nrc-top-bar::before,
+  .app-header::before,
+  .fitness-active-theme .active-session-topbar::before {
+    background: #000000 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    bottom: 0 !important;
+  }
+
+  [data-theme="light"] .nrc-top-bar::before,
+  [data-theme="light"] .app-header::before {
+    background: #F2F2F7 !important;
+  }
 }
 
 .nrc-top-bar .nrc-sticky-title {
