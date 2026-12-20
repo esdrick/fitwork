@@ -643,7 +643,7 @@ export default function Wellness({ navigateTo }) {
 
         {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card iOS 26 ── */}
         <div className="wellness-eyebrow">Esta semana</div>
-        <div className="card wellness-week-card" style={{ marginBottom: 20 }}>
+        <div className="wellness-week-card" style={{ marginBottom: 20 }}>
           <div className="wellness-week-strip">
             {weekStrip.map(cell => (
               <button

@@ -11214,21 +11214,74 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-bottom: none !important;
 }
 
-/* Compact Esta semana calendar card (zero wasted bottom space) */
+/* Compact Esta semana calendar card (zero wasted bottom space, WebKit-safe flex row) */
 .wellness-week-card {
-  padding: 14px 12px 14px !important;
+  background: #1C1C1E;
+  border: none;
+  border-radius: 24px;
+  padding: 14px 10px 12px !important;
+  height: auto !important;
   min-height: 0 !important;
+  display: block !important;
+}
+
+[data-theme="light"] .wellness-week-card {
+  background: #FFFFFF;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05);
 }
 
 .wellness-week-card .wellness-week-strip {
-  padding-bottom: 0 !important;
-  margin-bottom: 0 !important;
-  border-bottom: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  width: 100%;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .wellness-week-card .wellness-week-cell {
-  padding: 4px 0 !important;
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto !important;
   min-height: 0 !important;
+  padding: 2px 0 !important;
+  gap: 6px !important;
+}
+
+.wellness-week-card .wellness-week-weekday {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+.wellness-week-card .wellness-week-cell.today .wellness-week-weekday {
+  color: var(--white);
+}
+
+.wellness-week-card .wellness-week-cell.today .wellness-week-daynum {
+  background: #FFFFFF;
+  color: #000000;
+  font-weight: 700;
+}
+
+[data-theme="light"] .wellness-week-card .wellness-week-cell.today .wellness-week-daynum {
+  background: #1C1C1E;
+  color: #FFFFFF;
+}
+
+.wellness-week-card .wellness-week-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--green);
+}
+
+.wellness-week-card .wellness-week-dot.empty {
+  background: transparent;
 }
 
 /* Bedtime / Wake-time Apple iOS pickers inside Bienestar BottomSheet */
@@ -11526,12 +11579,15 @@ body:not(.fitness-active-lock) .nrc-pill-btn:not(.secondary):not(.danger) {
 }
 
 /* Preserve Apple Fitness neon-lime primary CTA inside Active Workout focus mode */
-.fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger),
-.fitness-active-theme .btn-primary,
-.fitness-active-theme .nrc-pill-btn:not(.secondary),
-[data-theme="light"] .fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger),
-[data-theme="light"] .fitness-active-theme .btn-primary,
-[data-theme="light"] .fitness-active-theme .nrc-pill-btn:not(.secondary) {
+body .fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger):not(.btn-ghost):not(.btn-outline),
+body .fitness-active-theme .btn-primary,
+body .fitness-active-theme .nrc-pill-btn:not(.secondary):not(.danger),
+[data-theme="dark"] body .fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger):not(.btn-ghost):not(.btn-outline),
+[data-theme="dark"] body .fitness-active-theme .btn-primary,
+[data-theme="dark"] body .fitness-active-theme .nrc-pill-btn:not(.secondary):not(.danger),
+[data-theme="light"] body .fitness-active-theme .btn:not(.btn-secondary):not(.btn-danger):not(.btn-ghost):not(.btn-outline),
+[data-theme="light"] body .fitness-active-theme .btn-primary,
+[data-theme="light"] body .fitness-active-theme .nrc-pill-btn:not(.secondary):not(.danger) {
   background: var(--fitness-lime) !important;
   color: #000000 !important;
   border: none !important;
