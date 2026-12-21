@@ -10767,11 +10767,12 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* Native iOS Scrolled Navigation Bar (WhatsApp / iOS 26 style):
-   - At scroll y=0, keep header 100% transparent so iOS Safari / PWA samples the canvas cleanly.
-   - When scrolled (.is-compact / .is-collapsed), show a crisp full-bleed frosted glass bar
-     from top:0 to bottom:0 with a hairline bottom border (no overhanging gradient fog) so the
-     status bar, title, and action buttons stay 100% legible over scrolling content. */
+/* Native iOS 26 Liquid Glass Top Bar:
+   Keep .nrc-top-bar / .app-header completely transparent with NO full-width ::before layer
+   touching top:0, so iOS 26 Safari / standalone PWA never overrides its native Liquid Glass
+   blurred status bar into a solid bar (including when toggling dark <-> light).
+   Instead, style the avatar, action buttons, and scrolled title as floating Liquid Glass pills
+   so they stay 100% legible over any scrolling content. */
 .nrc-top-bar,
 .app-header,
 [data-theme="light"] .nrc-top-bar,
@@ -10783,43 +10784,71 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  isolation: isolate;
 }
 
-.nrc-top-bar::before,
-.app-header::before {
-  content: '' !important;
+.nrc-top-bar .nrc-avatar,
+.nrc-top-bar .nrc-icon-btn {
+  background: rgba(28, 28, 32, 0.72) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme="light"] .nrc-top-bar .nrc-avatar,
+[data-theme="light"] .nrc-top-bar .nrc-icon-btn {
+  background: rgba(255, 255, 255, 0.80) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+.nrc-top-bar .nrc-sticky-title {
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
   display: block !important;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  transform: translateX(-50%);
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 180ms ease;
-  background: rgba(12, 12, 14, 0.78);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
+  width: fit-content;
+  max-width: calc(100% - 120px);
+  height: 32px;
+  line-height: 30px;
+  padding: 0 14px;
+  text-align: center;
+  border-radius: 9999px;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(28, 28, 32, 0.76);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-[data-theme="light"] .nrc-top-bar::before,
-[data-theme="light"] .app-header::before {
-  background: rgba(242, 242, 247, 0.84);
-  border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
+[data-theme="light"] .nrc-top-bar .nrc-sticky-title {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
-.nrc-top-bar.is-compact::before,
-.app-header.is-collapsed::before {
+.nrc-top-bar.is-compact .nrc-sticky-title {
   opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .nrc-top-bar::before,
-  .app-header::before,
+  .nrc-top-bar .nrc-avatar,
+  .nrc-top-bar .nrc-icon-btn,
+  .nrc-top-bar .nrc-sticky-title {
+    background: #1C1C1E !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  [data-theme="light"] .nrc-top-bar .nrc-avatar,
+  [data-theme="light"] .nrc-top-bar .nrc-icon-btn,
+  [data-theme="light"] .nrc-top-bar .nrc-sticky-title {
+    background: #FFFFFF !important;
+  }
+
   .fitness-active-theme .active-session-topbar::before {
     background: #000000 !important;
     -webkit-backdrop-filter: none !important;
@@ -10828,15 +10857,6 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
     mask-image: none !important;
     bottom: 0 !important;
   }
-
-  [data-theme="light"] .nrc-top-bar::before,
-  [data-theme="light"] .app-header::before {
-    background: #F2F2F7 !important;
-  }
-}
-
-.nrc-top-bar .nrc-sticky-title {
-  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
 }
 
 /* iOS 26 Status / Success Banner (borderless notification card) */
