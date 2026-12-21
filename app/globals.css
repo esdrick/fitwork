@@ -10767,9 +10767,11 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* Native iOS Transparent Top Bar:
-   Keep header background and backdrop-filter completely clear so iOS Safari / standalone PWA
-   renders its own native blurred translucent status bar without any custom fog overlay. */
+/* Native iOS Scrolled Navigation Bar (WhatsApp / iOS 26 style):
+   - At scroll y=0, keep header 100% transparent so iOS Safari / PWA samples the canvas cleanly.
+   - When scrolled (.is-compact / .is-collapsed), show a crisp full-bleed frosted glass bar
+     from top:0 to bottom:0 with a hairline bottom border (no overhanging gradient fog) so the
+     status bar, title, and action buttons stay 100% legible over scrolling content. */
 .nrc-top-bar,
 .app-header,
 [data-theme="light"] .nrc-top-bar,
@@ -10781,9 +10783,43 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  isolation: isolate;
+}
+
+.nrc-top-bar::before,
+.app-header::before {
+  content: '' !important;
+  display: block !important;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  background: rgba(12, 12, 14, 0.78);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="light"] .nrc-top-bar::before,
+[data-theme="light"] .app-header::before {
+  background: rgba(242, 242, 247, 0.84);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
+}
+
+.nrc-top-bar.is-compact::before,
+.app-header.is-collapsed::before {
+  opacity: 1;
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .nrc-top-bar::before,
+  .app-header::before,
   .fitness-active-theme .active-session-topbar::before {
     background: #000000 !important;
     -webkit-backdrop-filter: none !important;
@@ -10791,6 +10827,11 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
     -webkit-mask-image: none !important;
     mask-image: none !important;
     bottom: 0 !important;
+  }
+
+  [data-theme="light"] .nrc-top-bar::before,
+  [data-theme="light"] .app-header::before {
+    background: #F2F2F7 !important;
   }
 }
 
