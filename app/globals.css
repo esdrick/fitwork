@@ -8417,9 +8417,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 @media (prefers-reduced-transparency: reduce) {
   .floating-bottom-nav,
   .health-category-pill,
-  .bottom-sheet-content,
-  .app-header::before,
-  .nrc-top-bar::before {
+  .bottom-sheet-content {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
@@ -10769,13 +10767,13 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* iOS 26 Progressive Scroll-Edge Blur Top Bar:
-   - At scroll y=0, keep background completely transparent so Safari 26 samples html/body
-     cleanly and activates native Liquid Glass top/bottom bars (never solid black fallback).
-   - When scrolled (.is-compact / .is-collapsed) or in standalone PWA, fade in a soft
-     progressive edge blur with zero hard divider line. */
+/* Native iOS Transparent Top Bar:
+   Keep header background and backdrop-filter completely clear so iOS Safari / standalone PWA
+   renders its own native blurred translucent status bar without any custom fog overlay. */
 .nrc-top-bar,
-.app-header {
+.app-header,
+[data-theme="light"] .nrc-top-bar,
+[data-theme="light"] .app-header {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: 0 !important;
@@ -10783,67 +10781,9 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   background: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  isolation: isolate;
-}
-
-.nrc-top-bar::before,
-.app-header::before {
-  content: '' !important;
-  display: block !important;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 100vw;
-  bottom: -14px;
-  transform: translateX(-50%);
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms ease;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.72) 0%,
-    rgba(0, 0, 0, 0.44) 62%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
-}
-
-.nrc-top-bar.is-compact::before,
-.app-header.is-collapsed::before {
-  opacity: 1;
-}
-
-@media (display-mode: standalone) {
-  .nrc-top-bar::before,
-  .app-header::before {
-    opacity: 1;
-  }
-}
-
-[data-theme="light"] .nrc-top-bar,
-[data-theme="light"] .app-header {
-  background: transparent !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-[data-theme="light"] .nrc-top-bar::before,
-[data-theme="light"] .app-header::before {
-  background: linear-gradient(
-    to bottom,
-    rgba(242, 242, 247, 0.80) 0%,
-    rgba(242, 242, 247, 0.50) 62%,
-    rgba(242, 242, 247, 0) 100%
-  );
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .nrc-top-bar::before,
-  .app-header::before,
   .fitness-active-theme .active-session-topbar::before {
     background: #000000 !important;
     -webkit-backdrop-filter: none !important;
@@ -10851,11 +10791,6 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
     -webkit-mask-image: none !important;
     mask-image: none !important;
     bottom: 0 !important;
-  }
-
-  [data-theme="light"] .nrc-top-bar::before,
-  [data-theme="light"] .app-header::before {
-    background: #F2F2F7 !important;
   }
 }
 

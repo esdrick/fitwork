@@ -20,7 +20,6 @@ export const metadata = {
     title: 'FitWork',
   },
   other: {
-    'apple-mobile-web-app-capable': 'yes',
     'mobile-web-app-capable': 'yes',
   },
 }
@@ -51,8 +50,6 @@ export default function RootLayout({ children }) {
               document.documentElement.style.backgroundColor=c;
               document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
               document.querySelectorAll('meta[name="theme-color"]').forEach(function(el){el.remove()});
-              var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-              if(s)s.setAttribute('content','black-translucent');
             }catch(e){document.documentElement.setAttribute('data-theme','light');}`,
           }}
         />

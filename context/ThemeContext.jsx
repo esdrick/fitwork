@@ -27,21 +27,13 @@ function applyThemeMeta(themeName) {
 
   setThemeColorMeta()
 
-  // Set color-scheme and solid root backgrounds so iOS 26 Safari Liquid Glass
+  // Set color-scheme and solid root backgrounds so iOS Safari / standalone PWA
   // samples the exact light/dark canvas and adapts status-bar text contrast automatically.
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
   document.documentElement.style.backgroundColor = color
   if (document.body) {
     document.body.style.backgroundColor = color
   }
-
-  let metaStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-  if (!metaStatus) {
-    metaStatus = document.createElement('meta')
-    metaStatus.name = 'apple-mobile-web-app-status-bar-style'
-    document.head.appendChild(metaStatus)
-  }
-  metaStatus.setAttribute('content', 'black-translucent')
 }
 
 export function ThemeProvider({ children }) {
