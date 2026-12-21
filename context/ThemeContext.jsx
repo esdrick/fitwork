@@ -7,12 +7,24 @@ const ThemeContext = createContext()
 // Exact background hex matching globals.css --black and --header-bg
 const THEME_COLORS = { light: '#F2F2F7', dark: '#000000' }
 
-export function setThemeColorMeta() {
-  if (typeof document === 'undefined') return
-  // On iOS 26+ Safari, injecting <meta name="theme-color"> overrides native Liquid Glass
-  // edge sampling and can lock top/bottom browser chrome into a solid bar. Keep theme-color
-  // absent so Safari natively blurs and adapts to html/body backgroundColor + colorScheme.
+let lastAppliedMetaColor = null
+
+export function setThemeColorMeta(color) {
+  if (typeof document === 'undefined' || !color) return
+  if (lastAppliedMetaColor === color) return
+  lastAppliedMetaColor = color
+
+  // Remove and recreate theme-color meta tags so iOS Safari / standalone PWA
+  // immediately repaints the status bar to match the solid header in light & dark modes.
   document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove())
+
+  ;['', '(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].forEach(media => {
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    if (media) meta.media = media
+    meta.content = color
+    document.head.appendChild(meta)
+  })
 }
 
 export function getBaseThemeColor(themeName) {
@@ -25,10 +37,9 @@ function applyThemeMeta(themeName) {
   const isDark = themeName === 'dark'
   const color = getBaseThemeColor(themeName)
 
-  setThemeColorMeta()
+  lastAppliedMetaColor = null
+  setThemeColorMeta(color)
 
-  // Set color-scheme and solid root backgrounds so iOS Safari / standalone PWA
-  // samples the exact light/dark canvas and adapts status-bar text contrast automatically.
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
   document.documentElement.style.backgroundColor = color
   if (document.body) {
