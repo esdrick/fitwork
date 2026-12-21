@@ -27,7 +27,7 @@ import PullToRefresh from '@/components/PullToRefresh'
 import BottomSheet from '@/components/BottomSheet'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
+import { updateHealthBarMetrics } from '@/components/HealthCategoryBar'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import { workoutService } from '@/services/workouts'
 
@@ -942,29 +942,12 @@ export default function Nutrition({ navigateTo, initialTab }) {
     ? `${Number(user.weight_kg).toFixed(1)} kg`
     : (weightHistory[0]?.weight_kg ? `${Number(weightHistory[0].weight_kg).toFixed(1)} kg` : '— kg')
 
+  useEffect(() => {
+    updateHealthBarMetrics({ consumedCalories: consumedStats.calories })
+  }, [consumedStats.calories])
+
   return (
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
-      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
-          <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-            {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-          </button>
-          <span className="nrc-sticky-title">Nutrición</span>
-          <div className="nrc-top-bar-actions">
-            <HeaderSyncIndicator />
-            <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-              {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
-            </button>
-          </div>
-        </div>
-
-        <HealthCategoryBar
-          activeId="nutrition"
-          consumedCalories={consumedStats.calories}
-          onSelect={(targetPage) => {
-            if (targetPage !== 'nutrition') navigateTo(targetPage)
-          }}
-        />
-
         <div className="nrc-large-title-block">
           <div className="nrc-large-title-row">
             <div>
@@ -1044,7 +1027,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="dash-section">
                   <div className="card-title" style={{ marginBottom: 16 }}>
-                    <Flame size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <Flame size={18} style={{ color: 'var(--health-orange)', flexShrink: 0 }} />
                     <span>Calorías por semana</span>
                   </div>
                   {nutritionTrends.length < 2 ? (
@@ -1064,7 +1047,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                                 const goal = w.calories_goal ? Number(w.calories_goal) : null
                                 const pct = cal ? (cal / maxCal) * 100 : 0
                                 const withinGoal = goal && cal ? Math.abs(cal - goal) / goal <= 0.1 : null
-                                const barColor = withinGoal === null ? (cal ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                                const barColor = withinGoal === null ? (cal ? 'var(--health-orange)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
                                 return (
                                   <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
                                     <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
@@ -1088,7 +1071,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                               const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
                               return (
                                 <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
-                                  <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                                  <div style={{ fontSize: 10, color: isLast ? 'var(--white)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
                                     {weekLabel}
                                   </div>
                                 </div>
@@ -1107,7 +1090,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
 
                 <div className="dash-section">
                   <div className="card-title" style={{ marginBottom: 16 }}>
-                    <Zap size={18} style={{ color: 'var(--gold)', flexShrink: 0 }} />
+                    <Zap size={18} style={{ color: 'var(--health-green)', flexShrink: 0 }} />
                     <span>Proteína por semana</span>
                   </div>
                   {nutritionTrends.length < 2 ? (
@@ -1126,7 +1109,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                               const goal = w.protein_goal ? Number(w.protein_goal) : null
                               const pct = prot ? (prot / maxProt) * 100 : 0
                               const withinGoal = goal && prot ? prot >= goal * 0.9 : null
-                              const barColor = withinGoal === null ? (prot ? 'var(--gold)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
+                              const barColor = withinGoal === null ? (prot ? 'var(--health-green)' : 'var(--gray-800)') : withinGoal ? 'var(--green)' : 'var(--red)'
                               return (
                                 <div key={w.week_start} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end', minWidth: 22 }}>
                                   <span style={{ fontSize: 10, color: 'var(--gray-400)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
@@ -1150,7 +1133,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                             const weekLabel = new Date(w.week_start + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })
                             return (
                               <div key={w.week_start} style={{ flex: 1, textAlign: 'center', minWidth: 22 }}>
-                                <div style={{ fontSize: 10, color: isLast ? 'var(--gold)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
+                                <div style={{ fontSize: 10, color: isLast ? 'var(--white)' : 'var(--gray-400)', fontWeight: isLast ? 600 : 400 }}>
                                   {weekLabel}
                                 </div>
                               </div>
@@ -1260,7 +1243,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
 
                   {plans.length === 0 ? (
                     <div className="dash-section no-border" style={{ textAlign: 'center', padding: '36px 20px' }}>
-                      <Utensils size={36} style={{ color: 'var(--gold)', margin: '0 auto 14px', opacity: 0.85 }} />
+                      <Utensils size={36} style={{ color: 'var(--gray-400)', margin: '0 auto 14px', opacity: 0.85 }} />
                       <h3 style={{ color: 'var(--white)', marginBottom: '8px' }}>
                         No tienes planes de alimentación guardados
                       </h3>
@@ -1424,7 +1407,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                     <div className="nutrition-glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     <div style={{
                       padding: '4px 0 4px 10px',
-                      borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gold)',
+                      borderLeft: workoutSyncData.trained ? '2px solid var(--green)' : '2px solid var(--gray-500)',
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '200px', flexWrap: 'wrap' }}>
@@ -1452,8 +1435,8 @@ export default function Nutrition({ navigateTo, initialTab }) {
                             className="quick-pill"
                             style={{
                               padding: '4px 10px', fontSize: '11px',
-                              background: dynamicSyncEnabled ? 'var(--gold)' : 'var(--surface-subtle)',
-                              color: dynamicSyncEnabled ? 'var(--btn-text)' : 'var(--gray-300)',
+                              background: dynamicSyncEnabled ? 'var(--white)' : 'var(--surface-subtle)',
+                              color: dynamicSyncEnabled ? 'var(--black)' : 'var(--gray-300)',
                               fontWeight: 700
                             }}
                           >
@@ -1464,7 +1447,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                             type="button"
                             onClick={() => navigateTo('coach')}
                             style={{
-                              background: 'none', border: 'none', color: 'var(--gold)',
+                              background: 'none', border: 'none', color: 'var(--white)',
                               fontSize: '11.5px', fontWeight: 700, cursor: 'pointer',
                               display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0
                             }}
@@ -1783,7 +1766,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                 autoFocus
               />
               {searchingUSDA && (
-                <Loader2 style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gold)', width: '16px', height: '16px' }} className="animate-spin" />
+                <Loader2 style={{ position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--gray-400)', width: '16px', height: '16px' }} className="animate-spin" />
               )}
             </div>
 
@@ -1878,7 +1861,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--separator)' }}>
                   <span style={{ fontSize: '13px', color: 'var(--gray-400)', fontWeight: 500 }}>Total</span>
-                  <span style={{ fontSize: '15px', color: 'var(--gold)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: '15px', color: 'var(--white)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                     {Math.round(selectedFoods.reduce((s, f) => s + f.calories, 0))} kcal
                   </span>
                 </div>
@@ -2009,7 +1992,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
             <div style={{ display: 'flex', flexDirection: 'column', marginBottom: '20px' }}>
               {MEAL_TYPES.map(type => (
                 <div key={type.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
-                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                  <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     {type.name}
                   </span>
                   <p style={{ fontSize: '14px', color: 'var(--white)', marginTop: '4px', lineHeight: 1.4 }}>
@@ -2120,7 +2103,7 @@ export default function Nutrition({ navigateTo, initialTab }) {
                   return (
                     <div key={idx} style={{ padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: 'var(--gray-400)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                           {categoryLabel}
                         </span>
                         {m.calories != null && (
@@ -2267,7 +2250,7 @@ function USDAFoodItem({ food, onImport, onSelect }) {
             {Math.round(food.calories_per_100g)} kcal/100g · P:{Math.round(food.protein_per_100g)}g C:{Math.round(food.carbs_per_100g)}g G:{Math.round(food.fat_per_100g)}g
           </p>
         </div>
-        <span style={{ fontSize: '11px', background: 'rgba(var(--gold-rgb), 0.1)', color: 'var(--gold)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <span style={{ fontSize: '11px', background: 'var(--surface-subtle)', color: 'var(--gray-300)', padding: '2px 8px', borderRadius: '10px', alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Globe className="w-3 h-3" /> USDA
         </span>
       </div>

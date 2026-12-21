@@ -11,7 +11,7 @@ import { cacheGet, cacheSet } from '@/services/dataCache'
 import PullToRefresh from '@/components/PullToRefresh'
 import WeeklySummaryCard from '@/components/WeeklySummaryCard'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
+import { updateHealthBarMetrics } from '@/components/HealthCategoryBar'
 import {
   computeHealthTrends,
   HealthWeeklyAvgBarCard,
@@ -352,31 +352,15 @@ export default function WeeklySummary({
       ? previousPage
       : 'dashboard'
 
+  useEffect(() => {
+    updateHealthBarMetrics({
+      workoutsThisWeek: weekWorkouts?.length || 0,
+      consistencyScore: summary?.score || 0,
+    })
+  }, [weekWorkouts?.length, summary?.score])
+
   return (
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
-      <div
-        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-      >
-        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-        </button>
-        <span className="nrc-sticky-title">Resumen semanal</span>
-        <div className="nrc-top-bar-actions">
-          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
-          </button>
-        </div>
-      </div>
-
-      <HealthCategoryBar
-        activeId="weekly_summary"
-        workoutsThisWeek={weekWorkouts?.length || 0}
-        consistencyScore={summary?.score || 0}
-        onSelect={(targetPage) => {
-          if (targetPage !== 'weekly_summary') navigateTo(targetPage)
-        }}
-      />
-
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>

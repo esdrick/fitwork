@@ -12,7 +12,6 @@ import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import BottomSheet from '@/components/BottomSheet'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
 import RoutineDetailSheet from '@/components/RoutineDetailSheet'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
 import { cacheSet, cacheGet } from '@/services/dataCache'
@@ -924,24 +923,6 @@ export default function Routines({ navigateTo, onFormViewChange }) {
     >
       {view === 'list' ? (
         <>
-          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
-            <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-              {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-            </button>
-            <span className="nrc-sticky-title">Rutinas</span>
-            <div className="nrc-top-bar-actions">
-              <HeaderSyncIndicator />
-              <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-                {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
-              </button>
-            </div>
-          </div>
-          <HealthCategoryBar
-            activeId="routines"
-            onSelect={(targetPage) => {
-              if (targetPage !== 'routines') navigateTo(targetPage)
-            }}
-          />
           <div className="nrc-large-title-block">
             <div className="nrc-large-title-row">
               <div>

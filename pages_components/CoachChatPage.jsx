@@ -32,7 +32,7 @@ const ACTION_CONFIG = {
   },
   routine_updated: {
     icon: CheckCircle, label: 'Rutina actualizada', target: 'routines', cta: 'Ver',
-    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    color: 'var(--white)', tint: 'var(--surface-subtle)', border: 'var(--card-border)',
     subtitle: (a) => a.summary ? `${a.name} · ${a.summary}` : `${a.name} · ${a.day} · ${a.exercise_count} ejercicios`,
   },
   workout_logged: {
@@ -42,12 +42,12 @@ const ACTION_CONFIG = {
   },
   workout_updated: {
     icon: Dumbbell, label: 'Entrenamiento actualizado', target: 'workouts', cta: 'Ver',
-    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    color: 'var(--white)', tint: 'var(--surface-subtle)', border: 'var(--card-border)',
     subtitle: (a) => a.summary || 'Cambios guardados en tu sesión',
   },
   nutrition_plan_created: {
     icon: CheckCircle, label: 'Plan de alimentación creado', target: 'nutrition', cta: 'Ver en Nutrición',
-    color: 'var(--gold)', tint: 'var(--gold-tint)', border: 'var(--gold-border)',
+    color: 'var(--green)', tint: 'rgba(48, 209, 88, 0.1)', border: 'rgba(48, 209, 88, 0.3)',
     subtitle: (a) => a.name,
   },
   extra_workout_logged: {
@@ -198,7 +198,7 @@ function renderMarkdown(text) {
     if (numberedMatch) {
       elements.push(
         <div key={key++} style={{ display: 'flex', gap: '6px', alignItems: 'baseline', marginBottom: '2px' }}>
-          <span style={{ color: 'var(--gold)', flexShrink: 0, fontSize: '12px', fontWeight: 600 }}>{numberedMatch[1]}.</span>
+          <span style={{ color: 'var(--gray-400)', flexShrink: 0, fontSize: '12px', fontWeight: 600 }}>{numberedMatch[1]}.</span>
           <span>{inlineMarkdown(numberedMatch[2])}</span>
         </div>
       )
@@ -210,7 +210,7 @@ function renderMarkdown(text) {
     if (listMatch) {
       elements.push(
         <div key={key++} style={{ display: 'flex', gap: '6px', alignItems: 'baseline', marginBottom: '2px' }}>
-          <span style={{ color: 'var(--gold)', flexShrink: 0, fontSize: '10px' }}>▸</span>
+          <span style={{ color: 'var(--gray-400)', flexShrink: 0, fontSize: '10px' }}>▸</span>
           <span>{inlineMarkdown(listMatch[1])}</span>
         </div>
       )
@@ -264,7 +264,7 @@ function MessageBubble({ msg }) {
   return (
     <div className="coach-row">
       <div className="coach-row-avatar">
-        <Bot size={13} color="var(--gold)" />
+        <Bot size={13} color="var(--white)" />
       </div>
       <div className="coach-col">
         <div className={`coach-bubble bot${isError ? ' error' : ''}`}>
@@ -785,8 +785,8 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         .coach-icon-btn:active { transform: scale(0.91); }
         .coach-avatar {
           width: 38px; height: 38px; border-radius: 50%;
-          background: var(--gold-tint);
-          border: none;
+          background: var(--surface-subtle);
+          border: 1px solid var(--card-border);
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0;
         }
@@ -826,8 +826,8 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         .coach-row.user { justify-content: flex-end; }
         .coach-row-avatar {
           width: 28px; height: 28px; border-radius: 50%;
-          background: var(--gold-tint);
-          border: none;
+          background: var(--surface-subtle);
+          border: 1px solid var(--card-border);
           display: flex; align-items: center; justify-content: center;
           flex-shrink: 0; margin-bottom: 2px;
         }
@@ -851,14 +851,14 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           color: var(--red);
         }
         .coach-bubble.user {
-          background: var(--gold); color: var(--btn-text);
+          background: var(--white); color: var(--black);
           border-radius: 22px 22px 6px 22px;
           max-width: 82%;
           font-weight: 500;
         }
         .coach-caret {
           display: inline-block; width: 2px; height: 14px;
-          background: var(--gold); margin-left: 2px; vertical-align: middle;
+          background: var(--white); margin-left: 2px; vertical-align: middle;
           animation: coachBlink 0.9s steps(1) infinite;
         }
         .coach-copy-row { margin-top: 4px; }
@@ -899,7 +899,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           background: #FFFFFF;
           box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.06);
         }
-        .coach-chip svg { flex-shrink: 0; color: var(--gold); }
+        .coach-chip svg { flex-shrink: 0; color: var(--gray-400); }
         .coach-chip:active { transform: scale(0.96); }
 
         /* ── Action cards (iOS 26 borderless) ── */
@@ -922,8 +922,8 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         }
         .coach-action-cta {
           display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-          background: var(--gold-tint); border: none; border-radius: 999px;
-          color: var(--gold);
+          background: var(--surface-subtle); border: none; border-radius: 999px;
+          color: var(--white);
           font-size: 12px; font-weight: 600; cursor: pointer;
           padding: 6px 12px; touch-action: manipulation;
           transition: transform 130ms ease, opacity 150ms ease;
@@ -992,8 +992,8 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.06);
         }
         .coach-composer-pill.focused {
-          border-color: rgba(var(--gold-rgb), 0.45);
-          box-shadow: 0 0 0 3px var(--gold-tint);
+          border-color: var(--card-border-hover);
+          box-shadow: 0 0 0 3px var(--surface-subtle);
         }
         .coach-textarea {
           flex: 1; background: transparent; border: none;
@@ -1010,7 +1010,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease;
           margin-bottom: 2px;
         }
-        .coach-send-btn.ready { background: var(--gold); color: var(--btn-text); }
+        .coach-send-btn.ready { background: var(--white); color: var(--black); }
         .coach-send-btn.idle { background: #1C1C1E; color: var(--gray-500); cursor: not-allowed; }
         [data-theme="light"] .coach-send-btn.idle { background: #E5E5EA; color: #8E8E93; }
         .coach-send-btn:active { transform: scale(0.92); }
@@ -1044,7 +1044,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           margin: 4px 16px 8px; width: calc(100% - 32px);
           display: flex; align-items: center; justify-content: center; gap: 8px;
           height: 44px; padding: 0 16px; border-radius: 999px;
-          border: none; background: var(--gold); color: var(--btn-text);
+          border: none; background: var(--white); color: var(--black);
           font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer;
           touch-action: manipulation;
           transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1066,13 +1066,13 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
         }
         [data-theme="light"] .coach-drawer-item { background: #FFFFFF; }
         .coach-drawer-item:active { transform: scale(0.98); }
-        .coach-drawer-item.active { background: var(--gold-tint); }
+        .coach-drawer-item.active { background: var(--surface-hover); }
         .coach-drawer-item-body { min-width: 0; flex: 1; }
         .coach-drawer-item-title {
           font-size: 14px; font-weight: 600; color: var(--white);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .coach-drawer-item.active .coach-drawer-item-title { color: var(--gold); }
+        .coach-drawer-item.active .coach-drawer-item-title { color: var(--white); }
         .coach-drawer-item-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
         .coach-drawer-delete {
           display: flex; align-items: center; justify-content: center;
@@ -1110,7 +1110,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
           </button>
 
           <div className="coach-avatar">
-            <Bot size={18} color="var(--gold)" />
+            <Bot size={18} color="var(--white)" />
           </div>
 
           <div className="coach-header-info">
@@ -1174,7 +1174,7 @@ export default function CoachChatPage({ navigateTo, previousPage = 'dashboard', 
             {insightLoading && (
               <div className="coach-row">
                 <div className="coach-row-avatar">
-                  <Bot size={13} color="var(--gold)" />
+                  <Bot size={13} color="var(--white)" />
                 </div>
                 <div className="coach-bubble bot">
                   <div className="coach-typing"><span /><span /><span /></div>

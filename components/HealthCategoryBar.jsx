@@ -1,12 +1,35 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { Flame, BarChart3, Dumbbell } from 'lucide-react'
-import { SPRING_PRESS } from '@/lib/motion'
+import { Flame, BarChart3, Dumbbell, TrendingUp } from 'lucide-react'
 import { useHaptic } from '@/hooks/useHaptic'
 
 const HEALTH_BAR_CACHE_KEY = 'fitwork_health_bar_metrics_v1'
+const HEALTH_BAR_EVENT = 'fitwork:health-bar-metrics'
+
+export const HEALTH_CATEGORY_ORDER = [
+  'dashboard',
+  'workouts',
+  'wellness',
+  'nutrition',
+  'strength',
+  'weekly_summary',
+  'exercises',
+]
+
+export function updateHealthBarMetrics(patch) {
+  if (typeof window === 'undefined' || !patch || typeof patch !== 'object') return
+  const clean = {}
+  if (typeof patch.workoutsThisWeek === 'number' && patch.workoutsThisWeek >= 0) clean.workoutsThisWeek = patch.workoutsThisWeek
+  if (typeof patch.weeklyTarget === 'number' && patch.weeklyTarget > 0) clean.weeklyTarget = patch.weeklyTarget
+  if (typeof patch.recoveryScore === 'number') clean.recoveryScore = patch.recoveryScore
+  if (typeof patch.consumedCalories === 'number' && patch.consumedCalories >= 0) clean.consumedCalories = patch.consumedCalories
+  if (typeof patch.consistencyScore === 'number' && patch.consistencyScore >= 0) clean.consistencyScore = patch.consistencyScore
+  if (Object.keys(clean).length === 0) return
+  writeCachedBarMetrics(clean)
+  window.dispatchEvent(new CustomEvent(HEALTH_BAR_EVENT, { detail: clean }))
+}
 
 function readCachedBarMetrics() {
   if (typeof window === 'undefined') return {}
@@ -154,8 +177,22 @@ export default function HealthCategoryBar({
 }) {
   const { vibrateTap } = useHaptic()
   const [cached, setCached] = useState(() => readCachedBarMetrics())
+  const scrollRef = useRef(null)
+  const pillRefs = useRef({})
 
-  // Persist any real values provided by the current screen so all other screens stay in sync
+  // Listen to live metric updates emitted by any active screen
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handleMetricsUpdate = (e) => {
+      if (e?.detail && typeof e.detail === 'object') {
+        setCached(prev => ({ ...prev, ...e.detail }))
+      }
+    }
+    window.addEventListener(HEALTH_BAR_EVENT, handleMetricsUpdate)
+    return () => window.removeEventListener(HEALTH_BAR_EVENT, handleMetricsUpdate)
+  }, [])
+
+  // Persist any real values provided via props so all screens stay in sync
   useEffect(() => {
     const patch = {}
     if (typeof workoutsThisWeek === 'number' && workoutsThisWeek >= 0) patch.workoutsThisWeek = workoutsThisWeek
@@ -168,6 +205,27 @@ export default function HealthCategoryBar({
       setCached(prev => ({ ...prev, ...patch }))
     }
   }, [workoutsThisWeek, weeklyTarget, recoveryScore, consumedCalories, consistencyScore])
+
+  // Keep the active pill comfortably visible without ever resetting scroll to 0
+  useEffect(() => {
+    const container = scrollRef.current
+    const activeEl = pillRefs.current[activeId]
+    if (!container || !activeEl) return
+    const cRect = container.getBoundingClientRect()
+    const elRect = activeEl.getBoundingClientRect()
+    const margin = 20
+    if (elRect.left < cRect.left + margin) {
+      container.scrollBy({
+        left: elRect.left - cRect.left - margin,
+        behavior: 'smooth',
+      })
+    } else if (elRect.right > cRect.right - margin) {
+      container.scrollBy({
+        left: elRect.right - cRect.right + margin,
+        behavior: 'smooth',
+      })
+    }
+  }, [activeId])
 
   const effectiveWorkouts = typeof workoutsThisWeek === 'number' ? workoutsThisWeek : (cached.workoutsThisWeek ?? 0)
   const effectiveTarget = typeof weeklyTarget === 'number' ? weeklyTarget : (cached.weeklyTarget ?? 4)
@@ -212,6 +270,16 @@ export default function HealthCategoryBar({
       ),
     },
     {
+      id: 'strength',
+      label: 'Fuerza',
+      value: 'Pesos & PR',
+      renderIcon: () => (
+        <span className="health-category-pill-icon" style={{ background: 'var(--gold-tint)' }}>
+          <TrendingUp size={16} color="var(--gold)" strokeWidth={2.2} />
+        </span>
+      ),
+    },
+    {
       id: 'weekly_summary',
       label: 'Tendencias',
       value: effectiveConsistency > 0 ? `${effectiveConsistency}%` : 'Semana',
@@ -235,18 +303,21 @@ export default function HealthCategoryBar({
 
   return (
     <div className="health-category-bar-wrap" role="navigation" aria-label="Categorías de salud">
-      <div className="health-category-scroll">
+      <div className="health-category-scroll" ref={scrollRef}>
         {items.map((item) => {
           const isActive = activeId === item.id
           return (
             <motion.button
               key={item.id}
+              ref={(el) => {
+                if (el) pillRefs.current[item.id] = el
+              }}
               type="button"
               onClick={() => handlePress(item.id)}
               aria-label={item.ariaLabel || `${item.label}: ${item.value}`}
               aria-current={isActive ? 'page' : undefined}
               className={`health-category-pill${item.iconOnly ? ' is-icon-only' : ''}${isActive ? ' is-active' : ''}`}
-              whileTap={{ scale: 1.07, zIndex: 5 }}
+              whileTap={{ scale: 0.96, zIndex: 5 }}
               transition={{ type: 'spring', stiffness: 520, damping: 28, mass: 0.7 }}
             >
               {item.renderIcon()}

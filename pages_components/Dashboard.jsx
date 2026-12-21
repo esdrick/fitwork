@@ -43,12 +43,13 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useTheme } from '@/context/ThemeContext'
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
+import { updateHealthBarMetrics } from '@/components/HealthCategoryBar'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HealthActivityRings from '@/components/HealthActivityRings'
 import HealthSummaryCard from '@/components/HealthSummaryCard'
 import HealthAlertBanner from '@/components/HealthAlertBanner'
 import HealthMetricCard from '@/components/HealthMetricCard'
+import WorkoutHeatmapCard from '@/components/WorkoutHeatmapCard'
 import {
   computeHealthTrends,
   HealthWeeklyAvgBarCard,
@@ -70,7 +71,7 @@ import { assignRoutineCovers, DEFAULT_COVER } from '@/utils/routineCovers'
 
 const DAY_ABBR = { monday: 'L', tuesday: 'M', wednesday: 'X', thursday: 'J', friday: 'V', saturday: 'S', sunday: 'D' }
 
-function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--gold)', children }) {
+function ScoreRing({ value = 0, size = 56, strokeWidth = 5, color = 'var(--white)', children }) {
   const safeVal = Math.max(0, Math.min(100, Number(value) || 0))
   const r = (size - strokeWidth * 2) / 2
   const circ = 2 * Math.PI * r
@@ -487,7 +488,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
     : recoveryScore >= 75
       ? 'var(--green)'
       : recoveryScore >= 50
-        ? 'var(--gold)'
+        ? 'var(--amber)'
         : 'var(--red)'
 
   const consistencyScore = consistency?.score != null ? Math.round(consistency.score) : 0
@@ -514,36 +515,18 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
   const firstName = (user?.full_name || user?.username || 'Atleta').split(' ')[0]
 
-  const initials = firstName.slice(0, 2).toUpperCase()
+  useEffect(() => {
+    updateHealthBarMetrics({
+      workoutsThisWeek,
+      weeklyTarget: activeRoutine?.days?.length || 4,
+      recoveryScore,
+      consumedCalories,
+      consistencyScore,
+    })
+  }, [workoutsThisWeek, activeRoutine?.days?.length, recoveryScore, consumedCalories, consistencyScore])
 
   return (
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
-      <div
-        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-      >
-        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-          {initials}
-        </button>
-        <span className="nrc-sticky-title">Inicio</span>
-        <div className="nrc-top-bar-actions">
-          <HeaderSyncIndicator active={isRefreshing} />
-          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
-          </button>
-        </div>
-      </div>
-      <HealthCategoryBar
-        activeId="dashboard"
-        workoutsThisWeek={workoutsThisWeek}
-        weeklyTarget={activeRoutine?.days?.length || 4}
-        recoveryScore={recoveryScore}
-        consumedCalories={consumedCalories}
-        consistencyScore={consistencyScore}
-        onSelect={(targetPage) => {
-          if (targetPage !== 'dashboard') navigateTo(targetPage)
-        }}
-      />
-
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>
@@ -735,19 +718,29 @@ export default function Dashboard({ navigateTo, onLogout }) {
                     )
                   })()}
 
+                  {/* Tarjeta "Esta semana" con mapa de calor estilo GitHub + strip semanal */}
+                  <WorkoutHeatmapCard
+                    workouts={workouts}
+                    weeklyTarget={activeRoutine?.days?.length || 4}
+                    defaultWeeks={8}
+                    allowExpand={true}
+                    title="Esta semana"
+                    onHeaderClick={() => navigateTo('weekly_summary', { weekOffset: 0 })}
+                    onNavigateStrength={() => navigateTo('strength')}
+                  />
+
                   {/* Tarjeta "Tu semana" limpia y separada */}
                   <div className="health-summary-card health-glow-none">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                      <h3 className="card-title" style={{ margin: 0 }}>
-                        <Calendar className="w-4 h-4" />
+                      <h3 className="health-summary-title" style={{ margin: 0 }}>
                         Tu semana
                       </h3>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: 'var(--gray-400)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--gold)' }} /> Hecho
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)' }} /> Hecho
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ width: 6, height: 6, borderRadius: '50%', border: '1px solid var(--gold-border)' }} /> Plan
+                          <span style={{ width: 6, height: 6, borderRadius: '50%', border: '1px solid var(--gray-400)' }} /> Plan
                         </span>
                       </div>
                     </div>
@@ -798,15 +791,45 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   bars={healthTrends.last7Days.map((d, idx) => d.value || (idx + 2) * 18)}
                   onClick={() => navigateTo('workouts')}
                 />
-                <HealthMetricCard
-                  icon={Clock}
-                  category="Última sesión"
-                  accentColor="var(--health-pink)"
-                  rightMeta={lastWorkout ? formatDate(lastWorkout.date) : 'Sin datos'}
-                  subtitle={lastWorkout ? `${lastWorkout.total_sets || 0} series · ${lastWorkout.duration_minutes || 0} min` : 'Empieza hoy'}
-                  value={lastWorkout ? (lastWorkout.routine?.name || 'Entrenamiento') : 'Sin registros'}
-                  onClick={() => navigateTo('workouts')}
-                />
+                {(() => {
+                  const getLastSessionTitle = () => {
+                    if (!lastWorkout) return 'Sin registros'
+                    const muscles = []
+                    const seen = new Set()
+                    for (const item of (lastWorkout.exercises || [])) {
+                      const exId = parseInt(item.exercise_id || item.exercise?.id)
+                      const mg = item.exercise?.muscle_group || exercises.find(e => e.id === exId)?.muscle_group
+                      if (mg && !seen.has(mg)) {
+                        seen.add(mg)
+                        muscles.push(mg)
+                      }
+                    }
+                    if (muscles.length > 0) {
+                      const top = muscles.slice(0, 3)
+                      return top.length === 1
+                        ? top[0]
+                        : `${top.slice(0, -1).join(', ')} y ${top[top.length - 1]}`
+                    }
+                    return getWorkoutDisplayTitle(lastWorkout, routines)
+                  }
+                  const lastSubtitle = !lastWorkout
+                    ? 'Empieza hoy'
+                    : (lastWorkout.total_sets || 0) > 0
+                      ? `${lastWorkout.total_sets} series · ${lastWorkout.duration_minutes || 0} min`
+                      : `${lastWorkout.duration_minutes || 0} min${lastWorkout.distance_km ? ` · ${lastWorkout.distance_km} km` : ''}`
+
+                  return (
+                    <HealthMetricCard
+                      icon={Clock}
+                      category="Última sesión"
+                      accentColor="var(--health-pink)"
+                      rightMeta={lastWorkout ? formatDate(lastWorkout.date) : 'Sin datos'}
+                      subtitle={lastSubtitle}
+                      value={getLastSessionTitle()}
+                      onClick={() => navigateTo('workouts')}
+                    />
+                  )
+                })()}
               </LiquidStaggerItem>
 
               {/* 3B. TENDENCIAS APPLE SALUD: Esta semana & A largo plazo */}
@@ -841,10 +864,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 {/* Impacto Muscular */}
                 <div className="dash-compact-card">
                   <div className="dash-card-head">
-                    <div className="card-title" style={{ margin: 0 }}>
-                      <Zap className="w-4 h-4" />
+                    <h3 className="health-summary-title" style={{ margin: 0 }}>
                       Impacto muscular
-                    </div>
+                    </h3>
                     <div className="seg-control">
                       {[7, 14, 30].map(d => {
                         const isActive = muscleMapDays === d
@@ -872,14 +894,14 @@ export default function Dashboard({ navigateTo, onLogout }) {
 
                   {loadingMuscle ? (
                     <div style={{ display: 'flex', justifyContent: 'center', padding: 24 }}>
-                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gold)' }} />
+                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'var(--gray-400)' }} />
                     </div>
                   ) : muscleMap.length > 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                       {[...muscleMap].sort((a, b) => (b.total_volume_kg || 0) - (a.total_volume_kg || 0)).slice(0, 6).map((entry, idx, sorted) => {
                         const maxVol = sorted[0].total_volume_kg || 1
                         const pct = Math.max(4, Math.round(((entry.total_volume_kg || 0) / maxVol) * 100))
-                        const color = INTENSITY_COLORS[entry.intensity] || 'var(--gold)'
+                        const color = INTENSITY_COLORS[entry.intensity] || 'var(--health-orange)'
                         return (
                           <div key={entry.muscle_group}>
                             <div className="muscle-row-head">
@@ -911,18 +933,16 @@ export default function Dashboard({ navigateTo, onLogout }) {
                 {/* Récords Personales */}
                 <div className="dash-compact-card">
                   <div className="dash-card-head">
-                    <div className="card-title" style={{ margin: 0 }}>
-                      <Medal className="w-4 h-4" />
+                    <h3 className="health-summary-title" style={{ margin: 0 }}>
                       Récords personales
-                    </div>
+                    </h3>
                     {workouts.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => navigateTo('workouts')}
-                        className="link"
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12 }}
+                        onClick={() => navigateTo('strength')}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 500, color: 'var(--gray-400)' }}
                       >
-                        Historial <ChevronRight className="w-3.5 h-3.5" />
+                        Ver fuerza <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
@@ -930,7 +950,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
                   {getPersonalRecords().length > 0 ? (
                     <div className="pr-list">
                       {getPersonalRecords().slice(0, 5).map((pr, idx) => (
-                        <div key={idx} className="pr-row">
+                        <div
+                          key={idx}
+                          className="pr-row"
+                          onClick={() => navigateTo('strength', { exerciseId: pr.exerciseId })}
+                          style={{ cursor: 'pointer' }}
+                        >
                           <span className="pr-rank">{idx + 1}</span>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p className="pr-name">{pr.exerciseName}</p>
@@ -962,12 +987,12 @@ export default function Dashboard({ navigateTo, onLogout }) {
                         {hasData ? (
                           <div style={{ display: 'flex', justifyContent: 'space-around', textAlign: 'center' }}>
                             {[
-                              { label: 'Frecuencia', value: freq },
-                              { label: 'Intensidad', value: intensity },
-                              { label: 'Variedad', value: variety },
+                              { label: 'Frecuencia', value: freq, color: 'var(--health-pink)' },
+                              { label: 'Intensidad', value: intensity, color: 'var(--health-green)' },
+                              { label: 'Variedad', value: variety, color: 'var(--health-cyan)' },
                             ].map(item => (
                               <div key={item.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                                <ScoreRing value={item.value} size={58} strokeWidth={5} color="var(--gold)">
+                                <ScoreRing value={item.value} size={58} strokeWidth={5} color={item.color}>
                                   {item.value}%
                                 </ScoreRing>
                                 <span style={{ fontSize: 11, color: 'var(--gray-400)' }}>{item.label}</span>
@@ -988,10 +1013,9 @@ export default function Dashboard({ navigateTo, onLogout }) {
               {/* 5. RENDIMIENTO Y PROGRESO (Gráfica Unificada con Tabs Subrayados) */}
               {workouts.length > 0 && (
                 <LiquidStaggerItem className="dash-section no-border">
-                  <div className="card-title">
-                    <TrendingUp className="w-4 h-4" />
+                  <h3 className="health-summary-title" style={{ margin: '0 0 12px' }}>
                     Evolución de rendimiento
-                  </div>
+                  </h3>
 
                   <div className="dash-tabs">
                     <button
@@ -1103,7 +1127,7 @@ export default function Dashboard({ navigateTo, onLogout }) {
                                           fontSize: '12px',
                                         }}
                                       />
-                                      <Line type="monotone" dataKey="weight" stroke="var(--gold)" strokeWidth={2.5} dot={{ fill: 'var(--gold)', r: 3.5 }} activeDot={{ r: 5, fill: 'var(--white)' }} />
+                                      <Line type="monotone" dataKey="weight" stroke="var(--health-orange)" strokeWidth={2.5} dot={{ fill: 'var(--health-orange)', r: 3.5 }} activeDot={{ r: 5, fill: 'var(--white)' }} />
                                     </LineChart>
                                   </ResponsiveContainer>
                                 </div>

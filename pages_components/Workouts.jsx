@@ -11,7 +11,7 @@ import { cacheSet, cacheGet } from '@/services/dataCache'
 import { activeSessionService } from '@/services/activeSession'
 import BottomSheet from '@/components/BottomSheet'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
+import { updateHealthBarMetrics } from '@/components/HealthCategoryBar'
 import FitnessWorkoutCard from '@/components/FitnessWorkoutCard'
 import {
   Dumbbell,
@@ -324,7 +324,7 @@ const SwipeableSetRow = ({ canDelete, onDelete, label = 'Eliminar', ariaLabel = 
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPage, autoResumeToken = 0 }) {
+export default function Workouts({ navigateTo, onActiveWorkoutChange, onViewChange, previousPage, autoResumeToken = 0 }) {
   const { user } = useAuth()
   const [workouts, setWorkouts] = useState(() => cacheGet('workouts_w0') || [])
   const [routines, setRoutines] = useState(() => {
@@ -406,12 +406,18 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     if (typeof onActiveWorkoutChange === 'function') {
       onActiveWorkoutChange(view === 'active')
     }
+    if (typeof onViewChange === 'function') {
+      onViewChange(view)
+    }
     return () => {
       if (typeof onActiveWorkoutChange === 'function') {
         onActiveWorkoutChange(false)
       }
+      if (typeof onViewChange === 'function') {
+        onViewChange('list')
+      }
     }
-  }, [view, onActiveWorkoutChange])
+  }, [view, onActiveWorkoutChange, onViewChange])
 
   const [selectedRoutine, setSelectedRoutine] = useState(null)
   const [selectedDate, setSelectedDate] = useState(new Date())
@@ -5727,6 +5733,11 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     )
   }
 
+  const weeklyWorkoutsCount = getWeeklyStats().totalWorkouts
+  useEffect(() => {
+    updateHealthBarMetrics({ workoutsThisWeek: weeklyWorkoutsCount })
+  }, [weeklyWorkoutsCount])
+
   // ── MAIN RENDER ───────────────────────────────────────────────────────────
   return (
     <div
@@ -5741,32 +5752,9 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       style={(view === 'list' || view === 'active' || view === 'detail') ? { margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' } : undefined}
     >
       {view === 'list' ? (
-        <>
-          <div
-            className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-          >
-            <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-              {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-            </button>
-            <span className="nrc-sticky-title">Entrenamientos</span>
-            <div className="nrc-top-bar-actions">
-              <HeaderSyncIndicator />
-              <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-                {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
-              </button>
-            </div>
-          </div>
-          <HealthCategoryBar
-            activeId="workouts"
-            workoutsThisWeek={getWeeklyStats().totalWorkouts}
-            onSelect={(targetPage) => {
-              if (targetPage !== 'workouts') navigateTo(targetPage)
-            }}
-          />
-          <div className="nrc-large-title-block">
-            <h1 className="nrc-page-title">Entrenamientos</h1>
-          </div>
-        </>
+        <div className="nrc-large-title-block">
+          <h1 className="nrc-page-title">Entrenamientos</h1>
+        </div>
       ) : view === 'detail' ? (
         <div className="exercise-detail-header workout-detail-sticky-header" style={{ alignItems: 'center' }}>
           <button

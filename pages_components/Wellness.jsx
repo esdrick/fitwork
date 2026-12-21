@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import PullToRefresh from '@/components/PullToRefresh'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
+import { updateHealthBarMetrics } from '@/components/HealthCategoryBar'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
 import HealthSleepHeroRing from '@/components/HealthSleepHeroRing'
 import WellnessDaySheet from '@/components/WellnessDaySheet'
@@ -182,7 +182,7 @@ function buildAnalysisText(tier, { fullHistory, avgSleep7 }) {
   return `${sleepPart}${verdict}`.trim()
 }
 
-function Sparkline({ data, color = 'var(--gold)', height = 56 }) {
+function Sparkline({ data, color = '#7C8CFF', height = 56 }) {
   const points = []
   let last = null
   for (const v of data) {
@@ -553,17 +553,17 @@ export default function Wellness({ navigateTo }) {
   const todaySleepPct = todayLog?.sleep_hours ? Math.min(100, (todayLog.sleep_hours / SLEEP_GOAL_HOURS) * 100) : 0
   const todayMoodPct = todayLog?.mood ? (todayLog.mood / 5) * 100 : 0
   const todayMood = todayLog?.mood ? moodMeta(todayLog.mood) : null
+  const todayRecoveryScore = todayLog ? Math.round((todaySleepPct * 0.6) + (todayMoodPct * 0.4)) : null
+
+  useEffect(() => {
+    if (todayRecoveryScore != null) {
+      updateHealthBarMetrics({ recoveryScore: todayRecoveryScore })
+    }
+  }, [todayRecoveryScore])
 
   if (loading && !todayLog) {
     return (
       <div className="app-container">
-        <div className="nrc-top-bar">
-          <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-            {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-          </button>
-          <span className="nrc-sticky-title">Bienestar</span>
-          <div style={{ width: 36 }} />
-        </div>
         <main className="main-container">
           <ScreenSkeleton variant="wellness" />
         </main>
@@ -573,29 +573,6 @@ export default function Wellness({ navigateTo }) {
 
   return (
     <div className="app-container">
-      <div
-        className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}
-      >
-        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-        </button>
-        <span className="nrc-sticky-title">Bienestar</span>
-        <div className="nrc-top-bar-actions">
-          <HeaderSyncIndicator />
-          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={20} strokeWidth={1.5} /> : <Moon size={20} strokeWidth={1.5} />}
-          </button>
-        </div>
-      </div>
-
-      <HealthCategoryBar
-        activeId="wellness"
-        recoveryScore={todayLog ? Math.round((todaySleepPct * 0.6) + (todayMoodPct * 0.4)) : null}
-        onSelect={(targetPage) => {
-          if (targetPage !== 'wellness') navigateTo(targetPage)
-        }}
-      />
-
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>
@@ -642,8 +619,10 @@ export default function Wellness({ navigateTo }) {
         })()}
 
         {/* ─── TIRA SEMANAL: vistazo rápido de L a D en card iOS 26 ── */}
-        <div className="wellness-eyebrow">Esta semana</div>
-        <div className="wellness-week-card" style={{ marginBottom: 20 }}>
+        <div className="wellness-week-card" style={{ marginBottom: 16 }}>
+          <h3 className="health-summary-title" style={{ margin: '0 0 12px', paddingLeft: 6 }}>
+            Esta semana
+          </h3>
           <div className="wellness-week-strip">
             {weekStrip.map(cell => (
               <button
@@ -653,17 +632,18 @@ export default function Wellness({ navigateTo }) {
                 onClick={() => !cell.isFuture && setSheetDate(cell.iso)}
                 className={`wellness-week-cell${cell.isToday ? ' today' : ''}${cell.isFuture ? ' future' : ''}`}
               >
-                <span className="wellness-week-weekday">{cell.weekday}</span>
-                <span className="wellness-week-daynum">{cell.dayNum}</span>
-                <span className={`wellness-week-dot${cell.hasLog && !cell.isFuture ? '' : ' empty'}`} />
+                <span className="wellness-week-cell-inner">
+                  <span className="wellness-week-weekday">{cell.weekday}</span>
+                  <span className="wellness-week-daynum">{cell.dayNum}</span>
+                  <span className={`wellness-week-dot${cell.hasLog && !cell.isFuture ? '' : ' is-empty'}`} />
+                </span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* ─── RESUMEN: 3 cards KPI individuales (sin texto amontonado) ───────── */}
-        <div className="wellness-eyebrow">Resumen</div>
-        <div className="nrc-metric-strip" style={{ marginBottom: 20 }}>
+        {/* ─── RESUMEN: 3 cards KPI individuales ───────── */}
+        <div className="nrc-metric-strip" style={{ marginBottom: 16 }}>
           <div className="nrc-metric-strip-item is-kpi-card">
             <div className="nrc-metric-strip-head">
               <span className="nrc-metric-strip-label">Racha</span>
@@ -693,11 +673,10 @@ export default function Wellness({ navigateTo }) {
       <div>
 
         {/* ─── ANÁLISIS PROGRESIVO + INTERRELACIÓN REAL ───────────────── */}
-        <div className="wellness-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={13} strokeWidth={1.75} />
-          Análisis de recuperación
-        </div>
-        <div className="card" style={{ marginBottom: 28 }}>
+        <div className="card" style={{ marginBottom: 16 }}>
+          <h3 className="health-summary-title" style={{ margin: '0 0 14px' }}>
+            Análisis de recuperación
+          </h3>
           {analysis.tier === 0 ? (
             <p style={{ fontSize: 14, color: 'var(--gray-300)', lineHeight: 1.5, margin: 0 }}>
               {analysis.text}
@@ -711,7 +690,7 @@ export default function Wellness({ navigateTo }) {
                     {analysis.avgSleep7 !== null ? `${analysis.avgSleep7.toFixed(1)}h` : '—'}
                   </div>
                   {analysis.tier >= 2 && analysis.sleepDelta && (
-                    <div className="wellness-trend-delta" style={{ color: analysis.sleepDelta.positive ? 'var(--gold)' : 'var(--gray-400)' }}>
+                    <div className="wellness-trend-delta" style={{ color: analysis.sleepDelta.positive ? 'var(--green)' : 'var(--gray-400)' }}>
                       {analysis.sleepDelta.positive ? <TrendingUp size={12} strokeWidth={1.75} /> : <TrendingDown size={12} strokeWidth={1.75} />}
                       {analysis.sleepDelta.text}
                     </div>
@@ -747,13 +726,11 @@ export default function Wellness({ navigateTo }) {
         </div>
 
         {/* ─── HISTORIAL MENSUAL + BOTTOM SHEET ───────────────────────── */}
-        <div className="wellness-eyebrow">Historial mensual</div>
         <div className="card" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-            <div className="card-title" style={{ margin: 0, textTransform: 'capitalize' }}>
-              <Calendar size={18} strokeWidth={1.75} style={{ color: 'var(--gold)', flexShrink: 0 }} />
-              <span>{monthName}</span>
-            </div>
+            <h3 className="health-summary-title" style={{ margin: 0, textTransform: 'capitalize' }}>
+              {monthName}
+            </h3>
             <div className="week-nav">
               <button type="button" onClick={() => setCalendarMonth(new Date(year, month - 1, 1))} title="Mes anterior">
                 <ChevronLeft size={16} strokeWidth={1.75} />

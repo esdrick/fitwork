@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { SPRING_APPLE_UI, SPRING_PRESS, PAGE_VARIANTS, SPRING_SHEET } from '@/lib/motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { SPRING_APPLE_UI, SOLID_PAGE_VARIANTS, SPRING_SHEET } from '@/lib/motion'
 import { useAuth } from '@/context/AuthContext'
+import { useTheme } from '@/context/ThemeContext'
 import Login from '@/pages_components/Login'
 import Onboarding from '@/pages_components/Onboarding'
 import Dashboard from '@/pages_components/Dashboard'
@@ -14,13 +15,40 @@ import Nutrition from '@/pages_components/Nutrition'
 import Profile from '@/pages_components/Profile'
 import Wellness from '@/pages_components/Wellness'
 import MuscleProgress from '@/pages_components/MuscleProgress'
+import StrengthProgress from '@/pages_components/StrengthProgress'
 import CoachChatPage from '@/pages_components/CoachChatPage'
 import WeeklySummary from '@/pages_components/WeeklySummary'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import PullToRefresh from '@/components/PullToRefresh'
 import GlobalWorkoutFloatingWidget from '@/components/GlobalWorkoutFloatingWidget'
-import { Dumbbell, Home, Calendar, Apple, Sparkles, Database, RefreshCw, LogOut, ShieldAlert } from 'lucide-react'
+import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
+import HealthCategoryBar, { HEALTH_CATEGORY_ORDER } from '@/components/HealthCategoryBar'
+import { Dumbbell, Home, Calendar, Apple, Sparkles, Database, RefreshCw, LogOut, ShieldAlert, Sun, Moon } from 'lucide-react'
 import { useHaptic } from '@/hooks/useHaptic'
+
+const TOP_BAR_PAGES = new Set([
+  'dashboard',
+  'workouts',
+  'wellness',
+  'nutrition',
+  'nutrition_plans',
+  'strength',
+  'weekly_summary',
+  'exercises',
+  'routines',
+])
+
+const PAGE_STICKY_TITLES = {
+  dashboard: 'Inicio',
+  workouts: 'Entrenamientos',
+  wellness: 'Bienestar',
+  nutrition: 'Nutrición',
+  nutrition_plans: 'Nutrición',
+  strength: 'Fuerza',
+  weekly_summary: 'Resumen semanal',
+  exercises: 'Ejercicios',
+  routines: 'Rutinas',
+}
 
 function PageSkeleton({ onRefresh }) {
   return (
@@ -427,15 +455,30 @@ function BottomNavBar({ currentTab, navigateTo }) {
 
 export default function MainPage() {
   const { isAuthenticated, loading, logout, user, recoveryMode, serverError, retryAuth } = useAuth()
+  const { theme, toggleTheme } = useTheme()
+  const prefersReducedMotion = useReducedMotion()
   const [currentPage, setCurrentPage] = useState('dashboard')
   const [previousPage, setPreviousPage] = useState('dashboard')
+  const [navDirection, setNavDirection] = useState(0)
+  const [titleCollapsed, setTitleCollapsed] = useState(false)
   const [isWorkoutActive, setIsWorkoutActive] = useState(false)
+  const [workoutView, setWorkoutView] = useState('list')
   const [isRoutineFormActive, setIsRoutineFormActive] = useState(false)
   const [isProfileEditActive, setIsProfileEditActive] = useState(false)
   const [summaryWeekOffset, setSummaryWeekOffset] = useState(0)
   const [summaryOriginPage, setSummaryOriginPage] = useState('dashboard')
+  const [strengthExerciseId, setStrengthExerciseId] = useState(null)
   const [coachInitialPrompt, setCoachInitialPrompt] = useState('')
   const [resumeWorkoutToken, setResumeWorkoutToken] = useState(0)
+
+  // Track scroll position for compact sticky top bar
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setTitleCollapsed(window.scrollY > 36)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   // Desactivar restauración automática de scroll del navegador para evitar que recuerde posiciones desfasadas
   useEffect(() => {
@@ -472,6 +515,15 @@ export default function MainPage() {
   }
 
   const navigateTo = (page, options = {}) => {
+    const norm = (p) => (p === 'nutrition_plans' ? 'nutrition' : p)
+    const fromIdx = HEALTH_CATEGORY_ORDER.indexOf(norm(currentPage))
+    const toIdx = HEALTH_CATEGORY_ORDER.indexOf(norm(page))
+    if (!prefersReducedMotion && fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+      setNavDirection(toIdx > fromIdx ? 1 : -1)
+    } else {
+      setNavDirection(0)
+    }
+
     if (page === 'weekly_summary') {
       if (options?.weekOffset !== undefined) {
         setSummaryWeekOffset(Math.min(0, Number(options.weekOffset) || 0))
@@ -480,6 +532,9 @@ export default function MainPage() {
         setSummaryOriginPage(currentPage)
       }
     }
+    if (page === 'strength') {
+      setStrengthExerciseId(options?.exerciseId ?? null)
+    }
     if (options?.coachPrompt) {
       setCoachInitialPrompt(options.coachPrompt)
     }
@@ -487,8 +542,10 @@ export default function MainPage() {
     setCurrentPage(page)
     setResumeWorkoutToken(0)
     setIsWorkoutActive(false)
+    setWorkoutView('list')
     setIsRoutineFormActive(false)
     setIsProfileEditActive(false)
+    setTitleCollapsed(false)
     if (typeof window !== 'undefined') {
       window.scrollTo(0, 0)
       if (document.documentElement) document.documentElement.scrollTop = 0
@@ -519,7 +576,7 @@ export default function MainPage() {
   let page
   switch (currentPage) {
     case 'workouts':
-      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} previousPage={previousPage} autoResumeToken={resumeWorkoutToken} />
+      page = <Workouts navigateTo={navigateTo} onLogout={logout} onActiveWorkoutChange={setIsWorkoutActive} onViewChange={setWorkoutView} previousPage={previousPage} autoResumeToken={resumeWorkoutToken} />
       break
     case 'routines':
       page = <Routines navigateTo={navigateTo} onLogout={logout} onFormViewChange={setIsRoutineFormActive} />
@@ -535,6 +592,15 @@ export default function MainPage() {
       break
     case 'wellness':
       page = <Wellness navigateTo={navigateTo} onLogout={logout} />
+      break
+    case 'strength':
+      page = (
+        <StrengthProgress
+          navigateTo={navigateTo}
+          previousPage={previousPage}
+          initialExerciseId={strengthExerciseId}
+        />
+      )
       break
     case 'muscle_map':
       page = (
@@ -580,20 +646,53 @@ export default function MainPage() {
   }
 
   const showBottomNav = currentPage !== 'coach' && !isWorkoutActive && !isRoutineFormActive && !isProfileEditActive
+  const showPersistentTopChrome =
+    TOP_BAR_PAGES.has(currentPage) &&
+    !(currentPage === 'workouts' && (isWorkoutActive || workoutView !== 'list')) &&
+    !(currentPage === 'routines' && isRoutineFormActive)
+  const activeCategoryId = currentPage === 'nutrition_plans' ? 'nutrition' : currentPage
+  const userInitials = (user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()
+  const effectiveDirection = prefersReducedMotion ? 0 : navDirection
 
   return (
     <>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={currentPage}
-          variants={PAGE_VARIANTS}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-        >
-          {page}
-        </motion.div>
-      </AnimatePresence>
+      {showPersistentTopChrome && (
+        <>
+          <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
+            <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
+              {userInitials}
+            </button>
+            <span className="nrc-sticky-title">{PAGE_STICKY_TITLES[currentPage] || 'Inicio'}</span>
+            <div className="nrc-top-bar-actions">
+              <HeaderSyncIndicator />
+              <button type="button" onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
+                {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
+              </button>
+            </div>
+          </div>
+          <HealthCategoryBar
+            activeId={activeCategoryId}
+            onSelect={(targetPage) => {
+              if (targetPage !== activeCategoryId) navigateTo(targetPage)
+            }}
+          />
+        </>
+      )}
+      <div className={`page-transition-stage${showPersistentTopChrome ? ' has-persistent-top' : ''}`}>
+        <AnimatePresence mode="popLayout" initial={false} custom={effectiveDirection}>
+          <motion.div
+            key={currentPage}
+            custom={effectiveDirection}
+            variants={SOLID_PAGE_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            style={{ width: '100%' }}
+          >
+            {page}
+          </motion.div>
+        </AnimatePresence>
+      </div>
       <AnimatePresence>
         {showBottomNav && (
           <BottomNavBar

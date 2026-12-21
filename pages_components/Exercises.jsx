@@ -13,7 +13,6 @@ import { useTheme } from '@/context/ThemeContext'
 import { cacheSet, cacheGet } from '@/services/dataCache'
 import ExerciseDetailModal from '@/components/ExerciseDetailModal'
 import HeaderSyncIndicator from '@/components/HeaderSyncIndicator'
-import HealthCategoryBar from '@/components/HealthCategoryBar'
 import ScreenSkeleton from '@/components/ScreenSkeleton'
 
 export default function Exercises({ navigateTo }) {
@@ -140,26 +139,6 @@ export default function Exercises({ navigateTo }) {
 
   return (
     <div className="app-container nrc-mono" style={{ margin: 0, padding: 0, borderRadius: 0, minHeight: '100vh' }}>
-      <div className={`nrc-top-bar${titleCollapsed ? ' is-compact' : ''}`}>
-        <button type="button" onClick={() => navigateTo('profile')} className="nrc-avatar" title="Mi perfil">
-          {(user?.full_name || user?.username || 'Atleta').split(' ')[0].slice(0, 2).toUpperCase()}
-        </button>
-        <span className="nrc-sticky-title">Ejercicios</span>
-        <div className="nrc-top-bar-actions">
-          <HeaderSyncIndicator />
-          <button onClick={toggleTheme} className="nrc-icon-btn" title="Cambiar tema">
-            {theme === 'dark' ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
-          </button>
-        </div>
-      </div>
-
-      <HealthCategoryBar
-        activeId="exercises"
-        onSelect={(targetPage) => {
-          if (targetPage !== 'exercises') navigateTo(targetPage)
-        }}
-      />
-
       <div className="nrc-large-title-block">
         <div className="nrc-large-title-row">
           <div>

@@ -291,8 +291,8 @@ section + section { margin-top: 48px; } /* aire entre secciones */
 .card:hover { border-color: var(--card-border-hover); }
 .card.active { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.04); }
 .card p { font-size: var(--fs-card); line-height: 1.45; text-wrap: pretty; }
-.card-title { font-family: var(--font); font-size: var(--fs-card-title); font-weight: 500; font-style: normal; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; color: var(--white); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; text-transform: none; }
-.card-title svg { color: var(--gold); }
+.card-title { font-family: var(--font); font-size: 16px; font-weight: 600; font-style: normal; line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; color: var(--white); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; text-transform: none; }
+.card-title svg { color: var(--gray-400); }
 .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
 .card-heading { font-family: var(--font); font-size: var(--fs-card-title); font-weight: 500; font-style: normal; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; color: var(--white); text-transform: none; }
 .card-desc { font-size: var(--fs-card); font-weight: 400; color: var(--gray-400); margin-top: 4px; line-height: 1.45; text-wrap: pretty; }
@@ -2671,7 +2671,7 @@ body.modal-open {
 }
 .dash-tab-btn.active {
   color: var(--white);
-  border-bottom-color: var(--gold);
+  border-bottom-color: var(--white);
 }
 
 .dash-card-head {
@@ -6289,18 +6289,18 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   opacity: 1;
 }
 .nrc-week-day.is-today .nrc-week-day-letter {
-  color: var(--gold);
+  color: var(--white);
 }
 /* Dashboard "Tu semana" strip reuses the nutrition flat-day style, with its
    own dot states: filled = entrenamiento hecho, hollow = sesión planificada. */
 .nrc-week-day-dot.is-workout-done {
   opacity: 1;
-  background: var(--gold);
+  background: var(--green);
 }
 .nrc-week-day-dot.is-workout-pending {
   opacity: 1;
   background: transparent;
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--gray-400);
 }
 
 /* ─── NUTRITION: CALORIE HERO (impact typography + ultrathin bar) ───────── */
@@ -6449,7 +6449,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.nrc-meal-card-add:active { background: var(--gold); color: var(--btn-text); border-color: var(--gold); }
+.nrc-meal-card-add:active { background: var(--white); color: var(--black); border-color: var(--white); }
 .nrc-meal-card-plan-btn {
   width: 32px;
   height: 32px;
@@ -6464,7 +6464,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
-.nrc-meal-card-plan-btn:active { background: var(--gold); color: var(--btn-text); transform: scale(0.94); }
+.nrc-meal-card-plan-btn:active { background: var(--white); color: var(--black); transform: scale(0.94); }
 .nrc-meal-card-plan-btn:disabled { opacity: 0.6; cursor: default; }
 .nrc-active-plan-bar {
   display: flex;
@@ -6857,9 +6857,9 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   gap: 5px;
   padding: 7px 12px;
   border-radius: 999px;
-  background: var(--gold-tint);
-  border: 1px solid var(--gold-border);
-  color: var(--gold);
+  background: var(--surface-subtle);
+  border: 1px solid var(--card-border);
+  color: var(--white);
   font-size: 13px;
   font-weight: 600;
   flex-shrink: 0;
@@ -6893,9 +6893,9 @@ body.nrc-mono-active .nav-tab-btn.active svg {
 }
 .wellness-mood-pill svg { flex-shrink: 0; }
 .wellness-mood-pill.active {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--btn-text);
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--black);
   font-weight: 600;
 }
 .wellness-stepper-btn {
@@ -6913,7 +6913,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   transition: all var(--transition);
   flex-shrink: 0;
 }
-.wellness-stepper-btn:hover { border-color: var(--gold); color: var(--gold); }
+.wellness-stepper-btn:hover { border-color: var(--white); color: var(--white); }
 .wellness-stepper-btn:active { transform: scale(0.94); }
 .wellness-stepper-btn:disabled { opacity: 0.35; cursor: default; }
 .wellness-trend-grid {
@@ -7006,19 +7006,19 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-family: var(--font);
 }
 .wellness-calendar-cell:disabled { cursor: default; opacity: 0.28; }
-.wellness-calendar-cell.today { border-color: var(--gold); }
+.wellness-calendar-cell.today { border-color: var(--white); }
 .wellness-calendar-day-num {
   font-size: 12px;
   color: var(--gray-400);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.wellness-calendar-cell.today .wellness-calendar-day-num { color: var(--gold); font-weight: 600; }
+.wellness-calendar-cell.today .wellness-calendar-day-num { color: var(--white); font-weight: 600; }
 .wellness-calendar-dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--green);
 }
 
 /* ─── Tira semanal: sin card — solo tipografía, separada del resto por un
@@ -7296,7 +7296,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   font-weight: 500;
   color: var(--gray-300);
 }
-.wellness-sheet-workout-chip svg { color: var(--gold); flex-shrink: 0; }
+.wellness-sheet-workout-chip svg { color: var(--gray-400); flex-shrink: 0; }
 .wellness-sheet-soreness {
   margin-top: 10px;
   font-size: 13px;
@@ -8081,7 +8081,7 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   bottom: -1px;
   height: 2px;
   border-radius: 999px;
-  background: var(--gold);
+  background: var(--white);
   pointer-events: none;
 }
 
@@ -8181,33 +8181,61 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   border-bottom: none !important;
 }
 
-/* Liquid Glass Floating Bottom Tab Bar — Native iOS 26 Apple Health proportions & lens */
+/* Liquid Glass Floating Bottom Tab Bar — clean uniform translucent glass + 1px liquid meniscus rim */
 .floating-bottom-nav {
   height: 64px !important;
   max-width: 404px !important;
   border-radius: 9999px !important;
   overflow: visible !important;
-  background: linear-gradient(180deg, rgba(42, 42, 46, 0.78) 0%, rgba(24, 24, 28, 0.70) 100%) !important;
+  border: none !important;
+  background: rgba(28, 28, 32, 0.72) !important;
   -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
   backdrop-filter: blur(32px) saturate(200%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
   box-shadow:
-    0 12px 32px -6px rgba(0, 0, 0, 0.56),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.08) !important;
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.18),
+    0 12px 32px -6px rgba(0, 0, 0, 0.52) !important;
+}
+
+.floating-bottom-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.06) 38%,
+    rgba(255, 255, 255, 0.04) 68%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
 }
 
 [data-theme="light"] .floating-bottom-nav,
 [data-theme="light"] body.nrc-mono-active .floating-bottom-nav {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.74) 100%) !important;
+  border: none !important;
+  background: rgba(255, 255, 255, 0.76) !important;
   -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
   backdrop-filter: blur(32px) saturate(210%) !important;
-  border: 1.5px solid rgba(0, 0, 0, 0.08) !important;
   box-shadow:
-    0 8px 28px -6px rgba(15, 23, 42, 0.12),
-    0 2px 6px rgba(15, 23, 42, 0.04),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.94),
-    inset 0 2px 3px rgba(255, 255, 255, 1) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 8px 26px -6px rgba(15, 23, 42, 0.11),
+    0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-theme="light"] .floating-bottom-nav::before,
+[data-theme="light"] body.nrc-mono-active .floating-bottom-nav::before {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.09) 0%,
+    rgba(15, 23, 42, 0.13) 50%,
+    rgba(15, 23, 42, 0.15) 100%
+  );
 }
 
 .floating-bottom-nav .nav-content-row {
@@ -8262,35 +8290,37 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   background: rgba(255, 255, 255, 0.20);
   -webkit-backdrop-filter: blur(14px) saturate(240%) brightness(1.12);
   backdrop-filter: blur(14px) saturate(240%) brightness(1.12);
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
-    inset 0 2px 4px rgba(255, 255, 255, 0.45),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.25),
-    0 8px 24px rgba(0, 0, 0, 0.45);
+    inset 0 1px 2px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.42);
 }
 
 [data-theme="light"] .floating-bottom-nav .nav-active-pill.is-lens {
-  background: rgba(255, 255, 255, 0.64);
-  -webkit-backdrop-filter: blur(12px) saturate(260%) brightness(1.06);
-  backdrop-filter: blur(12px) saturate(260%) brightness(1.06);
-  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(12px) saturate(240%) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(240%) brightness(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 2px 4px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(0, 122, 255, 0.12),
-    0 8px 24px rgba(15, 23, 42, 0.14);
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    0 8px 22px rgba(15, 23, 42, 0.12);
 }
 
-/* Active tab tint in Apple Salud light mode = Apple Blue (#007AFF) */
+/* Active tab tint in light mode = FitWork Green (never blue/yellow) */
 [data-theme="light"] .floating-bottom-nav .nav-tab-btn.active,
 [data-theme="light"] .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
 [data-theme="light"] .floating-bottom-nav .nav-tab-btn.active svg,
 [data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active,
 [data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
 [data-theme="light"] body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
-  color: var(--health-blue) !important;
+  color: var(--green) !important;
 }
 
-/* Dark mode active tab = crisp white/lime glow */
+/* Dark mode active tab across all screens = FitWork Lime Green */
+.floating-bottom-nav .nav-tab-btn.active,
+.floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
+.floating-bottom-nav .nav-tab-btn.active svg,
 body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active,
 body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active .nav-tab-label,
 body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
@@ -8311,20 +8341,14 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
-/* Apple Salud Top Horizontal Category Pills Bar */
+/* Apple Salud Top Horizontal Category Pills Bar (edge-to-edge full-bleed scroll) */
 .health-category-bar-wrap {
   width: 100%;
   max-width: 520px;
   margin: 4px auto 0;
-  padding: 2px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
+  padding: 2px 0 6px;
 }
 
-@media (min-width: 640px) {
-  .health-category-bar-wrap {
-    padding-left: max(24px, env(safe-area-inset-left, 0px));
-    padding-right: max(24px, env(safe-area-inset-right, 0px));
-  }
-}
 @media (min-width: 768px) {
   .health-category-bar-wrap { max-width: 640px; }
 }
@@ -8338,22 +8362,32 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   gap: 8px;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 10px 6px 12px;
-  margin: -10px -6px -12px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+  margin: -10px 0 -12px;
+  scroll-padding-left: max(16px, env(safe-area-inset-left, 0px));
+  scroll-padding-right: max(16px, env(safe-area-inset-right, 0px));
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
+}
+
+@media (min-width: 640px) {
+  .health-category-scroll {
+    padding-left: max(24px, env(safe-area-inset-left, 0px));
+    padding-right: max(24px, env(safe-area-inset-right, 0px));
+    scroll-padding-left: max(24px, env(safe-area-inset-left, 0px));
+    scroll-padding-right: max(24px, env(safe-area-inset-right, 0px));
+  }
 }
 
 .health-category-scroll::-webkit-scrollbar {
   display: none;
 }
 
-/* iOS 26 Apple Health Liquid Glass Category Pills:
-   - Sculpted thicker glass rim (1.5px outer edge + 2.5px inner specular bevel)
-   - Clean rounded squircle geometry (24px pill / 20px icon-only)
-   - No muddy dark downward drop shadow; active state illuminates brighter,
-     and press state swells upward (scale 1.07) like native iOS Liquid Glass. */
+/* iOS 26 Apple Health Liquid Glass Category Pills (water-droplet / meniscus refraction):
+   - No flat uniform border: uses a masked 1px ::before specular rim brightest at the top
+     & bottom curves and fading out along the vertical sides, paired with soft internal
+     top/bottom dome bloom so each pill reads like a curved liquid bubble. */
 .health-category-pill {
   position: relative;
   z-index: 1;
@@ -8362,74 +8396,162 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  min-height: 60px;
+  min-height: 58px;
   padding: 10px 18px 10px 13px;
-  border-radius: 24px;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(44, 44, 48, 0.68) 0%, rgba(28, 28, 32, 0.56) 100%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
-  backdrop-filter: blur(28px) saturate(200%);
+  border-radius: 18px;
+  border: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(28, 28, 32, 0.76) 28%,
+    rgba(22, 22, 26, 0.82) 76%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.08),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.30),
-    0 2px 10px rgba(0, 0, 0, 0.28);
+    inset 0 2px 8px -2px rgba(255, 255, 255, 0.14),
+    inset 0 -2px 6px -2px rgba(255, 255, 255, 0.08),
+    0 1px 4px rgba(0, 0, 0, 0.24);
   color: var(--white);
   cursor: pointer;
   text-align: left;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, filter 160ms ease;
+  transition: background 180ms ease, box-shadow 180ms ease, filter 160ms ease;
+}
+
+.health-category-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.06) 36%,
+    rgba(255, 255, 255, 0.04) 68%,
+    rgba(255, 255, 255, 0.20) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 [data-theme="light"] .health-category-pill {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.62) 100%);
-  border: 1.5px solid rgba(0, 0, 0, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(240, 240, 247, 0.54) 36%,
+    rgba(234, 234, 242, 0.48) 74%,
+    rgba(255, 255, 255, 0.80) 100%
+  );
   box-shadow:
-    inset 0 0 0 2.5px rgba(255, 255, 255, 0.92),
     inset 0 2px 3px rgba(255, 255, 255, 1),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.03),
-    0 1px 4px rgba(0, 0, 0, 0.04);
+    inset 0 7px 14px -5px rgba(15, 23, 42, 0.06),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.88),
+    inset 0 -6px 12px -4px rgba(15, 23, 42, 0.05),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .health-category-pill::before {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.09) 0%,
+    rgba(15, 23, 42, 0.14) 50%,
+    rgba(15, 23, 42, 0.16) 100%
+  );
 }
 
 .health-category-pill.is-icon-only {
-  width: 60px;
-  min-height: 60px;
-  border-radius: 20px;
+  width: 58px;
+  min-height: 58px;
+  border-radius: 18px;
   padding: 0;
   justify-content: center;
 }
 
 .health-category-pill.is-active {
   z-index: 2;
-  background: linear-gradient(180deg, rgba(78, 78, 86, 0.84) 0%, rgba(52, 52, 58, 0.74) 100%);
-  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(72, 72, 78, 0.86) 28%,
+    rgba(56, 56, 62, 0.90) 76%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.44),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.20),
-    0 2px 12px rgba(0, 0, 0, 0.30);
+    inset 0 2px 10px -2px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 8px -2px rgba(255, 255, 255, 0.14),
+    0 4px 12px rgba(0, 0, 0, 0.34);
+}
+
+.health-category-pill.is-active .health-category-pill-label {
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 600;
+}
+
+.health-category-pill.is-active::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.14) 36%,
+    rgba(255, 255, 255, 0.09) 68%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
 }
 
 [data-theme="light"] .health-category-pill.is-active {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.92) 100%);
-  border-color: rgba(0, 0, 0, 0.10);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.96) 45%,
+    rgba(250, 250, 254, 0.98) 100%
+  );
   box-shadow:
-    inset 0 0 0 2.5px rgba(255, 255, 255, 1),
     inset 0 2px 4px rgba(255, 255, 255, 1),
-    0 2px 10px rgba(0, 0, 0, 0.05);
+    inset 0 -1px 3px rgba(15, 23, 42, 0.04),
+    0 4px 14px rgba(15, 23, 42, 0.10),
+    0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .health-category-pill.is-active .health-category-pill-label {
+  color: #1C1C1E;
+  font-weight: 600;
+}
+
+[data-theme="light"] .health-category-pill.is-active::before {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.14) 0%,
+    rgba(15, 23, 42, 0.20) 55%,
+    rgba(15, 23, 42, 0.22) 100%
+  );
+}
+
+/* Solid page transition stage — prevents horizontal overflow during directional slide */
+.page-transition-stage {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  min-height: 100vh;
+}
+
+.page-transition-stage.has-persistent-top {
+  min-height: calc(100vh - 120px);
 }
 
 .health-category-pill:active {
-  filter: brightness(1.08);
+  filter: brightness(1.12);
 }
 
 [data-theme="light"] .health-category-pill:active {
   background: #FFFFFF;
-  border-color: rgba(0, 0, 0, 0.11);
   box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 1),
-    0 4px 16px rgba(0, 0, 0, 0.07);
+    inset 0 2px 10px -1px rgba(255, 255, 255, 1),
+    0 4px 14px rgba(15, 23, 42, 0.08);
   filter: none;
 }
 
@@ -9433,7 +9555,9 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 [data-theme="light"] .exercise-block,
 [data-theme="light"] .health-summary-card,
 [data-theme="light"] .health-trend-card,
-[data-theme="light"] .health-alert-banner {
+[data-theme="light"] .health-alert-banner,
+[data-theme="light"] .workout-heatmap-card,
+[data-theme="light"] .strength-kpi-card {
   background: #FFFFFF !important;
   border: none !important;
   box-shadow: none !important;
@@ -9463,7 +9587,9 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 [data-theme="dark"] .health-summary-card,
 [data-theme="dark"] .health-trend-card,
 [data-theme="dark"] .health-alert-banner,
-[data-theme="dark"] .health-metric-card {
+[data-theme="dark"] .health-metric-card,
+[data-theme="dark"] .workout-heatmap-card,
+[data-theme="dark"] .strength-kpi-card {
   background: #1C1C1E !important;
   border: none !important;
   box-shadow: none !important;
@@ -11345,7 +11471,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   border-bottom: none !important;
 }
 
-/* Compact Esta semana calendar card (zero wasted bottom space, WebKit-safe flex row) */
+/* Compact Esta semana calendar card (WebKit-safe: button is display:block, inner span is flex column) */
 .wellness-week-card {
   background: #1C1C1E;
   border: none;
@@ -11354,6 +11480,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   height: auto !important;
   min-height: 0 !important;
   display: block !important;
+  overflow: hidden;
 }
 
 [data-theme="light"] .wellness-week-card {
@@ -11362,10 +11489,9 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 }
 
 .wellness-week-card .wellness-week-strip {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: flex-start !important;
-  justify-content: space-between !important;
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  align-items: start !important;
   gap: 4px !important;
   width: 100%;
   padding: 0 !important;
@@ -11376,12 +11502,23 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 }
 
 .wellness-week-card .wellness-week-cell {
-  flex: 1 1 0;
+  display: block !important;
+  width: 100%;
   min-width: 0;
   height: auto !important;
   min-height: 0 !important;
   padding: 2px 0 !important;
-  gap: 6px !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.wellness-week-card .wellness-week-cell-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .wellness-week-card .wellness-week-weekday {
@@ -11408,10 +11545,13 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 .wellness-week-card .wellness-week-dot {
   width: 5px;
   height: 5px;
+  padding: 0 !important;
   background: var(--green);
 }
 
-.wellness-week-card .wellness-week-dot.empty {
+.wellness-week-card .wellness-week-dot.empty,
+.wellness-week-card .wellness-week-dot.is-empty {
+  padding: 0 !important;
   background: transparent;
 }
 
@@ -11721,3 +11861,992 @@ body .fitness-active-theme .nrc-pill-btn:not(.secondary):not(.danger),
 
 
 
+
+/* ==========================================================================
+   WORKOUT ACTIVITY HEATMAP (GitHub-style pill-bar grid)
+   ========================================================================== */
+.workout-heatmap-card {
+  background: var(--gray-900);
+  border: none;
+  border-radius: 24px;
+  padding: 18px 20px;
+  box-shadow: none;
+}
+
+.workout-heatmap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.workout-heatmap-top.is-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.workout-heatmap-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 112px;
+  flex-shrink: 0;
+}
+
+.workout-heatmap-top.is-stacked .workout-heatmap-meta {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  width: 100%;
+}
+
+.workout-heatmap-eyebrow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--gray-400);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.workout-heatmap-eyebrow-btn svg {
+  color: var(--gray-500);
+}
+
+.workout-heatmap-eyebrow-btn:disabled {
+  cursor: default;
+}
+
+.workout-heatmap-eyebrow-btn:not(:disabled):hover {
+  color: var(--white);
+}
+
+.workout-heatmap-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  margin-top: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.workout-heatmap-top.is-stacked .workout-heatmap-score-row {
+  margin-top: 0;
+}
+
+.workout-heatmap-score-main {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.workout-heatmap-score-sep {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--gray-500);
+  margin: 0 1px;
+}
+
+.workout-heatmap-score-target {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--gray-300);
+}
+
+.workout-heatmap-sublabel {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--gray-400);
+}
+
+.workout-heatmap-top.is-stacked .workout-heatmap-sublabel {
+  margin-top: 0;
+}
+
+.workout-heatmap-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.workout-heatmap-top.is-stacked .workout-heatmap-badges {
+  margin-top: 0;
+  margin-left: auto;
+}
+
+.workout-heatmap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--white);
+  border: none;
+}
+
+[data-theme="light"] .workout-heatmap-pill {
+  background: rgba(120, 120, 128, 0.10);
+}
+
+.workout-heatmap-pill.is-muted {
+  color: var(--gray-400);
+}
+
+.workout-heatmap-grid-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workout-heatmap-grid-shell {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+.workout-heatmap-day-axis {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4.5px;
+  padding: 1px 0;
+  flex-shrink: 0;
+}
+
+.workout-heatmap-day-axis-lbl {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--gray-500);
+  display: flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.workout-heatmap-columns {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--hm-cols, 8), minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+}
+
+.workout-heatmap-col {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 4.5px;
+}
+
+.workout-heatmap-cell {
+  width: 100%;
+  height: 7.5px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.09);
+  transition: background-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.workout-heatmap-cell.is-future {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.workout-heatmap-cell.lvl-1 {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.workout-heatmap-cell.lvl-2 {
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.workout-heatmap-cell.lvl-3 {
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.22);
+}
+
+.workout-heatmap-cell.lvl-4 {
+  background: #FFFFFF;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.42);
+}
+
+.workout-heatmap-cell.is-today {
+  outline: 1.5px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.workout-heatmap-cell.is-selected {
+  outline: 2px solid var(--gold);
+  outline-offset: 1.5px;
+}
+
+[data-theme="light"] .workout-heatmap-cell {
+  background: rgba(28, 28, 30, 0.09);
+}
+
+[data-theme="light"] .workout-heatmap-cell.lvl-1 {
+  background: rgba(28, 28, 30, 0.30);
+}
+
+[data-theme="light"] .workout-heatmap-cell.lvl-2 {
+  background: rgba(28, 28, 30, 0.55);
+}
+
+[data-theme="light"] .workout-heatmap-cell.lvl-3 {
+  background: rgba(28, 28, 30, 0.78);
+  box-shadow: none;
+}
+
+[data-theme="light"] .workout-heatmap-cell.lvl-4 {
+  background: #1C1C1E;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.workout-heatmap-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workout-heatmap-caption {
+  font-size: 11.5px;
+  color: var(--gray-400);
+}
+
+.workout-heatmap-caption-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workout-heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.workout-heatmap-legend-dot {
+  width: 8px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.workout-heatmap-legend-dot.lvl-1 { background: rgba(255, 255, 255, 0.36); }
+.workout-heatmap-legend-dot.lvl-2 { background: rgba(255, 255, 255, 0.58); }
+.workout-heatmap-legend-dot.lvl-3 { background: rgba(255, 255, 255, 0.82); }
+.workout-heatmap-legend-dot.lvl-4 { background: #FFFFFF; }
+
+[data-theme="light"] .workout-heatmap-legend-dot { background: rgba(28, 28, 30, 0.09); }
+[data-theme="light"] .workout-heatmap-legend-dot.lvl-1 { background: rgba(28, 28, 30, 0.30); }
+[data-theme="light"] .workout-heatmap-legend-dot.lvl-2 { background: rgba(28, 28, 30, 0.55); }
+[data-theme="light"] .workout-heatmap-legend-dot.lvl-3 { background: rgba(28, 28, 30, 0.78); }
+[data-theme="light"] .workout-heatmap-legend-dot.lvl-4 { background: #1C1C1E; }
+
+.workout-heatmap-range-btn {
+  background: var(--surface-subtle);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--gray-300);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.workout-heatmap-range-btn:hover {
+  background: var(--surface-hover);
+  color: var(--white);
+}
+
+.workout-heatmap-inspector {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-theme="light"] .workout-heatmap-inspector {
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.workout-heatmap-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workout-heatmap-inspector-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--white);
+  text-transform: capitalize;
+}
+
+.workout-heatmap-inspector-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--gray-400);
+}
+
+.workout-heatmap-inspector-tag.is-done {
+  background: rgba(74, 222, 128, 0.14);
+  color: var(--green);
+}
+
+.workout-heatmap-inspector-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--gray-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-heatmap-inspector-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.workout-heatmap-inspector-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gray-400);
+}
+
+@media (max-width: 380px) {
+  .workout-heatmap-top:not(.is-stacked) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ==========================================================================
+   STRENGTH & WEIGHT PROGRESSION SECTION
+   ========================================================================== */
+.strength-period-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.strength-seg-full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.strength-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .strength-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.strength-kpi-card {
+  background: var(--gray-900);
+  border: none;
+  border-radius: 24px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.strength-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.strength-kpi-icon {
+  color: var(--gray-400);
+}
+
+.strength-kpi-val {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-kpi-denom {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gray-500);
+  margin-left: 1px;
+}
+
+.strength-kpi-sub {
+  font-size: 11.5px;
+  color: var(--gray-400);
+}
+
+/* Exercise Inspector Card */
+.strength-inspector-card {
+  scroll-margin-top: 84px;
+}
+
+.strength-inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.strength-inspector-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-400);
+  margin-bottom: 4px;
+}
+
+.strength-inspector-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--white);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.strength-metric-seg {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 14px;
+}
+
+.strength-chart-wrap {
+  width: 100%;
+  margin: 4px 0 14px;
+}
+
+.strength-chart-tooltip {
+  background: var(--glass-bg-sheet);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--card-border-hover);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: var(--glass-shadow);
+  min-width: 156px;
+}
+
+.strength-chart-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--gray-400);
+  margin-bottom: 4px;
+  text-transform: capitalize;
+}
+
+.strength-chart-tooltip-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.strength-chart-tooltip-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--gray-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-single-session-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  color: var(--gray-300);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.strength-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 640px) {
+  .strength-detail-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.strength-detail-stat {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-theme="light"] .strength-detail-stat {
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.strength-detail-label {
+  font-size: 11px;
+  color: var(--gray-400);
+  font-weight: 500;
+}
+
+.strength-detail-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.strength-detail-val small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.strength-detail-meta {
+  font-size: 11px;
+  color: var(--gray-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trend Pill */
+.strength-trend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.strength-trend-pill.is-up {
+  background: rgba(48, 209, 88, 0.14);
+  color: var(--green);
+}
+
+.strength-trend-pill.is-down {
+  background: rgba(255, 69, 58, 0.14);
+  color: var(--red);
+}
+
+.strength-trend-pill.is-neutral {
+  background: var(--surface-subtle);
+  color: var(--gray-400);
+}
+
+.strength-pr-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--gold-tint);
+  color: var(--gold);
+  border: 1px solid var(--gold-border);
+}
+
+/* Exercise Session History */
+.strength-history-block {
+  border-top: 1px solid var(--separator);
+  padding-top: 14px;
+}
+
+.strength-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--gray-300);
+  margin-bottom: 10px;
+}
+
+.strength-history-count {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.strength-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.strength-history-row {
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+[data-theme="light"] .strength-history-row {
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.strength-history-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.strength-history-date-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.strength-history-date {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--white);
+  text-transform: capitalize;
+}
+
+.strength-history-vol {
+  font-size: 11.5px;
+  color: var(--gray-400);
+  font-variant-numeric: tabular-nums;
+}
+
+.strength-sets-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.strength-set-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--gray-300);
+}
+
+.strength-set-pill strong {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.strength-set-rpe {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--gray-400);
+  margin-left: 3px;
+}
+
+.strength-show-more-btn {
+  width: 100%;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--gray-300);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.strength-show-more-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--white);
+}
+
+/* Search, Filters & Exercise Directory */
+.strength-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.strength-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--gray-400);
+  pointer-events: none;
+}
+
+.strength-search-input {
+  width: 100%;
+  padding: 9px 34px 9px 36px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--surface-subtle);
+  color: var(--white);
+  font-size: 14px;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.strength-search-input:focus {
+  border-color: var(--card-border-hover);
+}
+
+.strength-search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  padding: 4px;
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.strength-chip-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+}
+
+.strength-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.strength-filter-chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: transparent;
+  color: var(--gray-400);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.strength-filter-chip.is-active {
+  background: var(--white);
+  color: var(--black);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.strength-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.strength-sort-btn {
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--gray-400);
+  cursor: pointer;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.strength-sort-btn.is-active {
+  background: var(--surface-subtle);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.strength-exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.strength-exercise-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+
+[data-theme="light"] .strength-exercise-row {
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.strength-exercise-row:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme="light"] .strength-exercise-row:hover {
+  background: rgba(120, 120, 128, 0.14);
+}
+
+.strength-exercise-row.is-selected {
+  border-color: var(--gold-border);
+  background: var(--surface-hover);
+}
+
+.strength-exercise-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.strength-exercise-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.strength-exercise-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--gray-400);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strength-exercise-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.strength-sparkline {
+  flex-shrink: 0;
+  display: block;
+}
+
+@media (max-width: 400px) {
+  .strength-sparkline {
+    display: none;
+  }
+}
+
+.strength-exercise-numbers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 72px;
+}
+
+.strength-exercise-weight {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.strength-exercise-weight small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gray-400);
+}
+
+.strength-pr-click-row {
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding-left: 0;
+  padding-right: 0;
+}
