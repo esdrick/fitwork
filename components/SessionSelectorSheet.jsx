@@ -47,7 +47,9 @@ export default function SessionSelectorSheet({
       ? (pendingSessions?.length > 0
           ? 'Ya realizaste la sesión de hoy antes esta semana. Tienes sesiones pendientes por recuperar.'
           : 'Ya realizaste la sesión programada para hoy esta semana. Puedes adelantar o repetir otra.')
-      : 'Tienes sesiones anteriores pendientes. ¿Cuál deseas realizar hoy?'
+      : pendingSessions?.length > 0
+        ? 'Tienes sesiones anteriores pendientes. ¿Cuál deseas realizar hoy?'
+        : 'Elige la sesión de hoy o cualquier otro día de tu rutina.'
 
   return (
     <Drawer.Root open={isOpen} onOpenChange={(next) => { if (!next) onClose?.() }} container={container}>
@@ -124,7 +126,11 @@ export default function SessionSelectorSheet({
                         {todayEx.length} {todayEx.length === 1 ? 'ejercicio' : 'ejercicios'} · Programada
                       </div>
                     </div>
-                    <ChevronRight size={18} strokeWidth={1.75} className="session-sheet-chevron" aria-hidden="true" />
+                    {(!pendingSessions || pendingSessions.length === 0) ? (
+                      <span className="session-sheet-cta">Hacer hoy</span>
+                    ) : (
+                      <ChevronRight size={18} strokeWidth={1.75} className="session-sheet-chevron" aria-hidden="true" />
+                    )}
                   </button>
                 )}
               </div>

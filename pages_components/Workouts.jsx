@@ -1314,15 +1314,7 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
     }))
   }, [getCurrentWeekWorkouts, exercises])
 
-  const handleStartWorkoutClick = (routine) => {
-    if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
-    const dateKey = new Date().toDateString()
-    const existing = savedProgressMap[dateKey]
-    if (existing && String(existing.routineId) === String(routine.id) && Object.keys(existing.exerciseSets || {}).length > 0) {
-      restoreProgress(existing)
-      return
-    }
-
+  const openSessionSelector = (routine) => {
     const todayDayName = getDayOfWeek(new Date())
     const todayEx = routine.schedule?.[todayDayName] || []
     const isTodayRest = todayEx.length === 0
@@ -1338,17 +1330,35 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
       muscleGroups: getMuscleGroups(qs.plannedExercises)
     }))
 
-    if (pendingSessions.length > 0 || isTodayRest || isTodayCompleted) {
-      setSessionSelectorModal({
-        isOpen: true,
-        routine,
-        pendingSessions,
-        todayDayName,
-        todayEx,
-        isTodayRest,
-        isTodayCompleted,
-        completedSessionDays
-      })
+    setSessionSelectorModal({
+      isOpen: true,
+      routine,
+      pendingSessions,
+      todayDayName,
+      todayEx,
+      isTodayRest,
+      isTodayCompleted,
+      completedSessionDays
+    })
+  }
+
+  const handleStartWorkoutClick = (routine) => {
+    if (getTodayWorkout()) { setError('Ya entrenaste hoy. Edita desde el historial.'); setTimeout(() => setError(''), 4000); return }
+    const dateKey = new Date().toDateString()
+    const existing = savedProgressMap[dateKey]
+    if (existing && String(existing.routineId) === String(routine.id) && Object.keys(existing.exerciseSets || {}).length > 0) {
+      restoreProgress(existing)
+      return
+    }
+
+    const todayDayName = getDayOfWeek(new Date())
+    const todayEx = routine.schedule?.[todayDayName] || []
+    const isTodayRest = todayEx.length === 0
+    const queue = getWeeklyRoutineQueue(routine, getCurrentWeekWorkouts(), 0)
+    const isTodayCompleted = queue.completedSessionDays?.has(todayDayName) || false
+
+    if (queue.queuedSessions.length > 0 || isTodayRest || isTodayCompleted) {
+      openSessionSelector(routine)
       return
     }
 
@@ -2968,8 +2978,8 @@ export default function Workouts({ navigateTo, onActiveWorkoutChange, previousPa
                   },
                   {
                     icon: Plus,
-                    label: 'Actividad extra',
-                    onClick: () => { setEditingExtraWorkout(null); setExtraModalOpen(true) },
+                    label: 'Elegir sesión',
+                    onClick: () => openSessionSelector(routine),
                   },
                 ]}
               />
