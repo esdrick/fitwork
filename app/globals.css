@@ -10927,34 +10927,81 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* Seamless Solid Top Bar:
-   Uses the exact opaque page canvas (--black: #F2F2F7 in light, #000000 in dark) with no
-   backdrop-filter so the iOS status bar and app header fuse into one clean, uniform bar in
-   both Safari and standalone PWA, with a crisp hairline separator when scrolled. */
+/* Full-Bleed iOS Translucent Blurred Top Bar:
+   Paired with appleWebApp.statusBarStyle = 'black-translucent' + viewportFit = 'cover',
+   content scrolls cleanly underneath the iPhone status bar / Dynamic Island with native
+   frosted glass blur and safe-area-inset-top clearance. */
 .nrc-top-bar,
-.app-header {
+.app-header,
+.active-session-topbar,
+.exercise-detail-header,
+.workout-detail-sticky-header {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: 0 !important;
   padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
-  background: #000000 !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.58) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
   border-bottom: 1px solid transparent !important;
+  transition:
+    padding 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease !important;
 }
 
 [data-theme="light"] .nrc-top-bar,
-[data-theme="light"] .app-header {
-  background: #F2F2F7 !important;
+[data-theme="light"] .app-header,
+[data-theme="light"] .active-session-topbar,
+[data-theme="light"] .exercise-detail-header,
+[data-theme="light"] .workout-detail-sticky-header {
+  background: rgba(242, 242, 247, 0.72) !important;
+}
+
+/* Subtle top status-bar scrim in Light Mode standalone PWA so iOS white
+   status bar glyphs (time, signal, battery) remain legible over light glass. */
+@media (display-mode: standalone) {
+  [data-theme="light"] .nrc-top-bar::before,
+  [data-theme="light"] .app-header::before,
+  [data-theme="light"] .active-session-topbar::before,
+  [data-theme="light"] .exercise-detail-header::before,
+  [data-theme="light"] .workout-detail-sticky-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.30) 0%,
+      rgba(0, 0, 0, 0.08) 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
 }
 
 .nrc-top-bar.is-compact,
-.app-header.is-collapsed {
+.app-header.is-collapsed,
+.active-session-topbar.is-compact {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+  background: rgba(14, 14, 16, 0.72) !important;
   border-bottom-color: var(--separator) !important;
+}
+
+[data-theme="light"] .nrc-top-bar.is-compact,
+[data-theme="light"] .app-header.is-collapsed,
+[data-theme="light"] .active-session-topbar.is-compact {
+  background: rgba(242, 242, 247, 0.82) !important;
 }
 
 .nrc-top-bar .nrc-sticky-title {
   top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+}
+
+.nrc-top-bar.is-compact .nrc-sticky-title {
+  top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
 }
 
 /* iOS 26 Status / Success Banner (borderless notification card) */
