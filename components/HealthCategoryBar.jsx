@@ -246,8 +246,8 @@ export default function HealthCategoryBar({
               aria-label={item.ariaLabel || `${item.label}: ${item.value}`}
               aria-current={isActive ? 'page' : undefined}
               className={`health-category-pill${item.iconOnly ? ' is-icon-only' : ''}${isActive ? ' is-active' : ''}`}
-              whileTap={{ scale: 0.96 }}
-              transition={SPRING_PRESS}
+              whileTap={{ scale: 1.07, zIndex: 5 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 28, mass: 0.7 }}
             >
               {item.renderIcon()}
               {!item.iconOnly && (

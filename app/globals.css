@@ -8181,42 +8181,43 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   border-bottom: none !important;
 }
 
-/* Liquid Glass Floating Bottom Tab Bar — Native iOS 26 Apple Fitness / Health scale */
+/* Liquid Glass Floating Bottom Tab Bar — Native iOS 26 Apple Health proportions & lens */
 .floating-bottom-nav {
-  height: 74px !important;
-  max-width: 416px !important;
+  height: 64px !important;
+  max-width: 404px !important;
   border-radius: 9999px !important;
-  background: rgba(34, 34, 38, 0.62) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(210%) !important;
-  backdrop-filter: blur(36px) saturate(210%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  overflow: visible !important;
+  background: linear-gradient(180deg, rgba(42, 42, 46, 0.78) 0%, rgba(24, 24, 28, 0.70) 100%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
   box-shadow:
-    0 18px 42px -8px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.12) !important;
+    0 12px 32px -6px rgba(0, 0, 0, 0.56),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.08) !important;
 }
 
 [data-theme="light"] .floating-bottom-nav,
 [data-theme="light"] body.nrc-mono-active .floating-bottom-nav {
-  background: rgba(255, 255, 255, 0.72) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
-  backdrop-filter: blur(36px) saturate(220%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.74) 100%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
+  backdrop-filter: blur(32px) saturate(210%) !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.08) !important;
   box-shadow:
-    0 14px 36px -6px rgba(15, 23, 42, 0.14),
-    0 2px 6px rgba(15, 23, 42, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.06) !important;
+    0 8px 28px -6px rgba(15, 23, 42, 0.12),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.94),
+    inset 0 2px 3px rgba(255, 255, 255, 1) !important;
 }
 
 .floating-bottom-nav .nav-content-row {
-  padding: 0 6px;
+  padding: 0 5px;
   gap: 0;
 }
 
 .floating-bottom-nav .nav-tab-btn {
   position: relative;
-  gap: 4px;
+  gap: 3px;
   padding: 6px 2px;
   border-radius: 9999px;
 }
@@ -8228,30 +8229,55 @@ body.nrc-mono-active .nav-tab-btn.active svg {
 .floating-bottom-nav .nav-tab-btn svg {
   position: relative;
   z-index: 2;
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
 }
 
 .floating-bottom-nav .nav-tab-label {
   position: relative;
   z-index: 2;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
+/* Resting active pill: clean soft gray tint (no heavy blur blob at rest) */
 .floating-bottom-nav .nav-active-pill {
-  inset: 5px 3px;
+  inset: 5px 4px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.13);
   border: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+  transition: background 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 [data-theme="light"] .floating-bottom-nav .nav-active-pill {
-  background: rgba(120, 120, 128, 0.12);
+  background: rgba(120, 120, 128, 0.13);
   border: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.70);
+  box-shadow: none;
+}
+
+/* Switching / pressed Liquid Glass lens: magnifies & refracts while moving between tabs */
+.floating-bottom-nav .nav-active-pill.is-lens {
+  background: rgba(255, 255, 255, 0.20);
+  -webkit-backdrop-filter: blur(14px) saturate(240%) brightness(1.12);
+  backdrop-filter: blur(14px) saturate(240%) brightness(1.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.25),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .floating-bottom-nav .nav-active-pill.is-lens {
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(12px) saturate(260%) brightness(1.06);
+  backdrop-filter: blur(12px) saturate(260%) brightness(1.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(0, 122, 255, 0.12),
+    0 8px 24px rgba(15, 23, 42, 0.14);
 }
 
 /* Active tab tint in Apple Salud light mode = Apple Blue (#007AFF) */
@@ -8308,12 +8334,12 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .health-category-scroll {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 4px 2px 8px;
-  margin: -4px -2px -8px;
+  padding: 10px 6px 12px;
+  margin: -10px -6px -12px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
@@ -8323,60 +8349,88 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   display: none;
 }
 
+/* iOS 26 Apple Health Liquid Glass Category Pills:
+   - Sculpted thicker glass rim (1.5px outer edge + 2.5px inner specular bevel)
+   - Clean rounded squircle geometry (24px pill / 20px icon-only)
+   - No muddy dark downward drop shadow; active state illuminates brighter,
+     and press state swells upward (scale 1.07) like native iOS Liquid Glass. */
 .health-category-pill {
   position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  min-height: 58px;
+  min-height: 60px;
   padding: 10px 18px 10px 13px;
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(36, 36, 40, 0.52);
-  -webkit-backdrop-filter: blur(26px) saturate(200%);
-  backdrop-filter: blur(26px) saturate(200%);
+  border-radius: 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(44, 44, 48, 0.68) 0%, rgba(28, 28, 32, 0.56) 100%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  backdrop-filter: blur(28px) saturate(200%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.28),
-    0 6px 20px -6px rgba(0, 0, 0, 0.50);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.08),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.30),
+    0 2px 10px rgba(0, 0, 0, 0.28);
   color: var(--white);
   cursor: pointer;
   text-align: left;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, filter 160ms ease;
 }
 
 [data-theme="light"] .health-category-pill {
-  background: rgba(255, 255, 255, 0.46);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.62) 100%);
+  border: 1.5px solid rgba(0, 0, 0, 0.08);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.05),
-    0 4px 16px -4px rgba(15, 23, 42, 0.09);
+    inset 0 0 0 2.5px rgba(255, 255, 255, 0.92),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.03),
+    0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
 .health-category-pill.is-icon-only {
-  width: 58px;
-  min-height: 58px;
+  width: 60px;
+  min-height: 60px;
+  border-radius: 20px;
   padding: 0;
   justify-content: center;
 }
 
 .health-category-pill.is-active {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.28);
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(78, 78, 86, 0.84) 0%, rgba(52, 52, 58, 0.74) 100%);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.44),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.20),
+    0 2px 12px rgba(0, 0, 0, 0.30);
 }
 
 [data-theme="light"] .health-category-pill.is-active {
-  background: rgba(255, 255, 255, 0.62);
-  border-color: rgba(255, 255, 255, 0.94);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.92) 100%);
+  border-color: rgba(0, 0, 0, 0.10);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.05),
-    0 6px 18px -4px rgba(15, 23, 42, 0.11);
+    inset 0 0 0 2.5px rgba(255, 255, 255, 1),
+    inset 0 2px 4px rgba(255, 255, 255, 1),
+    0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.health-category-pill:active {
+  filter: brightness(1.08);
+}
+
+[data-theme="light"] .health-category-pill:active {
+  background: #FFFFFF;
+  border-color: rgba(0, 0, 0, 0.11);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 1),
+    0 4px 16px rgba(0, 0, 0, 0.07);
+  filter: none;
 }
 
 .health-category-pill-icon {
@@ -11521,14 +11575,7 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
   flex-shrink: 0;
 }
 
-/* Keep top Liquid Glass pills light & airy with whisper-soft shadow */
-[data-theme="light"] .health-category-pill {
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 2px 10px -2px rgba(15, 23, 42, 0.06);
-}
+/* (Top Liquid Glass pills styles are consolidated in the .health-category-pill block above) */
 
 /* ============================================================================
    iOS 26 LIQUID GLASS NEUTRAL CONTROLS & MONOCHROME PRIMARY CTAs

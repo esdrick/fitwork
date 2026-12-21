@@ -353,8 +353,22 @@ function BottomNavBar({ currentTab, navigateTo }) {
     { id: 'nutrition', label: 'Nutrición', icon: Apple },
   ]
 
+  const [isLensActive, setIsLensActive] = useState(false)
+  const lensTimerRef = useRef(null)
+
+  const triggerLens = () => {
+    setIsLensActive(true)
+    if (lensTimerRef.current) clearTimeout(lensTimerRef.current)
+    lensTimerRef.current = setTimeout(() => setIsLensActive(false), 280)
+  }
+
+  useEffect(() => () => {
+    if (lensTimerRef.current) clearTimeout(lensTimerRef.current)
+  }, [])
+
   const handleTabClick = (id) => {
     vibrateTap?.()
+    triggerLens()
     navigateTo(id)
   }
 
@@ -374,22 +388,33 @@ function BottomNavBar({ currentTab, navigateTo }) {
             return (
               <motion.button
                 key={id}
+                onPointerDown={() => setIsLensActive(true)}
+                onPointerUp={() => triggerLens()}
+                onPointerCancel={() => setIsLensActive(false)}
                 onClick={() => handleTabClick(id)}
                 className={`nav-tab-btn ${isActive ? 'active' : ''}`}
                 aria-label={label}
                 aria-current={isActive ? 'page' : undefined}
-                whileTap={{ scale: 0.92 }}
-                transition={SPRING_PRESS}
+                whileTap={{ scale: 1.04 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 28, mass: 0.7 }}
               >
                 {isActive && (
                   <motion.span
                     layoutId="bottom-nav-pill"
-                    className="nav-active-pill"
-                    transition={SPRING_APPLE_UI}
+                    className={`nav-active-pill${isLensActive ? ' is-lens' : ''}`}
+                    animate={{
+                      scaleX: isLensActive ? 1.12 : 1,
+                      scaleY: isLensActive ? 1.22 : 1,
+                    }}
+                    transition={{
+                      layout: SPRING_APPLE_UI,
+                      scaleX: { type: 'spring', stiffness: 460, damping: 26, mass: 0.7 },
+                      scaleY: { type: 'spring', stiffness: 460, damping: 26, mass: 0.7 },
+                    }}
                     aria-hidden="true"
                   />
                 )}
-                <Icon size={21} strokeWidth={isActive ? 2.3 : 1.9} />
+                <Icon size={22} strokeWidth={isActive ? 2.2 : 1.85} />
                 <span className="nav-tab-label">{label}</span>
               </motion.button>
             )
