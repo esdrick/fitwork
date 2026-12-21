@@ -7806,16 +7806,16 @@ body.nrc-mono-active .nav-tab-btn.active svg {
   color: var(--gray-400) !important;
 }
 
-/* Active Workout View — Full Apple Liquid Glass Polish */
+/* Active Workout View — Seamless Solid Top Bar */
 .active-session-topbar {
-  background: var(--header-bg) !important;
-  -webkit-backdrop-filter: var(--glass-blur-elevated);
-  backdrop-filter: var(--glass-blur-elevated);
+  background: var(--black) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border-bottom: 1px solid transparent;
 }
 
 .active-session-topbar.is-compact {
-  border-bottom-color: var(--nav-border);
+  border-bottom-color: var(--separator);
 }
 
 .active-session-hero {
@@ -9543,35 +9543,15 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .fitness-active-theme .active-session-topbar,
 [data-theme="light"] .fitness-active-theme .active-session-topbar {
-  background: transparent !important;
-  border-bottom: none !important;
+  background: #000000 !important;
+  border-bottom: 1px solid transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  isolation: isolate;
 }
 
-.fitness-active-theme .active-session-topbar::before,
-[data-theme="light"] .fitness-active-theme .active-session-topbar::before {
-  content: '' !important;
-  display: block !important;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 100vw;
-  bottom: -16px;
-  transform: translateX(-50%);
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.80) 0%,
-    rgba(0, 0, 0, 0.54) 62%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 66%, transparent 100%);
+.fitness-active-theme .active-session-topbar.is-compact,
+[data-theme="light"] .fitness-active-theme .active-session-topbar.is-compact {
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .fitness-active-theme .active-session-hero,
@@ -10795,17 +10775,6 @@ body.nrc-mono-active .floating-bottom-nav .nav-tab-btn.active svg {
 
 .nrc-top-bar .nrc-sticky-title {
   top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .fitness-active-theme .active-session-topbar::before {
-    background: #000000 !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-    bottom: 0 !important;
-  }
 }
 
 /* iOS 26 Status / Success Banner (borderless notification card) */

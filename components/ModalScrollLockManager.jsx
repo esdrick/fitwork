@@ -97,7 +97,8 @@ export default function ModalScrollLockManager() {
         }
       }
 
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark'
+      const isActiveWorkout = Boolean(document.querySelector('.fitness-active-theme'))
+      const currentTheme = isActiveWorkout ? 'dark' : (document.documentElement.getAttribute('data-theme') || 'dark')
       const activeOverlays = document.querySelectorAll(BACKDROP_OVERLAY_SELECTOR)
       setThemeColorMeta(getDimmedThemeColor(activeOverlays, currentTheme))
     }
